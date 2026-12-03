@@ -4,6 +4,7 @@ export type MessageKey =
   | "nav.home"
   | "nav.flights"
   | "nav.hotels"
+  | "nav.recharge"
   | "nav.packages"
   | "nav.explore"
   | "nav.bookings"
@@ -21,6 +22,7 @@ export type MessageKey =
   | "hero.searchHotel"
   | "search.flights"
   | "search.hotels"
+  | "search.recharge"
   | "search.packages"
   | "search.type"
   | "section.domestic.eyebrow"
@@ -52,6 +54,7 @@ const en: Dictionary = {
   "nav.home": "Home",
   "nav.flights": "Flights",
   "nav.hotels": "Hotels",
+  "nav.recharge": "Mobile Recharge",
   "nav.packages": "Packages",
   "nav.explore": "Explore",
   "nav.bookings": "My bookings",
@@ -69,6 +72,7 @@ const en: Dictionary = {
   "hero.searchHotel": "Search hotel",
   "search.flights": "Flights",
   "search.hotels": "Hotels",
+  "search.recharge": "Mobile Recharge",
   "search.packages": "Packages",
   "search.type": "Search type",
   "section.domestic.eyebrow": "India",
@@ -100,6 +104,7 @@ const mr: Dictionary = {
   "nav.home": "मुख्यपृष्ठ",
   "nav.flights": "फ्लाइट्स",
   "nav.hotels": "हॉटेल्स",
+  "nav.recharge": "मोबाइल रिचार्ज",
   "nav.packages": "पॅकेजेस",
   "nav.explore": "एक्सप्लोर",
   "nav.bookings": "माझ्या बुकिंग्ज",
@@ -117,6 +122,7 @@ const mr: Dictionary = {
   "hero.searchHotel": "हॉटेल शोधा",
   "search.flights": "फ्लाइट्स",
   "search.hotels": "हॉटेल्स",
+  "search.recharge": "मोबाइल रिचार्ज",
   "search.packages": "पॅकेजेस",
   "search.type": "शोध प्रकार",
   "section.domestic.eyebrow": "भारत",
@@ -148,6 +154,7 @@ const hi: Dictionary = {
   "nav.home": "होम",
   "nav.flights": "फ्लाइट्स",
   "nav.hotels": "होटल्स",
+  "nav.recharge": "मोबाइल रिचार्ज",
   "nav.packages": "पैकेज",
   "nav.explore": "एक्सप्लोर",
   "nav.bookings": "मेरी बुकिंग",
@@ -165,6 +172,7 @@ const hi: Dictionary = {
   "hero.searchHotel": "होटल खोजें",
   "search.flights": "फ्लाइट्स",
   "search.hotels": "होटल्स",
+  "search.recharge": "मोबाइल रिचार्ज",
   "search.packages": "पैकेज",
   "search.type": "खोज प्रकार",
   "section.domestic.eyebrow": "भारत",

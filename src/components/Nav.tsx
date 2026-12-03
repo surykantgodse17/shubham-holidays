@@ -76,12 +76,12 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           <NavLink to="/hotels" onClick={() => setOpen(false)}>
             {t("nav.hotels")}
           </NavLink>
+          <NavLink to="/recharge" onClick={() => setOpen(false)}>
+            {t("nav.recharge")}
+          </NavLink>
           <a href="/#/" className="nav-packages-link" onClick={goPackages}>
             {t("nav.packages")}
           </a>
-          <NavLink to="/explore" onClick={() => setOpen(false)}>
-            {t("nav.explore")}
-          </NavLink>
           <NavLink to="/bookings" onClick={() => setOpen(false)}>
             {t("nav.bookings")}
           </NavLink>

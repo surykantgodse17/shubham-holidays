@@ -29,7 +29,7 @@ export function Footer() {
         <div className="footer-links">
           <Link to="/flights">{t("nav.flights")}</Link>
           <Link to="/hotels">{t("nav.hotels")}</Link>
-          <Link to="/explore">{t("nav.explore")}</Link>
+          <Link to="/recharge">{t("nav.recharge")}</Link>
           <Link to="/bookings">{t("footer.bookings")}</Link>
           <Link to="/contact">{t("nav.contact")}</Link>
           <Link to="/privacy">{t("footer.privacy")}</Link>
