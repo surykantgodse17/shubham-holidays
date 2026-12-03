@@ -49,7 +49,7 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           </button>
         </div>
 
-        <nav className={`nav-links nav-links-slim${open ? " open" : ""}`} aria-label="Primary">
+        <nav className={`nav-links nav-links-slim nav-links-colorful${open ? " open" : ""}`} aria-label="Primary">
           <NavLink to="/" end className="nav-link nav-link-home" onClick={() => setOpen(false)}>
             {t("nav.home")}
           </NavLink>

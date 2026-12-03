@@ -609,72 +609,137 @@ p {
 
 .nav-links a.nav-link,
 .nav-links a:not(.btn):not(.lang-switcher-btn) {
-  padding: 0.45rem 0.8rem;
+  position: relative;
+  padding: 0.5rem 0.9rem 0.5rem 1.15rem;
   border-radius: 999px;
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   color: var(--ink-soft);
   border: 1px solid transparent;
   transition:
-    background 0.2s var(--ease),
-    color 0.2s var(--ease),
-    border-color 0.2s var(--ease),
-    box-shadow 0.2s var(--ease),
-    transform 0.2s var(--ease);
+    background 0.22s var(--ease),
+    color 0.22s var(--ease),
+    border-color 0.22s var(--ease),
+    box-shadow 0.22s var(--ease),
+    transform 0.22s var(--ease),
+    filter 0.22s var(--ease);
   cursor: pointer;
 }
 
-/* Slim colorful primary menu — sea / amber brand accents (no purple) */
+/* Color tip — always-visible brand chip per item */
+.nav-links a.nav-link::before {
+  content: "";
+  position: absolute;
+  left: 0.45rem;
+  top: 50%;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55);
+}
+
+/* Slim colorful primary menu — full idle tints + rich active (sea/amber/sand; no purple) */
+.nav-link-home {
+  color: var(--sea-deep);
+  background: linear-gradient(135deg, rgba(15, 110, 117, 0.16), rgba(213, 232, 236, 0.55));
+  border-color: rgba(15, 110, 117, 0.22);
+}
+.nav-link-home::before { background: var(--sea); }
 .nav-link-home:hover,
 .nav-link-home.active {
-  color: var(--sea-deep);
-  background: rgba(15, 110, 117, 0.12);
-  border-color: rgba(15, 110, 117, 0.28);
+  color: #fff;
+  background: linear-gradient(135deg, var(--sea-mid), var(--sea-deep));
+  border-color: var(--sea-deep);
+  box-shadow: 0 6px 16px rgba(15, 110, 117, 0.28);
 }
 
+.nav-link-flights {
+  color: var(--amber-hot);
+  background: linear-gradient(135deg, rgba(201, 137, 42, 0.22), rgba(230, 221, 208, 0.65));
+  border-color: rgba(201, 137, 42, 0.32);
+}
+.nav-link-flights::before { background: var(--amber); }
 .nav-link-flights:hover,
 .nav-link-flights.active {
-  color: var(--amber-hot);
-  background: rgba(201, 137, 42, 0.16);
-  border-color: rgba(201, 137, 42, 0.38);
+  color: #fff;
+  background: linear-gradient(135deg, var(--amber), var(--amber-hot));
+  border-color: var(--amber-hot);
+  box-shadow: 0 6px 16px rgba(168, 107, 20, 0.3);
 }
 
+.nav-link-hotels {
+  color: #0b5a63;
+  background: linear-gradient(135deg, rgba(23, 136, 146, 0.2), rgba(242, 247, 248, 0.9));
+  border-color: rgba(23, 136, 146, 0.3);
+}
+.nav-link-hotels::before { background: var(--sea-mid); }
 .nav-link-hotels:hover,
 .nav-link-hotels.active {
-  color: #0d5c66;
-  background: rgba(23, 136, 146, 0.14);
-  border-color: rgba(23, 136, 146, 0.36);
+  color: #fff;
+  background: linear-gradient(135deg, #1aa0ab, #0d5c66);
+  border-color: #0d5c66;
+  box-shadow: 0 6px 16px rgba(23, 136, 146, 0.28);
 }
 
+.nav-link-recharge {
+  color: #7a4210;
+  background: linear-gradient(135deg, rgba(201, 137, 42, 0.26), rgba(15, 110, 117, 0.14));
+  border-color: rgba(168, 107, 20, 0.36);
+}
+.nav-link-recharge::before {
+  background: linear-gradient(135deg, var(--amber), var(--sea));
+}
 .nav-link-recharge:hover,
 .nav-link-recharge.active {
-  color: #8a4b12;
-  background: linear-gradient(135deg, rgba(201, 137, 42, 0.18), rgba(15, 110, 117, 0.1));
-  border-color: rgba(168, 107, 20, 0.4);
+  color: #fff;
+  background: linear-gradient(135deg, #c9892a, #0f6e75);
+  border-color: #8a4b12;
+  box-shadow: 0 6px 18px rgba(168, 107, 20, 0.28);
 }
 
+.nav-link-bookings {
+  color: #0f5f3a;
+  background: linear-gradient(135deg, rgba(21, 128, 61, 0.18), rgba(230, 221, 208, 0.45));
+  border-color: rgba(21, 128, 61, 0.28);
+}
+.nav-link-bookings::before { background: var(--success); }
 .nav-link-bookings:hover,
 .nav-link-bookings.active {
-  color: #0f5f3a;
-  background: rgba(21, 128, 61, 0.12);
-  border-color: rgba(21, 128, 61, 0.32);
+  color: #fff;
+  background: linear-gradient(135deg, #1a9b52, #0f5f3a);
+  border-color: #0f5f3a;
+  box-shadow: 0 6px 16px rgba(21, 128, 61, 0.28);
 }
 
+.nav-link-contact {
+  color: var(--sea);
+  background: linear-gradient(135deg, rgba(213, 232, 236, 0.95), rgba(15, 110, 117, 0.12));
+  border-color: rgba(15, 110, 117, 0.26);
+}
+.nav-link-contact::before { background: #3d8f98; }
 .nav-link-contact:hover,
 .nav-link-contact.active {
-  color: var(--sea);
-  background: rgba(213, 232, 236, 0.85);
-  border-color: rgba(15, 110, 117, 0.3);
+  color: #fff;
+  background: linear-gradient(135deg, #3d8f98, var(--sea-deep));
+  border-color: var(--sea-deep);
+  box-shadow: 0 6px 16px rgba(15, 110, 117, 0.26);
 }
 
 .nav-links a.nav-link:hover,
 .nav-links a.nav-link.active {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(10, 61, 68, 0.08);
+  transform: translateY(-1px) scale(1.02);
 }
 
-.nav.nav-over-hero .nav-links a.nav-link.active {
-  box-shadow: 0 3px 10px rgba(10, 61, 68, 0.1);
+.nav-links a.nav-link:hover::before,
+.nav-links a.nav-link.active::before {
+  background: #fff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+
+.nav.nav-over-hero .nav-links a.nav-link {
+  backdrop-filter: blur(6px);
 }
 
 .menu-btn {
@@ -764,8 +829,19 @@ p {
     pointer-events: auto;
   }
   .nav-links a.nav-link {
-    padding: 0.85rem 1rem;
+    padding: 0.9rem 1rem 0.9rem 1.35rem;
     border-radius: var(--radius-sm);
+  }
+  .nav-links a.nav-link::before {
+    left: 0.65rem;
+    width: 0.45rem;
+    height: 0.45rem;
+  }
+  .nav-links.open {
+    background:
+      linear-gradient(180deg, rgba(15, 110, 117, 0.06), transparent 28%),
+      linear-gradient(180deg, rgba(201, 137, 42, 0.05), transparent 55%),
+      rgba(243, 247, 244, 0.98);
   }
 }
 
