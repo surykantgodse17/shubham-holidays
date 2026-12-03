@@ -615,19 +615,19 @@ p {
   font-size: 0.9rem;
   font-weight: 700;
   letter-spacing: 0.01em;
-  color: var(--ink-soft);
-  border: 1px solid transparent;
+  color: var(--ink);
+  background: #fff;
+  border: 1.5px solid var(--line);
   transition:
     background 0.22s var(--ease),
     color 0.22s var(--ease),
     border-color 0.22s var(--ease),
     box-shadow 0.22s var(--ease),
-    transform 0.22s var(--ease),
-    filter 0.22s var(--ease);
+    transform 0.22s var(--ease);
   cursor: pointer;
 }
 
-/* Color tip — always-visible brand chip per item */
+/* Color tip — brand accent without washing out label text */
 .nav-links a.nav-link::before {
   content: "";
   position: absolute;
@@ -637,56 +637,63 @@ p {
   height: 0.4rem;
   border-radius: 50%;
   transform: translateY(-50%);
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
 }
 
-/* Slim colorful primary menu — full idle tints + rich active (sea/amber/sand; no purple) */
+/*
+ * Readable colorful menu: idle = dark ink on near-white + colored border/tip;
+ * active/hover = opaque brand fill + white text (high contrast). No purple.
+ */
 .nav-link-home {
   color: var(--sea-deep);
-  background: linear-gradient(135deg, rgba(15, 110, 117, 0.16), rgba(213, 232, 236, 0.55));
-  border-color: rgba(15, 110, 117, 0.22);
+  background: #fff;
+  border-color: rgba(15, 110, 117, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(15, 110, 117, 0.08);
 }
 .nav-link-home::before { background: var(--sea); }
 .nav-link-home:hover,
 .nav-link-home.active {
   color: #fff;
-  background: linear-gradient(135deg, var(--sea-mid), var(--sea-deep));
+  background: var(--sea-deep);
   border-color: var(--sea-deep);
-  box-shadow: 0 6px 16px rgba(15, 110, 117, 0.28);
+  box-shadow: 0 6px 16px rgba(10, 61, 68, 0.35);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
 }
 
 .nav-link-flights {
-  color: var(--amber-hot);
-  background: linear-gradient(135deg, rgba(201, 137, 42, 0.22), rgba(230, 221, 208, 0.65));
-  border-color: rgba(201, 137, 42, 0.32);
+  color: #6b450c;
+  background: #fffaf3;
+  border-color: rgba(168, 107, 20, 0.5);
 }
 .nav-link-flights::before { background: var(--amber); }
 .nav-link-flights:hover,
 .nav-link-flights.active {
   color: #fff;
-  background: linear-gradient(135deg, var(--amber), var(--amber-hot));
+  background: var(--amber-hot);
   border-color: var(--amber-hot);
-  box-shadow: 0 6px 16px rgba(168, 107, 20, 0.3);
+  box-shadow: 0 6px 16px rgba(168, 107, 20, 0.35);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
 }
 
 .nav-link-hotels {
-  color: #0b5a63;
-  background: linear-gradient(135deg, rgba(23, 136, 146, 0.2), rgba(242, 247, 248, 0.9));
-  border-color: rgba(23, 136, 146, 0.3);
+  color: #084850;
+  background: #f3fbfc;
+  border-color: rgba(23, 136, 146, 0.5);
 }
 .nav-link-hotels::before { background: var(--sea-mid); }
 .nav-link-hotels:hover,
 .nav-link-hotels.active {
   color: #fff;
-  background: linear-gradient(135deg, #1aa0ab, #0d5c66);
+  background: #0d5c66;
   border-color: #0d5c66;
-  box-shadow: 0 6px 16px rgba(23, 136, 146, 0.28);
+  box-shadow: 0 6px 16px rgba(13, 92, 102, 0.35);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
 }
 
 .nav-link-recharge {
-  color: #7a4210;
-  background: linear-gradient(135deg, rgba(201, 137, 42, 0.26), rgba(15, 110, 117, 0.14));
-  border-color: rgba(168, 107, 20, 0.36);
+  color: #5c380c;
+  background: #fff8ef;
+  border-color: rgba(168, 107, 20, 0.55);
 }
 .nav-link-recharge::before {
   background: linear-gradient(135deg, var(--amber), var(--sea));
@@ -694,52 +701,59 @@ p {
 .nav-link-recharge:hover,
 .nav-link-recharge.active {
   color: #fff;
-  background: linear-gradient(135deg, #c9892a, #0f6e75);
-  border-color: #8a4b12;
-  box-shadow: 0 6px 18px rgba(168, 107, 20, 0.28);
+  background: linear-gradient(135deg, #a86b14, #0f6e75);
+  border-color: #6b450c;
+  box-shadow: 0 6px 18px rgba(107, 69, 12, 0.32);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
 }
 
 .nav-link-bookings {
-  color: #0f5f3a;
-  background: linear-gradient(135deg, rgba(21, 128, 61, 0.18), rgba(230, 221, 208, 0.45));
-  border-color: rgba(21, 128, 61, 0.28);
+  color: #0a4d2e;
+  background: #f3faf6;
+  border-color: rgba(21, 128, 61, 0.45);
 }
 .nav-link-bookings::before { background: var(--success); }
 .nav-link-bookings:hover,
 .nav-link-bookings.active {
   color: #fff;
-  background: linear-gradient(135deg, #1a9b52, #0f5f3a);
+  background: #0f5f3a;
   border-color: #0f5f3a;
-  box-shadow: 0 6px 16px rgba(21, 128, 61, 0.28);
+  box-shadow: 0 6px 16px rgba(15, 95, 58, 0.35);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
 }
 
 .nav-link-contact {
-  color: var(--sea);
-  background: linear-gradient(135deg, rgba(213, 232, 236, 0.95), rgba(15, 110, 117, 0.12));
-  border-color: rgba(15, 110, 117, 0.26);
+  color: var(--sea-deep);
+  background: #eef6f7;
+  border-color: rgba(15, 110, 117, 0.4);
 }
 .nav-link-contact::before { background: #3d8f98; }
 .nav-link-contact:hover,
 .nav-link-contact.active {
   color: #fff;
-  background: linear-gradient(135deg, #3d8f98, var(--sea-deep));
+  background: var(--sea);
   border-color: var(--sea-deep);
-  box-shadow: 0 6px 16px rgba(15, 110, 117, 0.26);
+  box-shadow: 0 6px 16px rgba(15, 110, 117, 0.32);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
 }
 
 .nav-links a.nav-link:hover,
 .nav-links a.nav-link.active {
-  transform: translateY(-1px) scale(1.02);
+  transform: translateY(-1px);
 }
 
 .nav-links a.nav-link:hover::before,
 .nav-links a.nav-link.active::before {
   background: #fff;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
 }
 
-.nav.nav-over-hero .nav-links a.nav-link {
-  backdrop-filter: blur(6px);
+/* Home on hero: force opaque chip so white active label never washes out */
+.nav.nav-over-hero .nav-link-home.active,
+.nav.nav-over-hero .nav-link-home:hover {
+  background: var(--sea-deep);
+  color: #fff;
+  opacity: 1;
 }
 
 .menu-btn {
