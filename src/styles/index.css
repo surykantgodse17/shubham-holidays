@@ -604,25 +604,77 @@ p {
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.35rem;
 }
 
-.nav-links a,
-.nav-links .nav-packages-link {
-  padding: 0.45rem 0.75rem;
+.nav-links a.nav-link,
+.nav-links a:not(.btn):not(.lang-switcher-btn) {
+  padding: 0.45rem 0.8rem;
   border-radius: 999px;
-  font-size: 0.92rem;
-  font-weight: 500;
+  font-size: 0.9rem;
+  font-weight: 600;
   color: var(--ink-soft);
-  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+  border: 1px solid transparent;
+  transition:
+    background 0.2s var(--ease),
+    color 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    box-shadow 0.2s var(--ease),
+    transform 0.2s var(--ease);
   cursor: pointer;
 }
 
-.nav-links a:hover,
-.nav-links a.active,
-.nav-links .nav-packages-link:hover {
+/* Slim colorful primary menu — sea / amber brand accents (no purple) */
+.nav-link-home:hover,
+.nav-link-home.active {
   color: var(--sea-deep);
-  background: rgba(26, 107, 92, 0.08);
+  background: rgba(15, 110, 117, 0.12);
+  border-color: rgba(15, 110, 117, 0.28);
+}
+
+.nav-link-flights:hover,
+.nav-link-flights.active {
+  color: var(--amber-hot);
+  background: rgba(201, 137, 42, 0.16);
+  border-color: rgba(201, 137, 42, 0.38);
+}
+
+.nav-link-hotels:hover,
+.nav-link-hotels.active {
+  color: #0d5c66;
+  background: rgba(23, 136, 146, 0.14);
+  border-color: rgba(23, 136, 146, 0.36);
+}
+
+.nav-link-recharge:hover,
+.nav-link-recharge.active {
+  color: #8a4b12;
+  background: linear-gradient(135deg, rgba(201, 137, 42, 0.18), rgba(15, 110, 117, 0.1));
+  border-color: rgba(168, 107, 20, 0.4);
+}
+
+.nav-link-bookings:hover,
+.nav-link-bookings.active {
+  color: #0f5f3a;
+  background: rgba(21, 128, 61, 0.12);
+  border-color: rgba(21, 128, 61, 0.32);
+}
+
+.nav-link-contact:hover,
+.nav-link-contact.active {
+  color: var(--sea);
+  background: rgba(213, 232, 236, 0.85);
+  border-color: rgba(15, 110, 117, 0.3);
+}
+
+.nav-links a.nav-link:hover,
+.nav-links a.nav-link.active {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(10, 61, 68, 0.08);
+}
+
+.nav.nav-over-hero .nav-links a.nav-link.active {
+  box-shadow: 0 3px 10px rgba(10, 61, 68, 0.1);
 }
 
 .menu-btn {
@@ -711,10 +763,15 @@ p {
     opacity: 1;
     pointer-events: auto;
   }
-  .nav-links a {
+  .nav-links a.nav-link {
     padding: 0.85rem 1rem;
     border-radius: var(--radius-sm);
   }
+}
+
+/* Home search tabs — matching colorful accents */
+.search-tabs button[aria-selected="true"] {
+  box-shadow: 0 2px 10px rgba(15, 110, 117, 0.18);
 }
 
 /* Buttons */
