@@ -36,17 +36,23 @@ const LISTINGS = [
   { id: "l6", title: "Mumbai Night Food Walk", type: "Partner", price: 2100 },
 ];
 
-/** Prepaid mobile recharge plans — fixed catalog amounts only (no free-form INR). */
+/**
+ * Prepaid mobile recharge plans — fixed catalog amounts only (no free-form INR).
+ * Dec 2026 popular packs; ids/amounts must match src/data/mock.ts rechargePlans.
+ */
 const RECHARGES = [
-  { id: "rc-airtel-149", operator: "Airtel", amount: 149, label: "Popular" },
-  { id: "rc-airtel-299", operator: "Airtel", amount: 299, label: "Data" },
-  { id: "rc-airtel-666", operator: "Airtel", amount: 666, label: "Long validity" },
-  { id: "rc-vi-155", operator: "Vodafone", amount: 155, label: "Popular" },
-  { id: "rc-vi-299", operator: "Vodafone", amount: 299, label: "Data" },
-  { id: "rc-vi-719", operator: "Vodafone", amount: 719, label: "Long validity" },
-  { id: "rc-jio-149", operator: "Jio", amount: 149, label: "Popular" },
-  { id: "rc-jio-299", operator: "Jio", amount: 299, label: "Data" },
-  { id: "rc-jio-666", operator: "Jio", amount: 666, label: "Long validity" },
+  { id: "rc-airtel-199", operator: "Airtel", amount: 199, label: "Light data" },
+  { id: "rc-airtel-349", operator: "Airtel", amount: 349, label: "Popular" },
+  { id: "rc-airtel-399", operator: "Airtel", amount: 399, label: "Unlimited data" },
+  { id: "rc-airtel-979", operator: "Airtel", amount: 979, label: "Long validity" },
+  { id: "rc-vi-349", operator: "Vodafone", amount: 349, label: "Popular" },
+  { id: "rc-vi-365", operator: "Vodafone", amount: 365, label: "SuperHero" },
+  { id: "rc-vi-398", operator: "Vodafone", amount: 398, label: "NonStop" },
+  { id: "rc-vi-859", operator: "Vodafone", amount: 859, label: "Long validity" },
+  { id: "rc-jio-299", operator: "Jio", amount: 299, label: "Value" },
+  { id: "rc-jio-349", operator: "Jio", amount: 349, label: "Popular" },
+  { id: "rc-jio-399", operator: "Jio", amount: 399, label: "Entertainment" },
+  { id: "rc-jio-899", operator: "Jio", amount: 899, label: "Long validity" },
 ];
 
 export function getFlight(id) {
