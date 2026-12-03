@@ -36,6 +36,19 @@ const LISTINGS = [
   { id: "l6", title: "Mumbai Night Food Walk", type: "Partner", price: 2100 },
 ];
 
+/** Prepaid mobile recharge plans — fixed catalog amounts only (no free-form INR). */
+const RECHARGES = [
+  { id: "rc-airtel-149", operator: "Airtel", amount: 149, label: "Popular" },
+  { id: "rc-airtel-299", operator: "Airtel", amount: 299, label: "Data" },
+  { id: "rc-airtel-666", operator: "Airtel", amount: 666, label: "Long validity" },
+  { id: "rc-vi-155", operator: "Vodafone", amount: 155, label: "Popular" },
+  { id: "rc-vi-299", operator: "Vodafone", amount: 299, label: "Data" },
+  { id: "rc-vi-719", operator: "Vodafone", amount: 719, label: "Long validity" },
+  { id: "rc-jio-149", operator: "Jio", amount: 149, label: "Popular" },
+  { id: "rc-jio-299", operator: "Jio", amount: 299, label: "Data" },
+  { id: "rc-jio-666", operator: "Jio", amount: 666, label: "Long validity" },
+];
+
 export function getFlight(id) {
   return FLIGHTS.find((f) => f.id === id) || null;
 }
@@ -46,6 +59,10 @@ export function getHotel(id) {
 
 export function getListing(id) {
   return LISTINGS.find((l) => l.id === id) || null;
+}
+
+export function getRecharge(id) {
+  return RECHARGES.find((r) => r.id === id) || null;
 }
 
 function withUsd(row) {
@@ -117,6 +134,24 @@ export function priceFromCatalog(input) {
       title: listing.title,
       amountInr,
       guests,
+      nights: 1,
+    });
+  }
+
+  if (kind === "recharge") {
+    const plan = getRecharge(productId);
+    if (!plan) {
+      const err = new Error("Unknown recharge plan.");
+      err.status = 404;
+      throw err;
+    }
+    const displayOp = plan.operator === "Vodafone" ? "Vi (Vodafone)" : plan.operator;
+    return withUsd({
+      kind: "recharge",
+      productId: plan.id,
+      title: `${displayOp} prepaid · ₹${plan.amount}`,
+      amountInr: plan.amount,
+      guests: 1,
       nights: 1,
     });
   }

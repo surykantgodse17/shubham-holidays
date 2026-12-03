@@ -30,6 +30,7 @@ export function Footer() {
           <Link to="/flights">Flights</Link>
           <Link to="/hotels">Hotels</Link>
           <Link to="/explore">Explore</Link>
+          <Link to="/recharge">Mobile Recharge</Link>
           <Link to="/bookings">Bookings</Link>
           {showTestPi ? <Link to="/a2u">Test Pi A2U</Link> : null}
           <Link to="/contact">Contact</Link>

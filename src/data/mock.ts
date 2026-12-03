@@ -330,6 +330,41 @@ export const internationalPackages: InternationalPackage[] = [
   },
 ];
 
+export type RechargeOperatorId = "airtel" | "vodafone" | "jio";
+
+export type RechargeOperator = {
+  id: RechargeOperatorId;
+  name: string;
+  shortName: string;
+};
+
+export type RechargePlan = {
+  id: string;
+  operator: RechargeOperatorId;
+  amount: number;
+  label: string;
+};
+
+/** Prepaid operators shown on Mobile Recharge (Testnet 02). */
+export const rechargeOperators: RechargeOperator[] = [
+  { id: "airtel", name: "Airtel", shortName: "Airtel" },
+  { id: "vodafone", name: "Vodafone Idea", shortName: "Vi" },
+  { id: "jio", name: "Jio", shortName: "Jio" },
+];
+
+/** Must match server/catalog.js RECHARGES ids and amounts. */
+export const rechargePlans: RechargePlan[] = [
+  { id: "rc-airtel-149", operator: "airtel", amount: 149, label: "Popular" },
+  { id: "rc-airtel-299", operator: "airtel", amount: 299, label: "Data" },
+  { id: "rc-airtel-666", operator: "airtel", amount: 666, label: "Long validity" },
+  { id: "rc-vi-155", operator: "vodafone", amount: 155, label: "Popular" },
+  { id: "rc-vi-299", operator: "vodafone", amount: 299, label: "Data" },
+  { id: "rc-vi-719", operator: "vodafone", amount: 719, label: "Long validity" },
+  { id: "rc-jio-149", operator: "jio", amount: 149, label: "Popular" },
+  { id: "rc-jio-299", operator: "jio", amount: 299, label: "Data" },
+  { id: "rc-jio-666", operator: "jio", amount: 666, label: "Long validity" },
+];
+
 /** WhatsApp booking link for package cards. */
 export function whatsappBookUrl(packageTitle: string, duration: string, price: number): string {
   const text = `Hi Shubham Holidays, I'd like to book: ${packageTitle} (${duration}) — ${formatINR(price)} per person.`;
