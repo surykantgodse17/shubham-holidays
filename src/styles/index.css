@@ -610,14 +610,14 @@ p {
 .nav-links a.nav-link,
 .nav-links a:not(.btn):not(.lang-switcher-btn) {
   position: relative;
-  padding: 0.48rem 0.85rem 0.48rem 1.05rem;
+  padding: 0.5rem 0.88rem 0.5rem 1.12rem;
   border-radius: 999px;
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.01em;
   color: var(--ink);
   background: #fff;
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--line);
   transition:
     background 0.22s var(--ease),
     color 0.22s var(--ease),
@@ -627,105 +627,108 @@ p {
   cursor: pointer;
 }
 
-/* Soft color tip — quieter accent, label stays primary */
+/* Visible color tip — mid size, full opacity */
 .nav-links a.nav-link::before {
   content: "";
   position: absolute;
-  left: 0.42rem;
+  left: 0.44rem;
   top: 50%;
-  width: 0.32rem;
-  height: 0.32rem;
+  width: 0.38rem;
+  height: 0.38rem;
   border-radius: 50%;
   transform: translateY(-50%);
-  opacity: 0.85;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75);
 }
 
 /*
- * Softened colorful menu (less saturation): pale idle chips + mid-tone
- * active fills; Home stays high-contrast dark/white. No purple.
+ * Mid-saturation menu (between #16 loud and #18 pale):
+ * tinted idle chips + solid brand active; Home = dark idle / white on solid.
+ * No purple.
  */
 .nav-link-home {
   color: var(--sea-deep);
-  background: #fff;
-  border-color: rgba(15, 110, 117, 0.28);
+  background: #e8f4f5;
+  border-color: rgba(15, 110, 117, 0.4);
 }
-.nav-link-home::before { background: var(--sea-mid); }
+.nav-link-home::before { background: var(--sea); }
 .nav-link-home:hover,
 .nav-link-home.active {
   color: #fff;
   background: var(--sea);
-  border-color: var(--sea);
-  box-shadow: 0 3px 10px rgba(15, 110, 117, 0.2);
+  border-color: var(--sea-deep);
+  box-shadow: 0 4px 12px rgba(15, 110, 117, 0.28);
 }
 
 .nav-link-flights {
-  color: #5a4a32;
-  background: #fffcf8;
-  border-color: rgba(201, 137, 42, 0.28);
+  color: #6b450c;
+  background: #fff3e0;
+  border-color: rgba(201, 137, 42, 0.42);
 }
-.nav-link-flights::before { background: #d4a45a; }
+.nav-link-flights::before { background: var(--amber); }
 .nav-link-flights:hover,
 .nav-link-flights.active {
   color: #fff;
-  background: #b8832e;
-  border-color: #b8832e;
-  box-shadow: 0 3px 10px rgba(184, 131, 46, 0.22);
+  background: var(--amber);
+  border-color: var(--amber-hot);
+  box-shadow: 0 4px 12px rgba(201, 137, 42, 0.3);
 }
 
 .nav-link-hotels {
-  color: #1a4550;
-  background: #fafcfd;
-  border-color: rgba(23, 136, 146, 0.28);
+  color: #0a4a52;
+  background: #e5f5f7;
+  border-color: rgba(23, 136, 146, 0.42);
 }
-.nav-link-hotels::before { background: #4aa3ac; }
+.nav-link-hotels::before { background: var(--sea-mid); }
 .nav-link-hotels:hover,
 .nav-link-hotels.active {
   color: #fff;
   background: var(--sea-mid);
-  border-color: var(--sea-mid);
-  box-shadow: 0 3px 10px rgba(23, 136, 146, 0.2);
+  border-color: #0d5c66;
+  box-shadow: 0 4px 12px rgba(23, 136, 146, 0.28);
 }
 
 .nav-link-recharge {
-  color: #524636;
-  background: #fffcf7;
-  border-color: rgba(201, 137, 42, 0.3);
+  color: #5c380c;
+  background: #fff0da;
+  border-color: rgba(168, 107, 20, 0.45);
 }
-.nav-link-recharge::before { background: #c9a05a; }
+.nav-link-recharge::before {
+  background: linear-gradient(135deg, var(--amber), var(--sea));
+}
 .nav-link-recharge:hover,
 .nav-link-recharge.active {
   color: #fff;
-  background: #9a7340;
-  border-color: #9a7340;
-  box-shadow: 0 3px 10px rgba(154, 115, 64, 0.22);
+  background: linear-gradient(135deg, var(--amber), #127a82);
+  border-color: var(--amber-hot);
+  box-shadow: 0 4px 14px rgba(168, 107, 20, 0.28);
 }
 
 .nav-link-bookings {
-  color: #2a4a3a;
-  background: #fafcfb;
-  border-color: rgba(21, 128, 61, 0.26);
+  color: #0a4d2e;
+  background: #e8f6ee;
+  border-color: rgba(21, 128, 61, 0.4);
 }
-.nav-link-bookings::before { background: #5aa87a; }
+.nav-link-bookings::before { background: var(--success); }
 .nav-link-bookings:hover,
 .nav-link-bookings.active {
   color: #fff;
-  background: #2f7a52;
-  border-color: #2f7a52;
-  box-shadow: 0 3px 10px rgba(47, 122, 82, 0.2);
+  background: #15803d;
+  border-color: #0f5f3a;
+  box-shadow: 0 4px 12px rgba(21, 128, 61, 0.28);
 }
 
 .nav-link-contact {
-  color: #1e4a52;
-  background: #f8fbfc;
-  border-color: rgba(15, 110, 117, 0.26);
+  color: var(--sea-deep);
+  background: #dff0f2;
+  border-color: rgba(15, 110, 117, 0.38);
 }
-.nav-link-contact::before { background: #6aa3ab; }
+.nav-link-contact::before { background: #3d8f98; }
 .nav-link-contact:hover,
 .nav-link-contact.active {
   color: #fff;
-  background: #3d8f98;
-  border-color: #3d8f98;
-  box-shadow: 0 3px 10px rgba(61, 143, 152, 0.2);
+  background: #2f7f88;
+  border-color: var(--sea-deep);
+  box-shadow: 0 4px 12px rgba(15, 110, 117, 0.26);
 }
 
 .nav-links a.nav-link:hover,
@@ -736,10 +739,10 @@ p {
 .nav-links a.nav-link:hover::before,
 .nav-links a.nav-link.active::before {
   background: #fff;
-  opacity: 1;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
 }
 
-/* Home on hero: opaque mid-sea fill — white label stays readable, not oversaturated */
+/* Home on hero: solid sea + white label (readable) */
 .nav.nav-over-hero .nav-link-home.active,
 .nav.nav-over-hero .nav-link-home:hover {
   background: var(--sea);
