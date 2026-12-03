@@ -1,4 +1,4 @@
-import { CONTACT_EMAIL, CONTACT_MAILTO, CONTACT_PHONE_DISPLAY, CONTACT_TEL } from "../lib/contact";
+import { CONTACT_EMAIL, CONTACT_MAILTO, CONTACT_WHATSAPP_URL } from "../lib/contact";
 
 export function Privacy() {
   return (
@@ -38,8 +38,11 @@ export function Privacy() {
           <h2>Contact</h2>
           <p>
             Questions about privacy? Reach us at{" "}
-            <a href={CONTACT_MAILTO}>{CONTACT_EMAIL}</a> or call{" "}
-            <a href={CONTACT_TEL}>{CONTACT_PHONE_DISPLAY}</a> (9372010677).
+            <a href={CONTACT_MAILTO}>{CONTACT_EMAIL}</a> or{" "}
+            <a href={CONTACT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+              WhatsApp
+            </a>
+            .
           </p>
         </section>
       </div>

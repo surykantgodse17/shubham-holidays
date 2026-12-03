@@ -1,8 +1,6 @@
 import {
   CONTACT_EMAIL,
   CONTACT_MAILTO,
-  CONTACT_PHONE_DISPLAY,
-  CONTACT_TEL,
   whatsappChatUrl,
 } from "../lib/contact";
 
@@ -12,7 +10,7 @@ export function Contact() {
       <div className="shell page-hero">
         <span className="eyebrow">Get in touch</span>
         <h1>Contact Us</h1>
-        <p>Call, email, or WhatsApp Shubham Holidays — we’re happy to help with packages and bookings.</p>
+        <p>Email or WhatsApp Shubham Holidays — we’re happy to help with packages and bookings.</p>
       </div>
 
       <div className="shell contact-grid mt-125">
@@ -29,20 +27,6 @@ export function Contact() {
           <span className="btn-text">Open email app →</span>
         </a>
 
-        <div className="contact-card contact-card-static">
-          <span className="contact-card-icon" aria-hidden>
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path d="M22 16.92v3a2 2 0 01-2.18 2 19.8 19.8 0 01-8.63-3.07 19.5 19.5 0 01-6-6A19.8 19.8 0 012.12 4.18 2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0122 16.92z" />
-            </svg>
-          </span>
-          <h2>Mobile</h2>
-          <p className="ink-soft">Call us for quick booking help and package questions.</p>
-          <strong className="contact-card-value">{CONTACT_PHONE_DISPLAY}</strong>
-          <a className="btn btn-sea" href={CONTACT_TEL}>
-            Call Now
-          </a>
-        </div>
-
         <a
           className="contact-card"
           href={whatsappChatUrl()}
@@ -56,7 +40,7 @@ export function Contact() {
           </span>
           <h2>WhatsApp</h2>
           <p className="ink-soft">Message us to book domestic or international packages.</p>
-          <strong className="contact-card-value">{CONTACT_PHONE_DISPLAY}</strong>
+          <strong className="contact-card-value">Chat on WhatsApp</strong>
           <span className="btn btn-sea btn-whatsapp-solid">WhatsApp</span>
         </a>
       </div>
