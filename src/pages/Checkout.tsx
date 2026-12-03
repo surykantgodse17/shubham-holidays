@@ -96,7 +96,7 @@ export function Checkout() {
     return (
       <div className="page shell empty">
         <BrandLogo size="lg" />
-        <p>Your checkout is empty. Search a flight, hotel, or experience first.</p>
+        <p>Your checkout is empty. Search a flight, hotel, experience, or recharge first.</p>
         <div className="btn-row btn-row-center">
           <Link to="/flights" className="btn btn-sea">
             Flights
@@ -106,6 +106,9 @@ export function Checkout() {
           </Link>
           <Link to="/explore" className="btn btn-ghost">
             Explore
+          </Link>
+          <Link to="/recharge" className="btn btn-ghost">
+            Mobile Recharge
           </Link>
         </div>
       </div>
@@ -217,12 +220,20 @@ export function Checkout() {
           not market price).
         </p>
         <Steps
-          items={[
-            { label: "Search", state: "done" },
-            { label: "Select", state: "done" },
-            { label: "Book", state: "done" },
-            { label: "Pay", state: "active" },
-          ]}
+          items={
+            cart.kind === "recharge"
+              ? [
+                  { label: "Operator", state: "done" },
+                  { label: "Plan", state: "done" },
+                  { label: "Pay", state: "active" },
+                ]
+              : [
+                  { label: "Search", state: "done" },
+                  { label: "Select", state: "done" },
+                  { label: "Book", state: "done" },
+                  { label: "Pay", state: "active" },
+                ]
+          }
         />
       </div>
 

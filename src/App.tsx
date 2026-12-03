@@ -16,6 +16,7 @@ import { Bookings } from "./pages/Bookings";
 import { Contact } from "./pages/Contact";
 import { Privacy } from "./pages/Privacy";
 import { Terms } from "./pages/Terms";
+import { MobileRecharge } from "./pages/MobileRecharge";
 import { FloatingWhatsApp } from "./components/FloatingWhatsApp";
 import { A2uUnlock } from "./pages/A2uUnlock";
 
@@ -40,6 +41,7 @@ function AppChrome() {
         <Route path="/a2u" element={<A2uUnlock />} />
         <Route path="/confirmation" element={<Confirmation />} />
         <Route path="/bookings" element={<Bookings />} />
+        <Route path="/recharge" element={<MobileRecharge />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
