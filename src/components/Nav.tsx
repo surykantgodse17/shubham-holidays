@@ -54,9 +54,6 @@ export function Nav({ belowHero = false }: NavProps) {
           <NavLink to="/hotels" onClick={() => setOpen(false)}>
             Hotels
           </NavLink>
-          <NavLink to="/explore" onClick={() => setOpen(false)}>
-            Explore
-          </NavLink>
           <NavLink to="/recharge" onClick={() => setOpen(false)}>
             Mobile Recharge
           </NavLink>
