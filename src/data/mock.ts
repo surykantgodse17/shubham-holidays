@@ -548,7 +548,15 @@ export type RechargePlan = {
   id: string;
   operator: RechargeOperatorId;
   amount: number;
+  /** Short chip label (Popular / Data / Long validity). */
   label: string;
+  validity: string;
+  data: string;
+  sms: string;
+  calls: string;
+  /** Circle note — Maharashtra & Goa popular or all-India common packs. */
+  circle: string;
+  benefits: string;
 };
 
 /** Prepaid operators shown on Mobile Recharge (Mainnet 02). */
@@ -558,17 +566,156 @@ export const rechargeOperators: RechargeOperator[] = [
   { id: "jio", name: "Jio", shortName: "Jio" },
 ];
 
-/** Must match server/catalog.js RECHARGES ids and amounts. */
+/**
+ * Must match server/catalog.js RECHARGES ids and amounts.
+ * Dec 2026 popular prepaid packs (Maharashtra & Goa / all-India common),
+ * sourced from public tariff listings — demo catalog only (no operator API).
+ */
 export const rechargePlans: RechargePlan[] = [
-  { id: "rc-airtel-149", operator: "airtel", amount: 149, label: "Popular" },
-  { id: "rc-airtel-299", operator: "airtel", amount: 299, label: "Data" },
-  { id: "rc-airtel-666", operator: "airtel", amount: 666, label: "Long validity" },
-  { id: "rc-vi-155", operator: "vodafone", amount: 155, label: "Popular" },
-  { id: "rc-vi-299", operator: "vodafone", amount: 299, label: "Data" },
-  { id: "rc-vi-719", operator: "vodafone", amount: 719, label: "Long validity" },
-  { id: "rc-jio-149", operator: "jio", amount: 149, label: "Popular" },
-  { id: "rc-jio-299", operator: "jio", amount: 299, label: "Data" },
-  { id: "rc-jio-666", operator: "jio", amount: 666, label: "Long validity" },
+  {
+    id: "rc-airtel-199",
+    operator: "airtel",
+    amount: 199,
+    label: "Light data",
+    validity: "28 days",
+    data: "2 GB total",
+    sms: "100 SMS/day",
+    calls: "Unlimited local / STD / roaming",
+    circle: "All-India popular",
+    benefits: "Entry voice + light data pack",
+  },
+  {
+    id: "rc-airtel-349",
+    operator: "airtel",
+    amount: 349,
+    label: "Popular",
+    validity: "28 days",
+    data: "Unlimited 5G + 1.5 GB/day",
+    sms: "100 SMS/day",
+    calls: "Unlimited local / STD / roaming",
+    circle: "Maharashtra & Goa",
+    benefits: "Adobe Express Premium (12 mo) · HelloTunes · Airtel Safe",
+  },
+  {
+    id: "rc-airtel-399",
+    operator: "airtel",
+    amount: 399,
+    label: "Unlimited data",
+    validity: "28 days",
+    data: "Unlimited 4G + 5G",
+    sms: "100 SMS/day",
+    calls: "Unlimited local / STD / roaming",
+    circle: "Maharashtra & Goa",
+    benefits: "Truly unlimited data on eligible 5G phones · Adobe Express Premium",
+  },
+  {
+    id: "rc-airtel-979",
+    operator: "airtel",
+    amount: 979,
+    label: "Long validity",
+    validity: "84 days",
+    data: "Unlimited 5G + 2 GB/day",
+    sms: "100 SMS/day",
+    calls: "Unlimited local / STD / roaming",
+    circle: "All-India popular",
+    benefits: "3-month validity · Adobe Express Premium · Airtel Safe",
+  },
+  {
+    id: "rc-vi-349",
+    operator: "vodafone",
+    amount: 349,
+    label: "Popular",
+    validity: "28 days",
+    data: "1.5 GB/day",
+    sms: "100 SMS/day",
+    calls: "Unlimited calls",
+    circle: "Maharashtra & Goa",
+    benefits: "Hero: night binge (12AM–6AM) · weekend rollover · 2 GB Data Delight · Vi Movies & TV",
+  },
+  {
+    id: "rc-vi-365",
+    operator: "vodafone",
+    amount: 365,
+    label: "SuperHero",
+    validity: "28 days",
+    data: "2 GB/day",
+    sms: "100 SMS/day",
+    calls: "Unlimited calls",
+    circle: "Maharashtra & Goa",
+    benefits: "Half-day unlimited (12AM–12PM) · weekend rollover · Data Delight · Vi Movies & TV",
+  },
+  {
+    id: "rc-vi-398",
+    operator: "vodafone",
+    amount: 398,
+    label: "NonStop",
+    validity: "28 days",
+    data: "Unlimited 4G/5G",
+    sms: "100 SMS/day",
+    calls: "Unlimited calls",
+    circle: "Maharashtra & Goa",
+    benefits: "NonStop Hero — no daily data cap (FUP)",
+  },
+  {
+    id: "rc-vi-859",
+    operator: "vodafone",
+    amount: 859,
+    label: "Long validity",
+    validity: "84 days",
+    data: "1.5 GB/day",
+    sms: "100 SMS/day",
+    calls: "Unlimited calls",
+    circle: "All-India popular",
+    benefits: "Hero benefits · night binge · weekend rollover",
+  },
+  {
+    id: "rc-jio-299",
+    operator: "jio",
+    amount: 299,
+    label: "Value",
+    validity: "28 days",
+    data: "1.5 GB/day",
+    sms: "100 SMS/day",
+    calls: "Unlimited calls",
+    circle: "Maharashtra & Goa",
+    benefits: "JioTV · JioAICloud",
+  },
+  {
+    id: "rc-jio-349",
+    operator: "jio",
+    amount: 349,
+    label: "Popular",
+    validity: "28 days",
+    data: "Unlimited 5G + 2 GB/day",
+    sms: "100 SMS/day",
+    calls: "Unlimited calls",
+    circle: "Maharashtra & Goa",
+    benefits: "JioHotstar Mobile · Canva Pro Lite (12 mo) · JioTV · JioAICloud",
+  },
+  {
+    id: "rc-jio-399",
+    operator: "jio",
+    amount: 399,
+    label: "Entertainment",
+    validity: "28 days",
+    data: "Unlimited 5G + 2.5 GB/day",
+    sms: "100 SMS/day",
+    calls: "Unlimited calls",
+    circle: "Maharashtra & Goa",
+    benefits: "JioHotstar Mobile+Hollywood · JioGames · FanCode · Canva Pro (12 mo)",
+  },
+  {
+    id: "rc-jio-899",
+    operator: "jio",
+    amount: 899,
+    label: "Long validity",
+    validity: "90 days",
+    data: "Unlimited 5G + 2 GB/day + 20 GB extra",
+    sms: "100 SMS/day",
+    calls: "Unlimited calls",
+    circle: "All-India popular",
+    benefits: "≈200 GB total · JioHotstar Mobile · Canva Pro Lite · JioAICloud",
+  },
 ];
 
 /** WhatsApp booking link (contact / floating widget only — not package Book Now). */

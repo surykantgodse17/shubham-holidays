@@ -18,7 +18,7 @@ export function MobileRecharge() {
   const navigate = useNavigate();
   const [operator, setOperator] = useState<RechargeOperatorId>("jio");
   const [mobile, setMobile] = useState("");
-  const [planId, setPlanId] = useState("rc-jio-149");
+  const [planId, setPlanId] = useState("rc-jio-349");
   const [error, setError] = useState("");
 
   const plans = useMemo(
@@ -57,7 +57,7 @@ export function MobileRecharge() {
       kind: "recharge",
       id: selectedPlan.id,
       title: `${displayOp} prepaid · ${formatINR(selectedPlan.amount)}`,
-      subtitle: `${digits} · ${selectedPlan.label}`,
+      subtitle: `${digits} · ${selectedPlan.label} · ${selectedPlan.validity} · ${selectedPlan.data}`,
       amount: selectedPlan.amount,
       meta: {
         guest: digits,
@@ -65,6 +65,12 @@ export function MobileRecharge() {
         phone: digits,
         operator: displayOp,
         planLabel: selectedPlan.label,
+        validity: selectedPlan.validity,
+        data: selectedPlan.data,
+        sms: selectedPlan.sms,
+        calls: selectedPlan.calls,
+        circle: selectedPlan.circle,
+        benefits: selectedPlan.benefits,
         guests: "1",
       },
     });
@@ -77,8 +83,9 @@ export function MobileRecharge() {
         <span className="eyebrow">मोबाइल रिचार्ज · Prepaid</span>
         <h1>Mobile Recharge</h1>
         <p>
-          Recharge Airtel, Vi (Vodafone), or Jio prepaid — pick a plan, then pay
-          with {isPiSandbox() ? "Test Pi" : "Pi"} at GCV {formatPiUsdRate()}.
+          Current India prepaid popular packs for Airtel, Vi (Vodafone), and Jio
+          — amounts, validity, data, SMS, and key benefits. Pay with{" "}
+          {isPiSandbox() ? "Test Pi" : "Pi"} at GCV {formatPiUsdRate()}.
         </p>
         <Steps
           items={[
@@ -132,7 +139,11 @@ export function MobileRecharge() {
             </div>
           </div>
 
-          <h2 className="mt-125">Plan</h2>
+          <h2 className="mt-125">Popular plans</h2>
+          <p className="recharge-circle-note">
+            Maharashtra &amp; Goa / all-India popular packs · Dec 2026 public
+            tariffs · demo catalog (no live operator top-up yet)
+          </p>
           <div className="recharge-plans" role="listbox" aria-label="Recharge amount">
             {plans.map((plan) => {
               const selected = selectedPlan?.id === plan.id;
@@ -148,8 +159,18 @@ export function MobileRecharge() {
                     setError("");
                   }}
                 >
-                  <strong>{formatINR(plan.amount)}</strong>
-                  <span>{plan.label}</span>
+                  <div className="recharge-plan-top">
+                    <strong>{formatINR(plan.amount)}</strong>
+                    <span className="recharge-plan-chip">{plan.label}</span>
+                  </div>
+                  <span className="recharge-plan-meta">
+                    {plan.validity} · {plan.data}
+                  </span>
+                  <span className="recharge-plan-meta">
+                    {plan.calls} · {plan.sms}
+                  </span>
+                  <span className="recharge-plan-benefit">{plan.benefits}</span>
+                  <span className="recharge-plan-circle">{plan.circle}</span>
                 </button>
               );
             })}
@@ -179,16 +200,40 @@ export function MobileRecharge() {
             <span>{selectedPlan ? selectedPlan.label : "—"}</span>
           </div>
           <div className="summary-row">
+            <span>Validity</span>
+            <span>{selectedPlan ? selectedPlan.validity : "—"}</span>
+          </div>
+          <div className="summary-row">
+            <span>Data</span>
+            <span>{selectedPlan ? selectedPlan.data : "—"}</span>
+          </div>
+          <div className="summary-row">
+            <span>SMS</span>
+            <span>{selectedPlan ? selectedPlan.sms : "—"}</span>
+          </div>
+          <div className="summary-row">
+            <span>Calls</span>
+            <span>{selectedPlan ? selectedPlan.calls : "—"}</span>
+          </div>
+          <div className="summary-row">
+            <span>Circle</span>
+            <span>{selectedPlan ? selectedPlan.circle : "—"}</span>
+          </div>
+          <div className="summary-row">
             <span>Amount</span>
             <span>{selectedPlan ? formatINR(selectedPlan.amount) : "—"}</span>
           </div>
           {selectedPlan ? (
-            <PiGcvPrice inr={selectedPlan.amount} className="pi-gcv-price pi-gcv-price--end" />
+            <>
+              <p className="recharge-summary-benefits">{selectedPlan.benefits}</p>
+              <PiGcvPrice inr={selectedPlan.amount} className="pi-gcv-price pi-gcv-price--end" />
+            </>
           ) : null}
           <p className="pay-note mt-085">
-            Demo prepaid catalog for Mainnet. Checkout uses the same Pi payment
-            flow as bookings — no real telecom top-up until an operator API is
-            connected.
+            Public tariff catalog for Mainnet demo. Checkout uses the same Pi
+            payment flow as bookings — no real telecom top-up until an operator
+            API is connected. Confirm the pack in your operator app before
+            relying on benefits.
           </p>
         </aside>
       </div>
