@@ -769,11 +769,6 @@ p {
   }
 }
 
-/* Home search tabs — matching colorful accents */
-.search-tabs button[aria-selected="true"] {
-  box-shadow: 0 2px 10px rgba(15, 110, 117, 0.18);
-}
-
 /* Buttons */
 .btn {
   display: inline-flex;
@@ -1047,6 +1042,7 @@ p {
 .search-tabs button[aria-selected="true"] {
   background: var(--sea);
   color: #fff;
+  box-shadow: 0 2px 10px rgba(15, 110, 117, 0.18);
 }
 
 .search-grid {
