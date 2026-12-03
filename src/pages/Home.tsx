@@ -14,7 +14,7 @@ import {
 import { useI18n } from "../i18n/I18nProvider";
 import type { MessageKey } from "../i18n/messages";
 
-type Tab = "flights" | "hotels" | "explore";
+type Tab = "flights" | "hotels" | "recharge";
 
 export function Home() {
   const navigate = useNavigate();
@@ -30,7 +30,7 @@ export function Home() {
   const searchTabs: { id: Tab; labelKey: MessageKey }[] = [
     { id: "flights", labelKey: "search.flights" },
     { id: "hotels", labelKey: "search.hotels" },
-    { id: "explore", labelKey: "search.packages" },
+    { id: "recharge", labelKey: "search.recharge" },
   ];
 
   useEffect(() => {
@@ -49,7 +49,7 @@ export function Home() {
     } else if (tab === "hotels") {
       navigate(`/hotels/results?city=${city}&checkin=${date}&guests=${guests}`);
     } else {
-      navigate("/explore");
+      navigate("/recharge");
     }
   }
 
@@ -187,14 +187,19 @@ export function Home() {
             </div>
           )}
 
-          {tab === "explore" && (
+          {tab === "recharge" && (
             <div className="search-grid search-grid-compact">
               <div className="field">
-                <label htmlFor="q">What are you looking for?</label>
-                <input id="q" placeholder="Packages, treks, food walks…" readOnly value="Curated India & nearby" />
+                <label htmlFor="q">Prepaid mobile</label>
+                <input
+                  id="q"
+                  readOnly
+                  value="Airtel · Vi (Vodafone) · Jio"
+                  aria-label="Prepaid operators Airtel, Vi, and Jio"
+                />
               </div>
               <button className="btn btn-primary" type="submit">
-                Explore
+                Open Mobile Recharge
               </button>
             </div>
           )}
