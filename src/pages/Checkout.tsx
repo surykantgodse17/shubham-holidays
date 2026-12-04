@@ -223,8 +223,8 @@ export function Checkout() {
           items={
             cart.kind === "recharge"
               ? [
-                  { label: "Operator", state: "done" },
-                  { label: "Plan", state: "done" },
+                  { label: "Company", state: "done" },
+                  { label: "Amount", state: "done" },
                   { label: "Pay", state: "active" },
                 ]
               : [

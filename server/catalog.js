@@ -36,24 +36,22 @@ const LISTINGS = [
   { id: "l6", title: "Mumbai Night Food Walk", type: "Partner", price: 2100 },
 ];
 
-/**
- * Prepaid mobile recharge plans — fixed catalog amounts only (no free-form INR).
- * Dec 2026 popular packs; ids/amounts must match src/data/mock.ts rechargePlans.
- */
-const RECHARGES = [
-  { id: "rc-airtel-199", operator: "Airtel", amount: 199, label: "Light data" },
-  { id: "rc-airtel-349", operator: "Airtel", amount: 349, label: "Popular" },
-  { id: "rc-airtel-399", operator: "Airtel", amount: 399, label: "Unlimited data" },
-  { id: "rc-airtel-979", operator: "Airtel", amount: 979, label: "Long validity" },
-  { id: "rc-vi-349", operator: "Vodafone", amount: 349, label: "Popular" },
-  { id: "rc-vi-365", operator: "Vodafone", amount: 365, label: "SuperHero" },
-  { id: "rc-vi-398", operator: "Vodafone", amount: 398, label: "NonStop" },
-  { id: "rc-vi-859", operator: "Vodafone", amount: 859, label: "Long validity" },
-  { id: "rc-jio-299", operator: "Jio", amount: 299, label: "Value" },
-  { id: "rc-jio-349", operator: "Jio", amount: 349, label: "Popular" },
-  { id: "rc-jio-399", operator: "Jio", amount: 399, label: "Entertainment" },
-  { id: "rc-jio-899", operator: "Jio", amount: 899, label: "Long validity" },
-];
+/** Custom prepaid recharge: rc-{airtel|jio|vi}-{whole rupees}. Amount is the id, bounded here. */
+const RECHARGE_ID = /^rc-(airtel|jio|vi)-([1-9]\d*)$/;
+const RECHARGE_MIN_INR = 10;
+const RECHARGE_MAX_INR = 10000;
+
+function rechargeFromProductId(productId) {
+  const match = RECHARGE_ID.exec(productId);
+  if (!match) return null;
+  const amount = Number(match[2]);
+  if (!Number.isInteger(amount) || amount < RECHARGE_MIN_INR || amount > RECHARGE_MAX_INR) {
+    return null;
+  }
+  const operator =
+    match[1] === "airtel" ? "Airtel" : match[1] === "jio" ? "Jio" : "Vi (Vodafone)";
+  return { id: productId, operator, amount };
+}
 
 export function getFlight(id) {
   return FLIGHTS.find((f) => f.id === id) || null;
@@ -68,7 +66,7 @@ export function getListing(id) {
 }
 
 export function getRecharge(id) {
-  return RECHARGES.find((r) => r.id === id) || null;
+  return rechargeFromProductId(String(id || "").trim());
 }
 
 function withUsd(row) {
@@ -145,17 +143,23 @@ export function priceFromCatalog(input) {
   }
 
   if (kind === "recharge") {
-    const plan = getRecharge(productId);
-    if (!plan) {
-      const err = new Error("Unknown recharge plan.");
+    if (!RECHARGE_ID.test(productId)) {
+      const err = new Error("Unknown recharge.");
       err.status = 404;
       throw err;
     }
-    const displayOp = plan.operator === "Vodafone" ? "Vi (Vodafone)" : plan.operator;
+    const plan = getRecharge(productId);
+    if (!plan) {
+      const err = new Error(
+        `Enter a recharge amount from ₹${RECHARGE_MIN_INR} to ₹${RECHARGE_MAX_INR}.`,
+      );
+      err.status = 400;
+      throw err;
+    }
     return withUsd({
       kind: "recharge",
       productId: plan.id,
-      title: `${displayOp} prepaid · ₹${plan.amount}`,
+      title: `${plan.operator} prepaid · ₹${plan.amount}`,
       amountInr: plan.amount,
       guests: 1,
       nights: 1,
