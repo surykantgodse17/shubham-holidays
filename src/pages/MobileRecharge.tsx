@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import {
   formatINR,
   rechargeOperators,
-  rechargePlans,
   type RechargeOperatorId,
 } from "../data/mock";
 import { formatPiUsdRate, isPiSandbox } from "../lib/pi";
@@ -13,32 +12,37 @@ import { PiGcvPrice } from "../components/PiGcvPrice";
 import { Steps } from "../components/Steps";
 
 const MOBILE_RE = /^[6-9]\d{9}$/;
+const AMOUNT_MIN = 10;
+const AMOUNT_MAX = 10000;
+
+const OPERATOR_SLUG: Record<RechargeOperatorId, string> = {
+  airtel: "airtel",
+  vodafone: "vi",
+  jio: "jio",
+};
+
+function companyName(id: RechargeOperatorId, name: string) {
+  return id === "vodafone" ? "Vi (Vodafone)" : name;
+}
+
+function parseAmount(raw: string) {
+  if (!/^[1-9]\d*$/.test(raw)) return null;
+  const amount = Number(raw);
+  if (!Number.isInteger(amount) || amount < AMOUNT_MIN || amount > AMOUNT_MAX) return null;
+  return amount;
+}
 
 export function MobileRecharge() {
   const navigate = useNavigate();
   const [operator, setOperator] = useState<RechargeOperatorId>("jio");
   const [mobile, setMobile] = useState("");
-  const [planId, setPlanId] = useState("rc-jio-149");
+  const [amountInput, setAmountInput] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
 
-  const plans = useMemo(
-    () => rechargePlans.filter((p) => p.operator === operator),
-    [operator],
-  );
-
-  const selectedPlan = useMemo(
-    () => plans.find((p) => p.id === planId) || plans[0] || null,
-    [plans, planId],
-  );
-
+  const amount = useMemo(() => parseAmount(amountInput), [amountInput]);
   const opMeta = rechargeOperators.find((o) => o.id === operator)!;
-
-  function onPickOperator(next: RechargeOperatorId) {
-    setOperator(next);
-    setError("");
-    const first = rechargePlans.find((p) => p.operator === next);
-    if (first) setPlanId(first.id);
-  }
+  const displayOp = companyName(opMeta.id, opMeta.name);
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -47,24 +51,26 @@ export function MobileRecharge() {
       setError("Enter a valid 10-digit Indian mobile number.");
       return;
     }
-    if (!selectedPlan) {
-      setError("Choose a recharge plan.");
+    if (amount == null) {
+      setError(`Enter a recharge amount from ₹${AMOUNT_MIN} to ₹${AMOUNT_MAX}.`);
       return;
     }
-    const displayOp =
-      opMeta.id === "vodafone" ? "Vi (Vodafone)" : opMeta.name;
+    if (!confirmed) {
+      setError("Tick “I have checked the plan and amount” before recharge.");
+      return;
+    }
     setCart({
       kind: "recharge",
-      id: selectedPlan.id,
-      title: `${displayOp} prepaid · ${formatINR(selectedPlan.amount)}`,
-      subtitle: `${digits} · ${selectedPlan.label}`,
-      amount: selectedPlan.amount,
+      id: `rc-${OPERATOR_SLUG[operator]}-${amount}`,
+      title: `${displayOp} prepaid · ${formatINR(amount)}`,
+      subtitle: `${digits} · Custom amount`,
+      amount,
       meta: {
         guest: digits,
         email: "recharge@shubhamholidays.local",
         phone: digits,
         operator: displayOp,
-        planLabel: selectedPlan.label,
+        planLabel: "Custom amount",
         guests: "1",
       },
     });
@@ -77,13 +83,14 @@ export function MobileRecharge() {
         <span className="eyebrow">मोबाइल रिचार्ज · Prepaid</span>
         <h1>Mobile Recharge</h1>
         <p>
-          Recharge Airtel, Vi (Vodafone), or Jio prepaid — pick a plan, then pay
-          with {isPiSandbox() ? "Test Pi" : "Pi"} at GCV {formatPiUsdRate()}.
+          Choose the mobile company and enter the recharge amount. Check the plan
+          and validity with that company — plans keep changing. Pay with{" "}
+          {isPiSandbox() ? "Test Pi" : "Pi"} at GCV {formatPiUsdRate()}.
         </p>
         <Steps
           items={[
-            { label: "Operator", state: "active" },
-            { label: "Plan", state: "todo" },
+            { label: "Company", state: "active" },
+            { label: "Amount", state: "todo" },
             { label: "Pay", state: "todo" },
           ]}
         />
@@ -91,11 +98,11 @@ export function MobileRecharge() {
 
       <div className="shell book-layout">
         <form className="panel" onSubmit={onSubmit}>
-          <h2>Operator</h2>
+          <h2>Mobile company</h2>
           <div
             className="search-tabs recharge-ops"
             role="tablist"
-            aria-label="Mobile operator"
+            aria-label="Mobile company"
           >
             {rechargeOperators.map((op) => (
               <button
@@ -104,7 +111,10 @@ export function MobileRecharge() {
                 role="tab"
                 aria-selected={operator === op.id}
                 className={`recharge-op recharge-op-${op.id}`}
-                onClick={() => onPickOperator(op.id)}
+                onClick={() => {
+                  setOperator(op.id);
+                  setError("");
+                }}
               >
                 <span className="recharge-op-short">{op.shortName}</span>
                 <span className="recharge-op-name">{op.name}</span>
@@ -132,33 +142,54 @@ export function MobileRecharge() {
             </div>
           </div>
 
-          <h2 className="mt-125">Plan</h2>
-          <div className="recharge-plans" role="listbox" aria-label="Recharge amount">
-            {plans.map((plan) => {
-              const selected = selectedPlan?.id === plan.id;
-              return (
-                <button
-                  key={plan.id}
-                  type="button"
-                  role="option"
-                  aria-selected={selected}
-                  className={`recharge-plan${selected ? " selected" : ""}`}
-                  onClick={() => {
-                    setPlanId(plan.id);
-                    setError("");
-                  }}
-                >
-                  <strong>{formatINR(plan.amount)}</strong>
-                  <span>{plan.label}</span>
-                </button>
-              );
-            })}
+          <div className="form-grid mt-125">
+            <div className="field full">
+              <label htmlFor="amount">Custom amount</label>
+              <input
+                id="amount"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="Enter amount in ₹"
+                maxLength={5}
+                value={amountInput}
+                onChange={(e) => {
+                  setAmountInput(e.target.value.replace(/\D/g, "").slice(0, 5));
+                  setError("");
+                }}
+                required
+              />
+              <p className="recharge-hint">
+                Recharge is done for this same amount. Check the plan and validity
+                with {displayOp}, because plans keep changing. Whole rupees from ₹
+                {AMOUNT_MIN} to ₹{AMOUNT_MAX}.
+              </p>
+            </div>
           </div>
+
+          <p className="recharge-warning">
+            Once recharge is done, no refund will be given. If wrong number or
+            wrong amount is entered by the customer, the responsibility will be
+            of the customer.
+          </p>
+
+          <label className="recharge-confirm">
+            <input
+              type="checkbox"
+              checked={confirmed}
+              onChange={(e) => {
+                setConfirmed(e.target.checked);
+                setError("");
+              }}
+              required
+            />
+            <span>I have checked the plan and amount</span>
+          </label>
 
           {error && <p className="error-text">{error}</p>}
 
           <div className="btn-row mt-125">
-            <button type="submit" className="btn btn-primary">
+            <button type="submit" className="btn btn-primary" disabled={!confirmed}>
               Continue to payment
             </button>
           </div>
@@ -167,28 +198,23 @@ export function MobileRecharge() {
         <aside className="panel">
           <h2>Summary</h2>
           <div className="summary-row">
-            <span>Operator</span>
-            <span>{opMeta.id === "vodafone" ? "Vi (Vodafone)" : opMeta.name}</span>
+            <span>Company</span>
+            <span>{displayOp}</span>
           </div>
           <div className="summary-row">
             <span>Number</span>
             <span>{mobile.length === 10 ? mobile : "—"}</span>
           </div>
           <div className="summary-row">
-            <span>Plan</span>
-            <span>{selectedPlan ? selectedPlan.label : "—"}</span>
-          </div>
-          <div className="summary-row">
             <span>Amount</span>
-            <span>{selectedPlan ? formatINR(selectedPlan.amount) : "—"}</span>
+            <span>{amount != null ? formatINR(amount) : "—"}</span>
           </div>
-          {selectedPlan ? (
-            <PiGcvPrice inr={selectedPlan.amount} className="pi-gcv-price pi-gcv-price--end" />
+          {amount != null ? (
+            <PiGcvPrice inr={amount} className="pi-gcv-price pi-gcv-price--end" />
           ) : null}
           <p className="pay-note mt-085">
-            Demo prepaid catalog for Testnet. Checkout uses the same Pi payment
-            flow as bookings — no real telecom top-up until an operator API is
-            connected.
+            Payment is for the company and amount you enter. Confirm the plan
+            with the company before you pay.
           </p>
         </aside>
       </div>
