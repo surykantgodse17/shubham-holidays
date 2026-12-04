@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Nav } from "./components/Nav";
 import { Footer } from "./components/Footer";
+import { ScrollToTop } from "./components/ScrollToTop";
 import { Home } from "./pages/Home";
 import { Flights } from "./pages/Flights";
 import { FlightResults } from "./pages/FlightResults";
@@ -26,6 +27,7 @@ function AppChrome() {
 
   return (
     <>
+      <ScrollToTop />
       {!isHome && <Nav />}
       <Routes>
         <Route path="/" element={<Home />} />
