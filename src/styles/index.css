@@ -32,7 +32,9 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  /* Keep auto so route changes (e.g. package detail) jump to top.
+     In-page smooth scrolls use explicit scrollIntoView({ behavior: "smooth" }). */
+  scroll-behavior: auto;
 }
 
 body {
