@@ -290,12 +290,7 @@ export function Home() {
                 <p className="ink-soft text-092">
                   {pkg.place} · {pkg.duration}
                 </p>
-                <ul className="package-inclusions">
-                  {pkg.inclusions.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-                <div className="listing-footer listing-footer-stack">
+                <div className="listing-footer">
                   <div className="listing-price-block">
                     <strong className="listing-price-label">
                       {formatINR(pkg.price)}
@@ -303,7 +298,7 @@ export function Home() {
                     </strong>
                     <PiGcvPrice inr={pkg.price} />
                   </div>
-                  <span className="btn btn-sea">{t("cta.viewDetails")}</span>
+                  <span className="btn-text">{t("cta.viewDetails")}</span>
                 </div>
               </div>
             </Link>
