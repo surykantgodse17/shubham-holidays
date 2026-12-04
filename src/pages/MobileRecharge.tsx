@@ -36,7 +36,7 @@ export function MobileRecharge() {
   const navigate = useNavigate();
   const [operator, setOperator] = useState<RechargeOperatorId>("jio");
   const [mobile, setMobile] = useState("");
-  const [amountInput, setAmountInput] = useState("");
+  const [amountInput, setAmountInput] = useState("200");
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
 
