@@ -1,0 +1,81 @@
+import { lookupFlightOrder } from "../../server/flightTickets.js";
+import { BODY_MAX_DEFAULT, readNodeBodyLimited, readWebBodyLimited } from "../../server/httpBody.js";
+import {
+  paymentRateLimitWeb,
+  requireAppOriginWeb,
+  requireBrowserSessionWeb,
+} from "../../server/security.js";
+
+export async function GET(request) {
+  const limited = await paymentRateLimitWeb(request);
+  if (limited) return limited;
+  const forbidden = requireAppOriginWeb(request);
+  if (forbidden) return forbidden;
+  const browser = requireBrowserSessionWeb(request);
+  if (browser.error) return browser.error;
+
+  try {
+    const url = new URL(request.url);
+    const orderId = url.searchParams.get("orderId") || url.searchParams.get("id") || "";
+    const data = await lookupFlightOrder(orderId);
+    return Response.json({ ok: true, order: data });
+  } catch (err) {
+    const status = err?.status || 500;
+    const safe =
+      status === 400 || status === 404 || status === 401 || status === 403 || status === 503
+        ? err.message
+        : "Could not look up order.";
+    return Response.json({ ok: false, error: safe }, { status });
+  }
+}
+
+export async function POST(request) {
+  const limited = await paymentRateLimitWeb(request);
+  if (limited) return limited;
+  const forbidden = requireAppOriginWeb(request);
+  if (forbidden) return forbidden;
+  const browser = requireBrowserSessionWeb(request);
+  if (browser.error) return browser.error;
+
+  try {
+    const bodyRead = await readWebBodyLimited(request, BODY_MAX_DEFAULT);
+    if (!bodyRead.ok) return bodyRead.response;
+    const body = bodyRead.text ? JSON.parse(bodyRead.text) : {};
+    const data = await lookupFlightOrder(body.orderId || body.id || "");
+    return Response.json({ ok: true, order: data });
+  } catch (err) {
+    if (err instanceof SyntaxError) {
+      return Response.json({ ok: false, error: "Invalid JSON body." }, { status: 400 });
+    }
+    const status = err?.status || 500;
+    const safe =
+      status === 400 || status === 404 || status === 401 || status === 403 || status === 503
+        ? err.message
+        : "Could not look up order.";
+    return Response.json({ ok: false, error: safe }, { status });
+  }
+}
+
+export default async function handler(req, res) {
+  const bodyRead =
+    req.method === "POST" || req.method === "PUT"
+      ? await readNodeBodyLimited(req, BODY_MAX_DEFAULT)
+      : { ok: true, raw: Buffer.alloc(0) };
+  if (!bodyRead.ok) {
+    res.status(bodyRead.status).json({ ok: false, error: bodyRead.error });
+    return;
+  }
+  const qs =
+    req.method === "GET" && req.url?.includes("?")
+      ? req.url.slice(req.url.indexOf("?"))
+      : "";
+  const url = `http://${req.headers.host || "localhost"}/api/flight-orders/lookup${qs}`;
+  const request = new Request(url, {
+    method: req.method,
+    headers: req.headers,
+    body: req.method === "GET" || req.method === "HEAD" ? undefined : bodyRead.raw.toString("utf8") || "{}",
+  });
+  const response = req.method === "GET" ? await GET(request) : await POST(request);
+  const body = await response.text();
+  res.status(response.status).setHeader("Content-Type", "application/json").send(body);
+}
