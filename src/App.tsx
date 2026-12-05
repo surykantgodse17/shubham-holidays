@@ -4,8 +4,6 @@ import { Footer } from "./components/Footer";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { Home } from "./pages/Home";
 import { Flights } from "./pages/Flights";
-import { FlightResults } from "./pages/FlightResults";
-import { FlightBook } from "./pages/FlightBook";
 import { Hotels } from "./pages/Hotels";
 import { HotelResults } from "./pages/HotelResults";
 import { HotelBook } from "./pages/HotelBook";
@@ -18,6 +16,7 @@ import { Contact } from "./pages/Contact";
 import { Privacy } from "./pages/Privacy";
 import { Terms } from "./pages/Terms";
 import { MobileRecharge } from "./pages/MobileRecharge";
+import { AdminFlightTickets } from "./pages/AdminFlightTickets";
 import { FloatingWhatsApp } from "./components/FloatingWhatsApp";
 import { I18nProvider } from "./i18n/I18nProvider";
 
@@ -32,8 +31,8 @@ function AppChrome() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/flights" element={<Flights />} />
-        <Route path="/flights/results" element={<FlightResults />} />
-        <Route path="/flights/book" element={<FlightBook />} />
+        <Route path="/flights/results" element={<Navigate to="/flights" replace />} />
+        <Route path="/flights/book" element={<Navigate to="/flights" replace />} />
         <Route path="/hotels" element={<Hotels />} />
         <Route path="/hotels/results" element={<HotelResults />} />
         <Route path="/hotels/book" element={<HotelBook />} />
@@ -43,6 +42,7 @@ function AppChrome() {
         <Route path="/confirmation" element={<Confirmation />} />
         <Route path="/bookings" element={<Bookings />} />
         <Route path="/recharge" element={<MobileRecharge />} />
+        <Route path="/admin/flight-tickets" element={<AdminFlightTickets />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />

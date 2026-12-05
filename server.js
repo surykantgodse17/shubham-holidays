@@ -8,6 +8,13 @@ import { createOrderTicket } from "./server/orders.js";
 import { sanitizeBookingMeta } from "./server/bookings.js";
 import { createCheckoutSession, consumeCheckoutSession } from "./server/checkout.js";
 import {
+  downloadFlightTicket,
+  lookupFlightOrder,
+  requireFlightTicketAdmin,
+  uploadFlightTicket,
+  FLIGHT_TICKET_MAX_PDF_BYTES,
+} from "./server/flightTickets.js";
+import {
   rateLimit,
   sameAppOrigin,
   requireAppOrigin,
@@ -95,6 +102,9 @@ async function createApp() {
   app.get("/validation-key.txt", sendValidationKey);
 
   app.use(express.json({ limit: "64kb" }));
+  const ticketJson = express.json({
+    limit: `${Math.ceil((FLIGHT_TICKET_MAX_PDF_BYTES * 1.4) / 1024) + 8}kb`,
+  });
 
   app.use((req, res, next) => {
     if (req.path === "/validation-key.txt") return next();
@@ -266,6 +276,79 @@ async function createApp() {
         status === 401 || status === 400 || status === 403 || status === 503
           ? err.message
           : "Payment completion failed.";
+      res.status(status).json({ ok: false, error: safe });
+    }
+  });
+
+  app.get("/api/flight-orders/lookup", ...protect, async (req, res) => {
+    try {
+      const order = await lookupFlightOrder(req.query?.orderId || req.query?.id || "");
+      res.json({ ok: true, order });
+    } catch (err) {
+      const status = err?.status || 500;
+      const safe =
+        status === 400 || status === 404 || status === 401 || status === 403 || status === 503
+          ? err.message
+          : "Could not look up order.";
+      res.status(status).json({ ok: false, error: safe });
+    }
+  });
+
+  app.post("/api/flight-orders/lookup", ...protect, async (req, res) => {
+    try {
+      const order = await lookupFlightOrder(req.body?.orderId || req.body?.id || "");
+      res.json({ ok: true, order });
+    } catch (err) {
+      const status = err?.status || 500;
+      const safe =
+        status === 400 || status === 404 || status === 401 || status === 403 || status === 503
+          ? err.message
+          : "Could not look up order.";
+      res.status(status).json({ ok: false, error: safe });
+    }
+  });
+
+  app.get("/api/flight-orders/ticket", ...protect, async (req, res) => {
+    try {
+      const file = await downloadFlightTicket(req.query?.orderId || req.query?.id || "");
+      res.setHeader("Content-Type", file.contentType);
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${String(file.filename).replace(/"/g, "")}"`,
+      );
+      res.setHeader("Cache-Control", "no-store");
+      res.status(200).end(file.bytes);
+    } catch (err) {
+      const status = err?.status || 500;
+      const safe =
+        status === 400 || status === 404 || status === 401 || status === 403 || status === 503
+          ? err.message
+          : "Could not download ticket.";
+      res.status(status).json({ ok: false, error: safe });
+    }
+  });
+
+  app.post("/api/flight-orders/ticket", ticketJson, ...protectPay, async (req, res) => {
+    try {
+      requireFlightTicketAdmin(req.headers["x-admin-key"] || req.headers.authorization);
+      const result = await uploadFlightTicket({
+        orderId: req.body?.orderId || req.body?.id,
+        filename: req.body?.filename,
+        contentType: req.body?.contentType,
+        pdfBase64: req.body?.pdfBase64 || req.body?.pdf || req.body?.data,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      const status = err?.status || 500;
+      const safe =
+        status === 400 ||
+        status === 401 ||
+        status === 403 ||
+        status === 404 ||
+        status === 413 ||
+        status === 503
+          ? err.message
+          : "Could not upload ticket.";
       res.status(status).json({ ok: false, error: safe });
     }
   });

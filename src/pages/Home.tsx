@@ -16,12 +16,10 @@ import { useI18n } from "../i18n/I18nProvider";
 import type { MessageKey } from "../i18n/messages";
 
 type Tab = "flights" | "hotels" | "recharge";
-type FlightTripType = "oneway" | "roundtrip";
 
-function defaultReturnDate() {
-  const d = new Date();
-  d.setDate(d.getDate() + 7);
-  return d.toISOString().slice(0, 10);
+function googleFlightsUrl(from: string, to: string, date: string) {
+  const q = `Flights from ${from} to ${to} on ${date}`;
+  return `https://www.google.com/travel/flights?q=${encodeURIComponent(q)}&curr=INR`;
 }
 
 export function Home() {
@@ -29,25 +27,16 @@ export function Home() {
   const location = useLocation();
   const { t } = useI18n();
   const [tab, setTab] = useState<Tab>("flights");
-  const [flightTrip, setFlightTrip] = useState<FlightTripType>("oneway");
   const [from, setFrom] = useState("DEL");
-  const [to, setTo] = useState("GOI");
+  const [to, setTo] = useState("BOM");
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [returnDate, setReturnDate] = useState(defaultReturnDate);
-  const [flightNonstop, setFlightNonstop] = useState(false);
   const [cityInput, setCityInput] = useState("Mumbai");
   const [hotelCheckout, setHotelCheckout] = useState(() =>
     defaultCheckout(new Date().toISOString().slice(0, 10), 3),
   );
   const [hotelStars, setHotelStars] = useState("4");
-  const [guests, setGuests] = useState("2");
   const [hotelAdults, setHotelAdults] = useState("2");
   const [hotelChildren, setHotelChildren] = useState("0");
-
-  const flightTripTabs: { id: FlightTripType; label: string }[] = [
-    { id: "oneway", label: "One way" },
-    { id: "roundtrip", label: "Round trip" },
-  ];
 
   const searchTabs: { id: Tab; labelKey: MessageKey }[] = [
     { id: "flights", labelKey: "search.flights" },
@@ -67,18 +56,10 @@ export function Home() {
   function onSearch(e: FormEvent) {
     e.preventDefault();
     if (tab === "flights") {
-      const qs = new URLSearchParams({
-        from,
-        to,
-        date,
-        guests,
-        trip: flightTrip,
-      });
-      if (flightTrip === "roundtrip") {
-        qs.set("return", returnDate > date ? returnDate : defaultReturnDate());
+      if (from !== to) {
+        window.open(googleFlightsUrl(from, to, date), "_blank", "noopener,noreferrer");
       }
-      if (flightNonstop) qs.set("nonstop", "1");
-      navigate(`/flights/results?${qs.toString()}`);
+      navigate("/flights");
     } else if (tab === "hotels") {
       const city = resolveIndiaHotelCity(cityInput) ?? indiaHotelCities[0];
       const checkout = hotelCheckout > date ? hotelCheckout : defaultCheckout(date, 3);
@@ -154,22 +135,9 @@ export function Home() {
 
           {tab === "flights" && (
             <>
-              <div className="flight-trip-tabs search-tabs" role="tablist" aria-label="Trip type">
-                {flightTripTabs.map(({ id, label }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="tab"
-                    aria-selected={flightTrip === id}
-                    onClick={() => setFlightTrip(id)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
               <div className="search-grid">
                 <div className="field">
-                  <label htmlFor="from">From</label>
+                  <label htmlFor="from">{t("flights.from")}</label>
                   <select id="from" value={from} onChange={(e) => setFrom(e.target.value)}>
                     {cities.map((c) => (
                       <option key={c.code} value={c.code}>
@@ -179,7 +147,7 @@ export function Home() {
                   </select>
                 </div>
                 <div className="field">
-                  <label htmlFor="to">To</label>
+                  <label htmlFor="to">{t("flights.to")}</label>
                   <select id="to" value={to} onChange={(e) => setTo(e.target.value)}>
                     {cities.map((c) => (
                       <option key={c.code} value={c.code}>
@@ -189,44 +157,24 @@ export function Home() {
                   </select>
                 </div>
                 <div className="field">
-                  <label htmlFor="date">Depart</label>
+                  <label htmlFor="date">{t("flights.date")}</label>
                   <input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
                 </div>
-                {flightTrip === "roundtrip" ? (
-                  <div className="field">
-                    <label htmlFor="return">Return</label>
-                    <input
-                      id="return"
-                      type="date"
-                      value={returnDate}
-                      min={date}
-                      onChange={(e) => setReturnDate(e.target.value)}
-                      required
-                    />
-                  </div>
-                ) : null}
-                <div className="field">
-                  <label htmlFor="guests">Travelers</label>
-                  <select id="guests" value={guests} onChange={(e) => setGuests(e.target.value)}>
-                    {[1, 2, 3, 4, 5, 6].map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <button className="btn btn-primary" type="submit">
-                  Search
+                <button
+                  className="btn btn-sea"
+                  type="button"
+                  onClick={() => {
+                    if (from === to) return;
+                    window.open(googleFlightsUrl(from, to, date), "_blank", "noopener,noreferrer");
+                  }}
+                >
+                  {t("flights.googleCta")}
                 </button>
+                <Link to="/flights#book" className="btn btn-primary">
+                  {t("flights.payCta")}
+                </Link>
               </div>
-              <label className="flight-nonstop">
-                <input
-                  type="checkbox"
-                  checked={flightNonstop}
-                  onChange={(e) => setFlightNonstop(e.target.checked)}
-                />
-                Non-stop flights
-              </label>
+              <p className="recharge-hint">{t("flights.directLead")}</p>
             </>
           )}
 

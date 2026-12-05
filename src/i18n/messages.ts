@@ -46,7 +46,38 @@ export type MessageKey =
   | "footer.contact"
   | "footer.privacy"
   | "footer.terms"
-  | "footer.bookings";
+  | "footer.bookings"
+  | "flights.eyebrow"
+  | "flights.title"
+  | "flights.lead"
+  | "flights.directTitle"
+  | "flights.directLead"
+  | "flights.from"
+  | "flights.to"
+  | "flights.date"
+  | "flights.googleCta"
+  | "flights.bookTitle"
+  | "flights.bookLead"
+  | "flights.fullName"
+  | "flights.email"
+  | "flights.phone"
+  | "flights.fromCity"
+  | "flights.toCity"
+  | "flights.travelDate"
+  | "flights.prefTime"
+  | "flights.prefAirline"
+  | "flights.passengers"
+  | "flights.altAgree"
+  | "flights.currency"
+  | "flights.amount"
+  | "flights.payCta"
+  | "flights.paySuccess"
+  | "flights.orderId"
+  | "flights.ticketTitle"
+  | "flights.ticketLead"
+  | "flights.ticketLookup"
+  | "flights.ticketDownload"
+  | "flights.ticketPending";
 
 type Dictionary = Record<MessageKey, string>;
 
@@ -97,6 +128,38 @@ const en: Dictionary = {
   "footer.privacy": "Privacy Policy",
   "footer.terms": "Terms of Service",
   "footer.bookings": "Bookings",
+  "flights.eyebrow": "Flights",
+  "flights.title": "Flights",
+  "flights.lead": "Check live fares on Google Flights, then book here and pay with Pi.",
+  "flights.directTitle": "Direct fares",
+  "flights.directLead": "Opens Google Flights with your From, To, and Date. No sample prices here.",
+  "flights.from": "From",
+  "flights.to": "To",
+  "flights.date": "Date",
+  "flights.googleCta": "View direct fares on Google Flights",
+  "flights.bookTitle": "Book with Pi",
+  "flights.bookLead": "Enter trip details and the fare amount. Pi = USD ÷ 314159 (1 Pi = $314,159).",
+  "flights.fullName": "Full name",
+  "flights.email": "Email",
+  "flights.phone": "Phone",
+  "flights.fromCity": "From City",
+  "flights.toCity": "To City",
+  "flights.travelDate": "Travel date",
+  "flights.prefTime": "Preferred flight time",
+  "flights.prefAirline": "Preferred airline",
+  "flights.passengers": "Passenger count",
+  "flights.altAgree":
+    "If this specific flight is not available, I agree to travel on any other flight on the same day — confirm.",
+  "flights.currency": "Amount currency",
+  "flights.amount": "Amount",
+  "flights.payCta": "Pay with Pi and Book",
+  "flights.paySuccess": "Payment received. Your ticket will be confirmed soon.",
+  "flights.orderId": "Order ID",
+  "flights.ticketTitle": "Download ticket",
+  "flights.ticketLead": "After admin uploads your confirmed ticket PDF, download it with your Order ID.",
+  "flights.ticketLookup": "Look up order",
+  "flights.ticketDownload": "Download ticket PDF",
+  "flights.ticketPending": "Ticket PDF is not ready yet.",
 };
 
 const mr: Dictionary = {
@@ -147,6 +210,38 @@ const mr: Dictionary = {
   "footer.privacy": "गोपनीयता धोरण",
   "footer.terms": "सेवा अटी",
   "footer.bookings": "बुकिंग्ज",
+  "flights.eyebrow": "फ्लाइट्स",
+  "flights.title": "फ्लाइट्स",
+  "flights.lead": "Google Flights वर थेट भाडे पहा, नंतर येथे बुक करा आणि Pi ने पैसे भरा.",
+  "flights.directTitle": "थेट भाडे",
+  "flights.directLead": "तुमचे From, To आणि Date घेऊन Google Flights उघडते. येथे नमुना किंमती नाहीत.",
+  "flights.from": "पासून",
+  "flights.to": "पर्यंत",
+  "flights.date": "तारीख",
+  "flights.googleCta": "Google Flights वर थेट भाडे पहा",
+  "flights.bookTitle": "Pi द्वारे बुक करा",
+  "flights.bookLead": "प्रवास तपशील आणि भाडे रक्कम भरा. Pi = USD ÷ 314159 (1 Pi = $314,159).",
+  "flights.fullName": "पूर्ण नाव",
+  "flights.email": "ईमेल",
+  "flights.phone": "फोन",
+  "flights.fromCity": "पासून शहर",
+  "flights.toCity": "पर्यंत शहर",
+  "flights.travelDate": "प्रवास तारीख",
+  "flights.prefTime": "पसंतीची फ्लाइट वेळ",
+  "flights.prefAirline": "पसंतीची एअरलाइन",
+  "flights.passengers": "प्रवासी संख्या",
+  "flights.altAgree":
+    "जर हे विशिष्ट विमान उपलब्ध नसेल, तर मी त्याच दिवशीच्या इतर कोणत्याही विमानाने प्रवास करण्यास सहमत आहे – कन्फर्म करा.",
+  "flights.currency": "रक्कम चलन",
+  "flights.amount": "रक्कम",
+  "flights.payCta": "Pi द्वारे पैसे भरा आणि बुक करा",
+  "flights.paySuccess": "पेमेंट प्राप्त झाले आहे. तुमचे तिकीट लवकरच कन्फर्म केले जाईल.",
+  "flights.orderId": "ऑर्डर आयडी",
+  "flights.ticketTitle": "तिकीट डाउनलोड",
+  "flights.ticketLead": "अॅडमिनने कन्फर्म तिकीट PDF अपलोड केल्यावर, ऑर्डर आयडीने डाउनलोड करा.",
+  "flights.ticketLookup": "ऑर्डर शोधा",
+  "flights.ticketDownload": "तिकीट PDF डाउनलोड करा",
+  "flights.ticketPending": "तिकीट PDF अजून तयार नाही.",
 };
 
 const hi: Dictionary = {

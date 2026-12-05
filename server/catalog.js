@@ -4,7 +4,19 @@
  * Flow: catalog INR → USD (fixed FX) → π via GCV (USD / 314159).
  */
 
-import { catalogInrToUsd } from "./pricing.js";
+import { catalogInrToUsd, CATALOG_INR_PER_USD } from "./pricing.js";
+
+/**
+ * Custom Pi flight booking amounts (customer-entered fare).
+ * fb-inr-{wholeRupees}  e.g. fb-inr-12500
+ * fb-usd-{cents}        e.g. fb-usd-15000 → $150.00
+ */
+const FLIGHT_BOOK_INR = /^fb-inr-([1-9]\d*)$/;
+const FLIGHT_BOOK_USD = /^fb-usd-([1-9]\d*)$/;
+const FLIGHT_BOOK_MIN_INR = 500;
+const FLIGHT_BOOK_MAX_INR = 500000;
+const FLIGHT_BOOK_MIN_USD_CENTS = 500; // $5.00
+const FLIGHT_BOOK_MAX_USD_CENTS = 1_000_000; // $10,000.00
 
 const FLIGHTS = [
   {
@@ -124,8 +136,52 @@ export function getRecharge(id) {
   return rechargeFromProductId(String(id || "").trim());
 }
 
+export function flightBookingFromProductId(productId) {
+  const id = String(productId || "").trim();
+  const inrMatch = FLIGHT_BOOK_INR.exec(id);
+  if (inrMatch) {
+    const amountInr = Number(inrMatch[1]);
+    if (
+      !Number.isInteger(amountInr) ||
+      amountInr < FLIGHT_BOOK_MIN_INR ||
+      amountInr > FLIGHT_BOOK_MAX_INR
+    ) {
+      return null;
+    }
+    return {
+      id,
+      currency: "INR",
+      amountInr,
+      amountUsd: catalogInrToUsd(amountInr),
+    };
+  }
+  const usdMatch = FLIGHT_BOOK_USD.exec(id);
+  if (usdMatch) {
+    const cents = Number(usdMatch[1]);
+    if (
+      !Number.isInteger(cents) ||
+      cents < FLIGHT_BOOK_MIN_USD_CENTS ||
+      cents > FLIGHT_BOOK_MAX_USD_CENTS
+    ) {
+      return null;
+    }
+    const amountUsd = Math.round(cents) / 100;
+    return {
+      id,
+      currency: "USD",
+      amountInr: Math.round(amountUsd * CATALOG_INR_PER_USD),
+      amountUsd,
+    };
+  }
+  return null;
+}
+
 function withUsd(row) {
-  const amountUsd = catalogInrToUsd(row.amountInr);
+  const preset = Number(row.amountUsd);
+  const amountUsd =
+    Number.isFinite(preset) && preset > 0
+      ? Math.round(preset * 100) / 100
+      : catalogInrToUsd(row.amountInr);
   return { ...row, amountUsd };
 }
 
@@ -145,6 +201,22 @@ export function priceFromCatalog(input) {
   }
 
   if (kind === "flight") {
+    const custom = flightBookingFromProductId(productId);
+    if (custom) {
+      const label =
+        custom.currency === "USD"
+          ? `Flight booking · $${custom.amountUsd.toFixed(2)}`
+          : `Flight booking · ₹${custom.amountInr}`;
+      return withUsd({
+        kind: "flight",
+        productId: custom.id,
+        title: label,
+        amountInr: custom.amountInr,
+        amountUsd: custom.amountUsd,
+        guests,
+        nights: 1,
+      });
+    }
     const flight = getFlight(productId);
     if (!flight) {
       const err = new Error("Unknown flight.");

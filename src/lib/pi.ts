@@ -98,6 +98,24 @@ export function inrToPi(inr: number): number {
   return usdToPi(inrToUsd(inr));
 }
 
+/** Customer-entered fare → GCV π (USD ÷ 314159; INR first converts via catalog FX). */
+export function fareToPi(currency: "INR" | "USD", amount: number): number {
+  if (currency === "USD") return usdToPi(amount);
+  return inrToPi(amount);
+}
+
+/** Encode a customer-entered flight fare as a catalog product id (server-priced). */
+export function flightFareProductId(currency: "INR" | "USD", amount: number): string | null {
+  if (currency === "INR") {
+    const rupees = Math.round(Number(amount));
+    if (!Number.isInteger(rupees) || rupees < 500 || rupees > 500000) return null;
+    return `fb-inr-${rupees}`;
+  }
+  const cents = Math.round(Number(amount) * 100);
+  if (!Number.isInteger(cents) || cents < 500 || cents > 1_000_000) return null;
+  return `fb-usd-${cents}`;
+}
+
 export function formatPi(amount: number): string {
   return `${amount.toFixed(7)} π`;
 }
@@ -415,7 +433,10 @@ export async function connectPiForCheckout(
 
 async function postBridgeOnce(
   path: string,
-  body: Record<string, string | number | Record<string, string> | undefined>,
+  body: Record<
+    string,
+    string | number | boolean | Record<string, string | number | boolean> | undefined
+  >,
   bearer: string,
 ) {
   await ensureCsrfToken();
@@ -447,7 +468,10 @@ async function postBridgeOnce(
 
 async function postBridge(
   path: string,
-  body: Record<string, string | number | Record<string, string> | undefined>,
+  body: Record<
+    string,
+    string | number | boolean | Record<string, string | number | boolean> | undefined
+  >,
 ) {
   const token = getPiAccessToken();
   if (!token) {
@@ -540,10 +564,14 @@ export async function authenticatePi(
 
 /** Explicit sandbox demo — only for outside Pi Browser (or when user opts in). */
 export async function payWithSandboxDemo(opts: {
-  amountInr: number;
+  amountInr?: number;
+  amountUsd?: number;
   bookingId: string;
 }): Promise<PiPaymentResult> {
-  const amountPi = inrToPi(opts.amountInr);
+  const amountPi =
+    opts.amountUsd != null && opts.amountUsd > 0
+      ? usdToPi(opts.amountUsd)
+      : inrToPi(Number(opts.amountInr) || 0);
   if (amountPi <= 0) throw new Error("Invalid Pi amount.");
   await new Promise((r) => window.setTimeout(r, 700));
   return {
@@ -569,6 +597,7 @@ export async function payWithPi(opts: {
   title?: string;
   subtitle?: string;
   amountInr?: number;
+  meta?: Record<string, string | number | boolean>;
 }): Promise<PiPaymentResult> {
   if (!opts.kind || !opts.productId) throw new Error("Missing product for checkout.");
 
@@ -638,6 +667,7 @@ export async function payWithPi(opts: {
                 title: opts.title || "",
                 subtitle: opts.subtitle || "",
                 amountInr: opts.amountInr ?? 0,
+                meta: opts.meta || {},
               })
                 .then(() =>
                   finish(true, {
