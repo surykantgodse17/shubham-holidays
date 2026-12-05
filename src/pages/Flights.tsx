@@ -379,8 +379,7 @@ export function Flights() {
       <div className="shell mt-125">
         <section className="panel flights-direct">
           <h2>{t("flights.directTitle")}</h2>
-          <p className="ink-soft">{t("flights.directLead")}</p>
-          <div className="search-grid mt-1">
+          <div className="search-grid search-grid-trip mt-1">
             <div className="field">
               <label htmlFor="gf-from">{t("flights.from")}</label>
               <select id="gf-from" value={gfFrom} onChange={(e) => setGfFrom(e.target.value)}>
@@ -411,10 +410,16 @@ export function Flights() {
                 required
               />
             </div>
-            <button type="button" className="btn btn-sea" onClick={openGoogleFlights}>
+          </div>
+          <div className="flights-cta-row">
+            <button type="button" className="btn btn-sea flights-cta-btn" onClick={openGoogleFlights}>
               {t("flights.googleCta")}
             </button>
+            <a href="#book" className="btn btn-primary flights-cta-btn flights-cta-btn-pay">
+              {t("flights.payCta")}
+            </a>
           </div>
+          <p className="recharge-hint">{t("flights.directLead")}</p>
         </section>
       </div>
 
