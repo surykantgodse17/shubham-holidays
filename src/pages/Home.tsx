@@ -135,7 +135,7 @@ export function Home() {
 
           {tab === "flights" && (
             <>
-              <div className="search-grid">
+              <div className="search-grid search-grid-trip">
                 <div className="field">
                   <label htmlFor="from">{t("flights.from")}</label>
                   <select id="from" value={from} onChange={(e) => setFrom(e.target.value)}>
@@ -160,8 +160,10 @@ export function Home() {
                   <label htmlFor="date">{t("flights.date")}</label>
                   <input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
                 </div>
+              </div>
+              <div className="flights-cta-row">
                 <button
-                  className="btn btn-sea"
+                  className="btn btn-sea flights-cta-btn"
                   type="button"
                   onClick={() => {
                     if (from === to) return;
@@ -170,7 +172,7 @@ export function Home() {
                 >
                   {t("flights.googleCta")}
                 </button>
-                <Link to="/flights#book" className="btn btn-primary">
+                <Link to="/flights#book" className="btn btn-primary flights-cta-btn flights-cta-btn-pay">
                   {t("flights.payCta")}
                 </Link>
               </div>
