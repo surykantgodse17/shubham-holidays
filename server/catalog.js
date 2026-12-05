@@ -18,13 +18,31 @@ const FLIGHTS = [
   },
 ];
 
+/** Catalog INR is base rate; search UI adds ₹1000 display markup separately. */
 const HOTELS = [
   { id: "h1", name: "Palm Grove Resort", city: "GOI", pricePerNight: 7800 },
   { id: "h2", name: "Fort View Heritage", city: "GOI", pricePerNight: 12400 },
+  { id: "h-goi-3", name: "Baga Coast Inn", city: "GOI", pricePerNight: 3900 },
   { id: "h3", name: "Skyline Marine Drive", city: "BOM", pricePerNight: 15900 },
+  { id: "h-bom-4", name: "Bandra Harbour Suites", city: "BOM", pricePerNight: 9800 },
+  { id: "h-bom-3", name: "Colaba Transit Lodge", city: "BOM", pricePerNight: 5200 },
   { id: "h4", name: "Garden Courtyard Inn", city: "BLR", pricePerNight: 6200 },
-  { id: "h5", name: "Ridge House Manali", city: "DEL", pricePerNight: 4100 },
+  { id: "h-blr-5", name: "UB City Residences", city: "BLR", pricePerNight: 14200 },
+  { id: "h-blr-3", name: "Koramangala Workstay", city: "BLR", pricePerNight: 4100 },
+  { id: "h5", name: "Ridge House North", city: "DEL", pricePerNight: 4100 },
   { id: "h-del", name: "Connaught Place Suites", city: "DEL", pricePerNight: 9200 },
+  { id: "h-del-5", name: "Lodhi Garden Palace", city: "DEL", pricePerNight: 16800 },
+  { id: "h-maa-5", name: "Marina Bay Chennai", city: "MAA", pricePerNight: 13500 },
+  { id: "h-maa-4", name: "T Nagar Courtyard", city: "MAA", pricePerNight: 7200 },
+  { id: "h-ccu-4", name: "Park Street Residences", city: "CCU", pricePerNight: 6800 },
+  { id: "h-ccu-5", name: "Hooghly Riverside", city: "CCU", pricePerNight: 11800 },
+  { id: "h-hyd-4", name: "Hitech City Hub", city: "HYD", pricePerNight: 7400 },
+  { id: "h-hyd-5", name: "Charminar View Palace", city: "HYD", pricePerNight: 12900 },
+  { id: "h-pnq-4", name: "Koregaon Park Inn", city: "PNQ", pricePerNight: 6100 },
+  { id: "h-jai-5", name: "Pink City Haveli", city: "JAI", pricePerNight: 11200 },
+  { id: "h-amd-4", name: "Sabarmati Riverside", city: "AMD", pricePerNight: 5900 },
+  { id: "h-cok-4", name: "Fort Kochi Harbour", city: "COK", pricePerNight: 6700 },
+  { id: "h-ixc-4", name: "Capitol Gardens Chandigarh", city: "IXC", pricePerNight: 6400 },
 ];
 
 const LISTINGS = [

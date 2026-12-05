@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { cityName, formatINR, type Hotel } from "../data/mock";
+import { formatINR, type Hotel } from "../data/mock";
+import { indiaCityName, nightsBetween } from "../data/indiaHotels";
 import { formatPiUsdRate } from "../lib/pi";
 import { fetchHotels, rememberHotel, type TravelSource } from "../lib/travelApi";
 import { PiGcvPrice } from "../components/PiGcvPrice";
@@ -11,9 +12,13 @@ export function HotelResults() {
   const navigate = useNavigate();
   const city = params.get("city") ?? "GOI";
   const checkin = params.get("checkin") ?? "";
-  const nights = params.get("nights") ?? "3";
-  const guests = params.get("guests") ?? "2";
-  const [minStars, setMinStars] = useState(0);
+  const checkout = params.get("checkout") ?? "";
+  const nightsParam = params.get("nights");
+  const nights = checkout && checkin ? String(nightsBetween(checkin, checkout)) : nightsParam ?? "3";
+  const passengers = params.get("passengers") ?? params.get("guests") ?? "2";
+  const nationality = params.get("nationality") ?? "Indian";
+  const starsRequired = Number(params.get("stars") || 0);
+  const [starFilter, setStarFilter] = useState(starsRequired > 0 ? starsRequired : 0);
   const [selected, setSelected] = useState<string | null>(null);
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [source, setSource] = useState<TravelSource>("sample");
@@ -22,16 +27,25 @@ export function HotelResults() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (starsRequired > 0) setStarFilter(starsRequired);
+  }, [starsRequired]);
+
+  useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError("");
     setSelected(null);
-    fetchHotels({ city, checkin, nights, adults: guests })
+    fetchHotels({ city, checkin, nights, adults: passengers })
       .then((data) => {
         if (cancelled) return;
         setHotels(data.hotels || []);
         setSource(data.source);
-        setMessage(data.message || (data.source === "live" ? "Live hotel results" : "Sample hotel data"));
+        setMessage(
+          data.message ||
+            (data.source === "live"
+              ? "Live hotel results (₹1000 operator markup included)"
+              : "Sample hotel data (₹1000 rate markup included)"),
+        );
       })
       .catch((err) => {
         if (cancelled) return;
@@ -46,34 +60,63 @@ export function HotelResults() {
     return () => {
       cancelled = true;
     };
-  }, [city, checkin, nights, guests]);
+  }, [city, checkin, nights, passengers]);
 
   const results = useMemo(() => {
     let list = hotels;
-    if (minStars > 0) list = list.filter((h) => h.stars >= minStars);
+    if (starFilter > 0) list = list.filter((h) => h.stars === starFilter);
     return [...list].sort((a, b) => a.pricePerNight - b.pricePerNight);
-  }, [hotels, minStars]);
+  }, [hotels, starFilter]);
 
   function continueBook() {
     if (!selected) return;
     const hotel = hotels.find((h) => h.id === selected);
     if (!hotel) return;
     rememberHotel(hotel);
-    navigate(`/hotels/book?id=${selected}&checkin=${checkin}&nights=${nights}&guests=${guests}`);
+    const qs = new URLSearchParams({
+      id: selected,
+      checkin,
+      checkout: checkout || "",
+      nights,
+      passengers,
+      guests: passengers,
+      stars: String(starFilter || starsRequired || ""),
+      nationality,
+    });
+    navigate(`/hotels/book?${qs.toString()}`);
   }
+
+  const editQs = new URLSearchParams({
+    city,
+    checkin,
+    checkout: checkout || "",
+    guests: passengers,
+    stars: String(starsRequired || starFilter || ""),
+    nationality,
+  });
 
   return (
     <div className="page">
       <div className="shell page-hero">
         <span className="eyebrow">Select stay</span>
-        <h1>Hotels in {cityName(city)}</h1>
+        <h1>Hotels in {indiaCityName(city)}</h1>
         <p>
-          {checkin ? `Check-in ${checkin}` : "Flexible"} · {nights} night{nights === "1" ? "" : "s"} · {guests}{" "}
-          guest{guests === "1" ? "" : "s"} · {formatPiUsdRate()}
+          {checkin ? `Check-in ${checkin}` : "Flexible"}
+          {checkout ? ` · CHECK-OUT ${checkout}` : ` · ${nights} night${nights === "1" ? "" : "s"}`}
+          {` · ${passengers} PASSENGER${passengers === "1" ? "" : "S"}`}
+          {nationality ? ` · ${nationality}` : ""}
+          {` · ${formatPiUsdRate()}`}
         </p>
         {source === "error" && message ? (
           <p className="sample-banner mt-065">
             <span className="badge badge-sample">Error</span>
+            {message}
+          </p>
+        ) : message && !loading ? (
+          <p className="sample-banner mt-065">
+            <span className={`badge ${source === "live" ? "badge-live" : "badge-sample"}`}>
+              {source === "live" ? "Live" : "Sample"}
+            </span>
             {message}
           </p>
         ) : null}
@@ -89,22 +132,23 @@ export function HotelResults() {
 
       <div className="shell results-layout">
         <aside className="filters">
-          <h3>Filters</h3>
+          <h3>Search Preferences &amp; Nationality</h3>
+          <p className="ink-soft text-092">Nationality: {nationality}</p>
           <fieldset className="filter-group">
-            <legend>Minimum stars</legend>
-            {[0, 3, 4, 5].map((n) => (
+            <legend>Star Category</legend>
+            {[3, 4, 5].map((n) => (
               <label key={n}>
                 <input
                   type="radio"
                   name="stars"
-                  checked={minStars === n}
-                  onChange={() => setMinStars(n)}
+                  checked={starFilter === n}
+                  onChange={() => setStarFilter(n)}
                 />
-                {n === 0 ? "Any" : `${n}+`}
+                {n} Star
               </label>
             ))}
           </fieldset>
-          <Link to="/hotels" className="btn-text">
+          <Link to={`/hotels?${editQs.toString()}`} className="btn-text">
             ← Edit search
           </Link>
         </aside>
@@ -120,7 +164,10 @@ export function HotelResults() {
             </div>
           ) : results.length === 0 ? (
             <div className="empty panel">
-              <p>No hotels for this search. Try Goa, Mumbai, Bengaluru, or Delhi.</p>
+              <p>
+                No {starFilter ? `${starFilter}-star ` : ""}hotels in {indiaCityName(city)}. Try another India city or
+                star category.
+              </p>
             </div>
           ) : (
             <div className="result-list">
@@ -137,9 +184,7 @@ export function HotelResults() {
                       <span>{h.area}</span>
                       <span>{h.rating.toFixed(1)} rating</span>
                     </div>
-                    <p className="mt-045 ink-soft text-092">
-                      {h.description}
-                    </p>
+                    <p className="mt-045 ink-soft text-092">{h.description}</p>
                   </div>
                   <div className="result-price">
                     <div className="per">per night</div>

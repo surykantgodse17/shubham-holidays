@@ -11,6 +11,7 @@ import {
   internationalPackages,
   pilgrimageDestinations,
 } from "../data/mock";
+import { defaultCheckout, indiaHotelCities, resolveIndiaHotelCity } from "../data/indiaHotels";
 import { useI18n } from "../i18n/I18nProvider";
 import type { MessageKey } from "../i18n/messages";
 
@@ -24,7 +25,11 @@ export function Home() {
   const [from, setFrom] = useState("DEL");
   const [to, setTo] = useState("GOI");
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [city, setCity] = useState("GOI");
+  const [cityInput, setCityInput] = useState("Goa");
+  const [hotelCheckout, setHotelCheckout] = useState(() =>
+    defaultCheckout(new Date().toISOString().slice(0, 10), 3),
+  );
+  const [hotelStars, setHotelStars] = useState("4");
   const [guests, setGuests] = useState("2");
 
   const searchTabs: { id: Tab; labelKey: MessageKey }[] = [
@@ -47,7 +52,18 @@ export function Home() {
     if (tab === "flights") {
       navigate(`/flights/results?from=${from}&to=${to}&date=${date}&guests=${guests}`);
     } else if (tab === "hotels") {
-      navigate(`/hotels/results?city=${city}&checkin=${date}&guests=${guests}`);
+      const city = resolveIndiaHotelCity(cityInput) ?? indiaHotelCities[3];
+      const checkout = hotelCheckout > date ? hotelCheckout : defaultCheckout(date, 3);
+      const qs = new URLSearchParams({
+        city: city.code,
+        checkin: date,
+        checkout,
+        passengers: guests,
+        guests,
+        stars: hotelStars,
+        nationality: "Indian",
+      });
+      navigate(`/hotels/results?${qs.toString()}`);
     } else {
       navigate("/recharge");
     }
@@ -148,33 +164,59 @@ export function Home() {
           {tab === "hotels" && (
             <div className="search-grid">
               <div className="field">
-                <label htmlFor="city">City</label>
-                <select id="city" value={city} onChange={(e) => setCity(e.target.value)}>
-                  {cities.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name}
-                    </option>
+                <label htmlFor="city">City (India)</label>
+                <input
+                  id="city"
+                  list="home-india-hotel-cities"
+                  value={cityInput}
+                  onChange={(e) => setCityInput(e.target.value)}
+                  placeholder="Type or select"
+                  autoComplete="off"
+                  required
+                />
+                <datalist id="home-india-hotel-cities">
+                  {indiaHotelCities.map((c) => (
+                    <option key={c.code} value={c.name} />
                   ))}
-                </select>
+                </datalist>
               </div>
               <div className="field">
                 <label htmlFor="checkin">Check-in</label>
-                <input id="checkin" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+                <input
+                  id="checkin"
+                  type="date"
+                  value={date}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setDate(next);
+                    if (hotelCheckout <= next) setHotelCheckout(defaultCheckout(next, 1));
+                  }}
+                  required
+                />
               </div>
               <div className="field">
-                <label htmlFor="hguests">Guests</label>
-                <select id="hguests" value={guests} onChange={(e) => setGuests(e.target.value)}>
-                  {[1, 2, 3, 4, 5, 6].map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
+                <label htmlFor="hcheckout">CHECK-OUT</label>
+                <input
+                  id="hcheckout"
+                  type="date"
+                  value={hotelCheckout}
+                  min={defaultCheckout(date, 1)}
+                  onChange={(e) => setHotelCheckout(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="hstars">Star Category</label>
+                <select id="hstars" value={hotelStars} onChange={(e) => setHotelStars(e.target.value)} required>
+                  <option value="3">3 Star</option>
+                  <option value="4">4 Star</option>
+                  <option value="5">5 Star</option>
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="nights">Nights</label>
-                <select id="nights" defaultValue="3">
-                  {[1, 2, 3, 4, 5, 7].map((n) => (
+                <label htmlFor="hguests">PASSENGER</label>
+                <select id="hguests" value={guests} onChange={(e) => setGuests(e.target.value)}>
+                  {[1, 2, 3, 4, 5, 6].map((n) => (
                     <option key={n} value={n}>
                       {n}
                     </option>

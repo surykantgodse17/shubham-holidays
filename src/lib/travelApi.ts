@@ -1,4 +1,5 @@
 import { flights as sampleFlights, hotels as sampleHotels, type Flight, type Hotel } from "../data/mock";
+import { applyHotelLiveRateMarkup, indiaTopHotels, normalizeIndiaCityCode } from "../data/indiaHotels";
 import { browserSessionHeaders, clearBrowserSession, ensureCsrfToken } from "./csrf";
 
 export type TravelSource = "live" | "sample" | "error";
@@ -35,14 +36,18 @@ function sampleFlightResponse(from: string, to: string): FlightSearchResponse {
 }
 
 function sampleHotelResponse(city: string): HotelSearchResponse {
-  const code = city.toUpperCase();
-  const matched = sampleHotels.filter((h) => h.city === code);
+  const code = normalizeIndiaCityCode(city);
+  const pool = [...indiaTopHotels, ...sampleHotels.filter((h) => !indiaTopHotels.some((t) => t.id === h.id))];
+  const matched = pool.filter((h) => h.city === code);
+  const hotels = (matched.length ? matched : pool.filter((h) => h.city === "GOI").slice(0, 2).map((h) => ({ ...h, city: code }))).map(
+    (h) => ({ ...h, pricePerNight: applyHotelLiveRateMarkup(h.pricePerNight) }),
+  );
   return {
     source: "sample",
     message:
-      "Sample hotel data only. Live Amadeus search is disabled on this public app to prevent unauthenticated use of operator API credentials.",
+      "India hotel sample data. Live rates (when enabled) include ₹1000 operator markup before display.",
     piRate: PI_RATE,
-    hotels: matched.length ? matched : sampleHotels.slice(0, 2).map((h) => ({ ...h, city: code })),
+    hotels,
   };
 }
 
