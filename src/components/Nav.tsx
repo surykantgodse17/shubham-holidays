@@ -33,8 +33,8 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
               src="/logo-full.png"
               alt=""
               className="site-brand-logo"
-              width={56}
-              height={56}
+              width={38}
+              height={38}
               decoding="async"
             />
             <span className="site-brand-text">SHUBHAM HOLIDAYS</span>

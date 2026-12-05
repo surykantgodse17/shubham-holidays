@@ -85,6 +85,8 @@ export function Home() {
 
   return (
     <div className="page">
+      {/* Outside .hero so sticky header can pin to the page scroll */}
+      <Nav overHero />
       <section className="hero hero-with-overlay" aria-label="Shubham Holidays hero">
         <div
           className="hero-media hero-media-mainnet02"
@@ -92,7 +94,6 @@ export function Home() {
           aria-label="Airplane flying over snow-capped mountain peaks above the clouds"
         />
         <div className="hero-overlay hero-overlay-ref">
-          <Nav overHero />
           <div className="hero-copy shell">
             <img
               src="/logo-full.png"
