@@ -8,6 +8,8 @@ import { setCart } from "../lib/storage";
 import { PiGcvPrice } from "../components/PiGcvPrice";
 import { Steps } from "../components/Steps";
 
+type TravelerGender = "male" | "female";
+
 export function FlightBook() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -18,6 +20,7 @@ export function FlightBook() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [gender, setGender] = useState<TravelerGender>("male");
   const [error, setError] = useState("");
 
   if (!flight) {
@@ -51,6 +54,7 @@ export function FlightBook() {
         passenger: name.trim(),
         email: email.trim(),
         phone: phone.trim(),
+        gender,
       },
     });
     navigate("/checkout");
@@ -80,6 +84,31 @@ export function FlightBook() {
               <label htmlFor="name">Full name</label>
               <input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
             </div>
+            <fieldset className="field full traveler-gender">
+              <legend>Gender</legend>
+              <div className="traveler-gender-options" role="radiogroup" aria-label="Gender">
+                <label>
+                  <input
+                    type="radio"
+                    name="gender"
+                    value="male"
+                    checked={gender === "male"}
+                    onChange={() => setGender("male")}
+                  />
+                  Male
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    name="gender"
+                    value="female"
+                    checked={gender === "female"}
+                    onChange={() => setGender("female")}
+                  />
+                  Female
+                </label>
+              </div>
+            </fieldset>
             <div className="field">
               <label htmlFor="email">Email</label>
               <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -123,6 +152,10 @@ export function FlightBook() {
           <div className="summary-row">
             <span>Travelers</span>
             <span>{guests}</span>
+          </div>
+          <div className="summary-row">
+            <span>Gender</span>
+            <span>{gender === "male" ? "Male" : "Female"}</span>
           </div>
           <div className="summary-row">
             <span>Total</span>

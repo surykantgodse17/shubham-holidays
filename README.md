@@ -2,7 +2,7 @@
 
 Brand-first travel booking with **Pay with Pi** (Production / Mainnet).
 
-Flight and hotel search uses **sample data** on public `/api/flights` and `/api/hotels` (rate-limited), with a client-side sample fallback if the host has no API. Live Amadeus proxying is disabled.
+Flight search calls Amadeus when `AMADEUS_CLIENT_ID` / `AMADEUS_CLIENT_SECRET` are set (still behind browser-session, same-origin, and rate-limit guards). Without those secrets, `/api/flights` returns labeled sample data. Hotel search stays India sample data with a ₹1000 display markup.
 
 Demo Pi rate (exact UI copy): **1 Pi = $314159**.
 

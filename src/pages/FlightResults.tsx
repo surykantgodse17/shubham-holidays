@@ -8,8 +8,30 @@ import { Steps } from "../components/Steps";
 
 function tripLabel(trip: string) {
   if (trip === "roundtrip") return "Round trip";
-  if (trip === "multistop") return "Multi stop";
   return "One way";
+}
+
+function defaultBaggage(flight: Flight) {
+  return (
+    flight.baggage ?? {
+      cabin: "7 kg cabin bag",
+      checked: flight.cabin === "Business" ? "30 kg checked baggage" : "15 kg checked baggage",
+    }
+  );
+}
+
+function flightSegments(flight: Flight) {
+  if (flight.segments?.length) return flight.segments;
+  return [
+    {
+      from: flight.from,
+      to: flight.to,
+      depart: flight.depart,
+      arrive: flight.arrive,
+      flightNo: flight.flightNo,
+      duration: flight.duration,
+    },
+  ];
 }
 
 export function FlightResults() {
@@ -19,11 +41,11 @@ export function FlightResults() {
   const to = params.get("to") ?? "GOI";
   const date = params.get("date") ?? "";
   const returnDate = params.get("return") ?? "";
-  const trip = params.get("trip") ?? "oneway";
+  const trip = params.get("trip") === "roundtrip" ? "roundtrip" : "oneway";
   const guests = params.get("guests") ?? "1";
-  const legsParam = params.get("legs") ?? "";
   const [nonstop, setNonstop] = useState(() => params.get("nonstop") === "1");
   const [selected, setSelected] = useState<string | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [flights, setFlights] = useState<Flight[]>([]);
   const [source, setSource] = useState<TravelSource>("sample");
   const [message, setMessage] = useState("Searching flights…");
@@ -39,6 +61,7 @@ export function FlightResults() {
     setLoading(true);
     setError("");
     setSelected(null);
+    setDetailsOpen(false);
     fetchFlights({ from, to, date, adults: guests })
       .then((data) => {
         if (cancelled) return;
@@ -67,17 +90,17 @@ export function FlightResults() {
     return [...list].sort((a, b) => a.price - b.price);
   }, [flights, nonstop]);
 
-  const routeSummary =
-    trip === "multistop" && legsParam
-      ? legsParam
-          .split(",")
-          .map((leg) => {
-            const [a, b] = leg.split(":");
-            return a && b ? `${cityName(a)} → ${cityName(b)}` : null;
-          })
-          .filter(Boolean)
-          .join(" · ")
-      : `${cityName(from)} → ${cityName(to)}`;
+  const selectedFlight = useMemo(
+    () => (selected ? flights.find((f) => f.id === selected) ?? null : null),
+    [flights, selected],
+  );
+
+  const routeSummary = `${cityName(from)} → ${cityName(to)}`;
+
+  function selectFlight(id: string) {
+    setSelected(id);
+    setDetailsOpen(true);
+  }
 
   function continueBook() {
     if (!selected) return;
@@ -106,6 +129,13 @@ export function FlightResults() {
         {source === "error" && message ? (
           <p className="sample-banner mt-065">
             <span className="badge badge-sample">Error</span>
+            {message}
+          </p>
+        ) : !loading ? (
+          <p className="sample-banner mt-065">
+            <span className={`badge ${source === "live" ? "badge-live" : "badge-sample"}`}>
+              {source === "live" ? "Live" : "Sample"}
+            </span>
             {message}
           </p>
         ) : null}
@@ -182,7 +212,7 @@ export function FlightResults() {
                     <button
                       type="button"
                       className="btn btn-sea mt-055"
-                      onClick={() => setSelected(f.id)}
+                      onClick={() => selectFlight(f.id)}
                     >
                       {selected === f.id ? "Selected" : "Select"}
                     </button>
@@ -191,6 +221,62 @@ export function FlightResults() {
               ))}
             </div>
           )}
+
+          {selectedFlight && detailsOpen ? (
+            <section className="panel flight-view-details mt-125" aria-label="Flight view details">
+              <div className="flight-view-details-head">
+                <h2>View details</h2>
+                <button type="button" className="btn-text" onClick={() => setDetailsOpen(false)}>
+                  Hide
+                </button>
+              </div>
+
+              <div className="flight-detail-section">
+                <h3>Flight details</h3>
+                <p className="ink-soft text-092">
+                  {selectedFlight.airline} {selectedFlight.flightNo} · {selectedFlight.cabin} ·{" "}
+                  {selectedFlight.stops === 0
+                    ? "Non-stop"
+                    : `${selectedFlight.stops} stop${selectedFlight.stops === 1 ? "" : "s"}`}{" "}
+                  · {selectedFlight.duration}
+                </p>
+                <ul className="flight-segment-list">
+                  {flightSegments(selectedFlight).map((seg, index) => (
+                    <li key={`${seg.flightNo}-${index}`}>
+                      <strong>
+                        {cityName(seg.from)} ({seg.from}) → {cityName(seg.to)} ({seg.to})
+                      </strong>
+                      <span>
+                        {seg.depart} – {seg.arrive}
+                        {seg.duration ? ` · ${seg.duration}` : ""}
+                        {` · ${seg.flightNo}`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="flight-detail-section">
+                <h3>Included baggage</h3>
+                <ul className="flight-baggage-list">
+                  <li>
+                    <span>Cabin</span>
+                    <strong>{defaultBaggage(selectedFlight).cabin}</strong>
+                  </li>
+                  <li>
+                    <span>Checked</span>
+                    <strong>{defaultBaggage(selectedFlight).checked}</strong>
+                  </li>
+                </ul>
+              </div>
+            </section>
+          ) : selectedFlight ? (
+            <div className="btn-row mt-125">
+              <button type="button" className="btn btn-ghost" onClick={() => setDetailsOpen(true)}>
+                View details
+              </button>
+            </div>
+          ) : null}
 
           <div className="btn-row btn-row-end mt-125">
             <button className="btn btn-primary" disabled={!selected} onClick={continueBook}>

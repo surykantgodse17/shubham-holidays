@@ -16,7 +16,7 @@ import { useI18n } from "../i18n/I18nProvider";
 import type { MessageKey } from "../i18n/messages";
 
 type Tab = "flights" | "hotels" | "recharge";
-type FlightTripType = "oneway" | "roundtrip" | "multistop";
+type FlightTripType = "oneway" | "roundtrip";
 
 function defaultReturnDate() {
   const d = new Date();
@@ -47,7 +47,6 @@ export function Home() {
   const flightTripTabs: { id: FlightTripType; label: string }[] = [
     { id: "oneway", label: "One way" },
     { id: "roundtrip", label: "Round trip" },
-    { id: "multistop", label: "Multi stop" },
   ];
 
   const searchTabs: { id: Tab; labelKey: MessageKey }[] = [
@@ -68,10 +67,6 @@ export function Home() {
   function onSearch(e: FormEvent) {
     e.preventDefault();
     if (tab === "flights") {
-      if (flightTrip === "multistop") {
-        navigate("/flights");
-        return;
-      }
       const qs = new URLSearchParams({
         from,
         to,
@@ -172,69 +167,58 @@ export function Home() {
                   </button>
                 ))}
               </div>
-              {flightTrip === "multistop" ? (
-                <div className="search-grid search-grid-compact">
-                  <p className="ink-soft text-092 flight-multistop-home-hint">
-                    Multi stop needs extra legs — continue on the Flights page to add stops.
-                  </p>
-                  <button className="btn btn-primary" type="submit">
-                    Open Flights
-                  </button>
+              <div className="search-grid">
+                <div className="field">
+                  <label htmlFor="from">From</label>
+                  <select id="from" value={from} onChange={(e) => setFrom(e.target.value)}>
+                    {cities.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.name} ({c.code}) · {c.country}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              ) : (
-                <div className="search-grid">
-                  <div className="field">
-                    <label htmlFor="from">From</label>
-                    <select id="from" value={from} onChange={(e) => setFrom(e.target.value)}>
-                      {cities.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.name} ({c.code})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="field">
-                    <label htmlFor="to">To</label>
-                    <select id="to" value={to} onChange={(e) => setTo(e.target.value)}>
-                      {cities.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.name} ({c.code})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="field">
-                    <label htmlFor="date">Depart</label>
-                    <input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
-                  </div>
-                  {flightTrip === "roundtrip" ? (
-                    <div className="field">
-                      <label htmlFor="return">Return</label>
-                      <input
-                        id="return"
-                        type="date"
-                        value={returnDate}
-                        min={date}
-                        onChange={(e) => setReturnDate(e.target.value)}
-                        required
-                      />
-                    </div>
-                  ) : null}
-                  <div className="field">
-                    <label htmlFor="guests">Travelers</label>
-                    <select id="guests" value={guests} onChange={(e) => setGuests(e.target.value)}>
-                      {[1, 2, 3, 4, 5, 6].map((n) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <button className="btn btn-primary" type="submit">
-                    Search
-                  </button>
+                <div className="field">
+                  <label htmlFor="to">To</label>
+                  <select id="to" value={to} onChange={(e) => setTo(e.target.value)}>
+                    {cities.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.name} ({c.code}) · {c.country}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              )}
+                <div className="field">
+                  <label htmlFor="date">Depart</label>
+                  <input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+                </div>
+                {flightTrip === "roundtrip" ? (
+                  <div className="field">
+                    <label htmlFor="return">Return</label>
+                    <input
+                      id="return"
+                      type="date"
+                      value={returnDate}
+                      min={date}
+                      onChange={(e) => setReturnDate(e.target.value)}
+                      required
+                    />
+                  </div>
+                ) : null}
+                <div className="field">
+                  <label htmlFor="guests">Travelers</label>
+                  <select id="guests" value={guests} onChange={(e) => setGuests(e.target.value)}>
+                    {[1, 2, 3, 4, 5, 6].map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button className="btn btn-primary" type="submit">
+                  Search
+                </button>
+              </div>
               <label className="flight-nonstop">
                 <input
                   type="checkbox"

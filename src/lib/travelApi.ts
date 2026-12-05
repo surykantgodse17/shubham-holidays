@@ -29,7 +29,7 @@ function sampleFlightResponse(from: string, to: string): FlightSearchResponse {
   return {
     source: "sample",
     message:
-      "Sample flight data only. Live Amadeus search is disabled on this public app to prevent unauthenticated use of operator API credentials.",
+      "Live flight search needs AMADEUS_CLIENT_ID and AMADEUS_CLIENT_SECRET. Showing sample data until those are set.",
     piRate: PI_RATE,
     flights: matched,
   };
