@@ -2082,6 +2082,66 @@ p {
   background: rgba(255, 255, 255, 0.88);
 }
 .search-grid-compact { grid-template-columns: 1fr auto; }
+
+.flight-trip-tabs {
+  margin-top: 0.15rem;
+}
+
+.flight-nonstop {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 1rem;
+  padding-top: 0.95rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+  width: fit-content;
+}
+
+.flight-nonstop input {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--sea);
+}
+
+.flight-multistop {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.flight-leg-grid {
+  padding-bottom: 0.65rem;
+  border-bottom: 1px dashed var(--line);
+}
+
+.flight-leg-remove,
+.flight-leg-spacer {
+  align-self: end;
+  margin-bottom: 0.35rem;
+}
+
+.flight-multistop-actions {
+  grid-template-columns: minmax(7rem, 10rem) auto auto;
+  align-items: end;
+}
+
+.flight-multistop-home-hint {
+  margin: 0;
+  align-self: center;
+}
+
+@media (max-width: 900px) {
+  .flight-multistop-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+  .flight-multistop-actions .btn-primary {
+    grid-column: 1 / -1;
+  }
+}
 .booking-title { font-family: var(--font-display); font-size: 1.1rem; }
 .booking-amount {
   font-family: var(--font-display);
