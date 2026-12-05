@@ -6,20 +6,33 @@ import { fetchFlights, rememberFlight, type TravelSource } from "../lib/travelAp
 import { PiGcvPrice } from "../components/PiGcvPrice";
 import { Steps } from "../components/Steps";
 
+function tripLabel(trip: string) {
+  if (trip === "roundtrip") return "Round trip";
+  if (trip === "multistop") return "Multi stop";
+  return "One way";
+}
+
 export function FlightResults() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const from = params.get("from") ?? "DEL";
   const to = params.get("to") ?? "GOI";
   const date = params.get("date") ?? "";
+  const returnDate = params.get("return") ?? "";
+  const trip = params.get("trip") ?? "oneway";
   const guests = params.get("guests") ?? "1";
-  const [nonstop, setNonstop] = useState(false);
+  const legsParam = params.get("legs") ?? "";
+  const [nonstop, setNonstop] = useState(() => params.get("nonstop") === "1");
   const [selected, setSelected] = useState<string | null>(null);
   const [flights, setFlights] = useState<Flight[]>([]);
   const [source, setSource] = useState<TravelSource>("sample");
   const [message, setMessage] = useState("Searching flights…");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    setNonstop(params.get("nonstop") === "1");
+  }, [params]);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,24 +67,41 @@ export function FlightResults() {
     return [...list].sort((a, b) => a.price - b.price);
   }, [flights, nonstop]);
 
+  const routeSummary =
+    trip === "multistop" && legsParam
+      ? legsParam
+          .split(",")
+          .map((leg) => {
+            const [a, b] = leg.split(":");
+            return a && b ? `${cityName(a)} → ${cityName(b)}` : null;
+          })
+          .filter(Boolean)
+          .join(" · ")
+      : `${cityName(from)} → ${cityName(to)}`;
+
   function continueBook() {
     if (!selected) return;
     const flight = flights.find((f) => f.id === selected);
     if (!flight) return;
     rememberFlight(flight);
-    navigate(`/flights/book?id=${selected}&date=${date}&guests=${guests}`);
+    const qs = new URLSearchParams({ id: selected, date, guests, trip });
+    if (returnDate) qs.set("return", returnDate);
+    if (nonstop) qs.set("nonstop", "1");
+    navigate(`/flights/book?${qs.toString()}`);
   }
 
   return (
     <div className="page">
       <div className="shell page-hero">
         <span className="eyebrow">Select flight</span>
-        <h1>
-          {cityName(from)} → {cityName(to)}
-        </h1>
+        <h1>{routeSummary}</h1>
         <p>
-          {date ? `Departing ${date}` : "Flexible date"} · {guests} traveler{guests === "1" ? "" : "s"} ·{" "}
-          {formatPiUsdRate()}
+          {tripLabel(trip)}
+          {date ? ` · Departing ${date}` : " · Flexible date"}
+          {trip === "roundtrip" && returnDate ? ` · Return ${returnDate}` : ""}
+          {` · ${guests} traveler${guests === "1" ? "" : "s"}`}
+          {nonstop ? " · Non-stop" : ""}
+          {` · ${formatPiUsdRate()}`}
         </p>
         {source === "error" && message ? (
           <p className="sample-banner mt-065">
@@ -96,7 +126,7 @@ export function FlightResults() {
             <legend>Stops</legend>
             <label>
               <input type="checkbox" checked={nonstop} onChange={(e) => setNonstop(e.target.checked)} />
-              Non-stop only
+              Non-stop flights
             </label>
           </fieldset>
           <Link to="/flights" className="btn-text">
