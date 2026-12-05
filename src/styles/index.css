@@ -136,7 +136,7 @@ p {
   border-bottom-color: var(--line);
 }
 
-/* Reference style: light bar sitting on the hero photo */
+/* Light sticky bar above the hero (sibling of .hero, not trapped in overlay) */
 .nav.nav-over-hero {
   position: sticky;
   top: 0;
@@ -1022,13 +1022,14 @@ p {
 .hero {
   position: relative;
   min-height: 100svh;
-  overflow: hidden;
+  /* overflow must stay visible so sticky .nav-over-hero can pin to the page */
   isolation: isolate;
 }
 
 .hero-media {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   background:
     url("/hero-testnet01.jpg") center / cover no-repeat;
   transform: scale(1.04);
