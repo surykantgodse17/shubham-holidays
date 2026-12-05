@@ -1,12 +1,187 @@
 /**
- * Travel search — sample data only on public routes.
- * Live Amadeus calls are disabled on this public app.
- * Hotel rates include a ₹1000 operator markup before they are returned for display.
+ * Travel search — flights use Amadeus when AMADEUS_CLIENT_ID/SECRET are set
+ * (still behind browser-session, same-origin, and rate-limit guards on /api/*).
+ * Hotels stay India sample data with a ₹1000 operator markup for display.
  */
 
 import { SAMPLE_FLIGHT, getHotel } from "./catalog.js";
 
+const AMADEUS_HOST = String(process.env.AMADEUS_HOST || "https://test.api.amadeus.com").replace(
+  /\/$/,
+  "",
+);
+const INR_PER_USD = 83;
 const HOTEL_LIVE_RATE_MARKUP_INR = 1000;
+
+const AIRLINES = {
+  "6E": "IndiGo",
+  AI: "Air India",
+  UK: "Vistara",
+  QP: "Akasa Air",
+  SG: "SpiceJet",
+  EK: "Emirates",
+  SQ: "Singapore Airlines",
+  TG: "Thai Airways",
+  BA: "British Airways",
+  LH: "Lufthansa",
+  AF: "Air France",
+  QR: "Qatar Airways",
+  EY: "Etihad",
+  MH: "Malaysia Airlines",
+  CX: "Cathay Pacific",
+  JL: "Japan Airlines",
+  AA: "American Airlines",
+  UA: "United",
+  DL: "Delta",
+  QF: "Qantas",
+  UL: "SriLankan",
+  WY: "Oman Air",
+};
+
+let cachedToken = null;
+let cachedTokenExpires = 0;
+
+function hasAmadeus() {
+  return Boolean(process.env.AMADEUS_CLIENT_ID?.trim() && process.env.AMADEUS_CLIENT_SECRET?.trim());
+}
+
+function defaultDate(daysAhead = 14) {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + daysAhead);
+  return d.toISOString().slice(0, 10);
+}
+
+function toInr(amount, currency) {
+  const n = Number(amount);
+  if (!Number.isFinite(n)) return 0;
+  const cur = String(currency || "USD").toUpperCase();
+  if (cur === "INR") return Math.round(n);
+  if (cur === "EUR") return Math.round(n * 90);
+  return Math.round(n * INR_PER_USD);
+}
+
+function parseIsoTime(iso) {
+  if (!iso) return "--:--";
+  const m = String(iso).match(/T(\d{2}:\d{2})/);
+  return m ? m[1] : "--:--";
+}
+
+function formatDuration(isoDuration) {
+  if (!isoDuration) return "";
+  const h = isoDuration.match(/(\d+)H/);
+  const m = isoDuration.match(/(\d+)M/);
+  const hours = h ? Number(h[1]) : 0;
+  const mins = m ? Number(m[1]) : 0;
+  if (hours && mins) return `${hours}h ${mins}m`;
+  if (hours) return `${hours}h`;
+  if (mins) return `${mins}m`;
+  return isoDuration;
+}
+
+function formatBags(bags) {
+  if (!bags) return null;
+  if (typeof bags.weight === "number") {
+    const unit = bags.weightUnit || "KG";
+    return `${bags.weight} ${String(unit).toLowerCase()} checked baggage`;
+  }
+  if (typeof bags.quantity === "number") {
+    if (bags.quantity <= 0) return "No checked baggage";
+    return `${bags.quantity} checked bag${bags.quantity === 1 ? "" : "s"}`;
+  }
+  return null;
+}
+
+async function getAmadeusToken() {
+  const now = Date.now();
+  if (cachedToken && now < cachedTokenExpires - 30_000) return cachedToken;
+
+  const id = process.env.AMADEUS_CLIENT_ID.trim();
+  const secret = process.env.AMADEUS_CLIENT_SECRET.trim();
+  const body = new URLSearchParams({
+    grant_type: "client_credentials",
+    client_id: id,
+    client_secret: secret,
+  });
+
+  const res = await fetch(`${AMADEUS_HOST}/v1/security/oauth2/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Amadeus auth failed (${res.status}): ${text.slice(0, 200)}`);
+  }
+  const data = await res.json();
+  cachedToken = data.access_token;
+  cachedTokenExpires = Date.now() + Number(data.expires_in || 1799) * 1000;
+  return cachedToken;
+}
+
+async function amadeusGet(pathname, query) {
+  const token = await getAmadeusToken();
+  const url = new URL(`${AMADEUS_HOST}${pathname}`);
+  for (const [k, v] of Object.entries(query)) {
+    if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
+  }
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Amadeus ${pathname} failed (${res.status}): ${text.slice(0, 240)}`);
+  }
+  return res.json();
+}
+
+function mapFlightOffer(offer, index) {
+  const itinerary = offer.itineraries?.[0];
+  const segments = itinerary?.segments || [];
+  const first = segments[0];
+  const last = segments[segments.length - 1];
+  const carrier = first?.carrierCode || "XX";
+  const number = first?.number || String(index + 1);
+  const traveler = offer.travelerPricings?.[0];
+  const fareDetails = traveler?.fareDetailsBySegment || [];
+  const fare = offer.price?.grandTotal ?? traveler?.price?.total;
+  const currency = offer.price?.currency || traveler?.price?.currency || "USD";
+  const cabinRaw = fareDetails[0]?.cabin;
+  const cabin =
+    cabinRaw === "BUSINESS"
+      ? "Business"
+      : cabinRaw === "PREMIUM_ECONOMY"
+        ? "Premium Economy"
+        : "Economy";
+  const checked =
+    formatBags(fareDetails[0]?.includedCheckedBags) ||
+    (cabin === "Business" ? "30 kg checked baggage" : "15 kg checked baggage");
+
+  return {
+    id: offer.id || `live-f-${index}`,
+    airline: AIRLINES[carrier] || carrier,
+    flightNo: `${carrier} ${number}`,
+    from: first?.departure?.iataCode || "",
+    to: last?.arrival?.iataCode || "",
+    depart: parseIsoTime(first?.departure?.at),
+    arrive: parseIsoTime(last?.arrival?.at),
+    duration: formatDuration(itinerary?.duration),
+    stops: Math.max(0, segments.length - 1),
+    price: toInr(fare, currency),
+    cabin,
+    baggage: {
+      cabin: "7 kg cabin bag",
+      checked,
+    },
+    segments: segments.map((seg) => ({
+      from: seg.departure?.iataCode || "",
+      to: seg.arrival?.iataCode || "",
+      depart: parseIsoTime(seg.departure?.at),
+      arrive: parseIsoTime(seg.arrival?.at),
+      flightNo: `${seg.carrierCode || carrier} ${seg.number || ""}`.trim(),
+      duration: formatDuration(seg.duration),
+    })),
+  };
+}
 
 const SAMPLE_HOTEL_ROWS = [
   {
@@ -731,8 +906,36 @@ const SAMPLE_HOTEL_ROWS = [
   },
 ];
 
-/** Flight airports (India + intl). Hotels use India-only set below. */
-const ALLOWED_AIRPORTS = new Set(["DEL", "BOM", "BLR", "GOI", "MAA", "CCU", "DXB", "SIN", "BKK", "LON"]);
+/** Flight airports (India + international). Hotels use India-only set below. */
+const ALLOWED_AIRPORTS = new Set([
+  "DEL",
+  "BOM",
+  "BLR",
+  "GOI",
+  "MAA",
+  "CCU",
+  "HYD",
+  "PNQ",
+  "COK",
+  "DXB",
+  "AUH",
+  "DOH",
+  "SIN",
+  "KUL",
+  "BKK",
+  "HKG",
+  "NRT",
+  "LHR",
+  "LON",
+  "CDG",
+  "FRA",
+  "JFK",
+  "SFO",
+  "SYD",
+  "MLE",
+  "CMB",
+  "KTM",
+]);
 const INDIA_HOTEL_CITIES = new Set([
   "DEL",
   "BOM",
@@ -765,32 +968,69 @@ function withHotelMarkup(hotels) {
   }));
 }
 
-export async function searchFlights({ from, to, date: _date, adults: _adults }) {
+function sampleFlightRow() {
+  return {
+    id: SAMPLE_FLIGHT.id,
+    airline: SAMPLE_FLIGHT.airline,
+    flightNo: SAMPLE_FLIGHT.flightNo,
+    from: SAMPLE_FLIGHT.from,
+    to: SAMPLE_FLIGHT.to,
+    depart: "06:40",
+    arrive: "09:05",
+    duration: "2h 25m",
+    stops: 0,
+    price: SAMPLE_FLIGHT.price,
+    cabin: SAMPLE_FLIGHT.cabin,
+    baggage: {
+      cabin: "7 kg cabin bag",
+      checked: "15 kg checked baggage",
+    },
+    segments: [
+      {
+        from: SAMPLE_FLIGHT.from,
+        to: SAMPLE_FLIGHT.to,
+        depart: "06:40",
+        arrive: "09:05",
+        flightNo: SAMPLE_FLIGHT.flightNo,
+        duration: "2h 25m",
+      },
+    ],
+  };
+}
+
+export async function searchFlights({ from, to, date, adults }) {
   const origin = normalizeAirport(from, "DEL");
   const dest = normalizeAirport(to, "GOI");
-  const flights =
-    origin === SAMPLE_FLIGHT.from && dest === SAMPLE_FLIGHT.to
-      ? [
-          {
-            id: SAMPLE_FLIGHT.id,
-            airline: SAMPLE_FLIGHT.airline,
-            flightNo: SAMPLE_FLIGHT.flightNo,
-            from: SAMPLE_FLIGHT.from,
-            to: SAMPLE_FLIGHT.to,
-            depart: "06:40",
-            arrive: "09:05",
-            duration: "2h 25m",
-            stops: 0,
-            price: SAMPLE_FLIGHT.price,
-            cabin: SAMPLE_FLIGHT.cabin,
-          },
-        ]
-      : [];
+  const departDate = date || defaultDate(14);
+  const pax = Math.min(6, Math.max(1, Number(adults) || 1));
+
+  if (!hasAmadeus()) {
+    const flights = origin === SAMPLE_FLIGHT.from && dest === SAMPLE_FLIGHT.to ? [sampleFlightRow()] : [];
+    return {
+      source: "sample",
+      message:
+        "Live flight search needs AMADEUS_CLIENT_ID and AMADEUS_CLIENT_SECRET. Showing sample data until those are set.",
+      piRate: "1 Pi = $314159",
+      flights,
+    };
+  }
+
+  const data = await amadeusGet("/v2/shopping/flight-offers", {
+    originLocationCode: origin,
+    destinationLocationCode: dest,
+    departureDate: departDate,
+    adults: pax,
+    currencyCode: "INR",
+    max: 20,
+  });
+
+  const flights = (data.data || [])
+    .map(mapFlightOffer)
+    .filter((f) => f.from && f.to && f.price > 0);
 
   return {
-    source: "sample",
-    message:
-      "Sample flight data only. Live Amadeus search is disabled on this public app to prevent unauthenticated use of operator API credentials.",
+    source: "live",
+    message: "Live results from Amadeus Flight Offers Search.",
     piRate: "1 Pi = $314159",
     flights,
   };

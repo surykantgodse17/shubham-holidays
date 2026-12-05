@@ -7,11 +7,41 @@ export const cities: City[] = [
   { code: "GOI", name: "Goa", country: "India" },
   { code: "MAA", name: "Chennai", country: "India" },
   { code: "CCU", name: "Kolkata", country: "India" },
+  { code: "HYD", name: "Hyderabad", country: "India" },
+  { code: "PNQ", name: "Pune", country: "India" },
+  { code: "COK", name: "Kochi", country: "India" },
   { code: "DXB", name: "Dubai", country: "UAE" },
+  { code: "AUH", name: "Abu Dhabi", country: "UAE" },
+  { code: "DOH", name: "Doha", country: "Qatar" },
   { code: "SIN", name: "Singapore", country: "Singapore" },
+  { code: "KUL", name: "Kuala Lumpur", country: "Malaysia" },
   { code: "BKK", name: "Bangkok", country: "Thailand" },
-  { code: "LON", name: "London", country: "UK" },
+  { code: "HKG", name: "Hong Kong", country: "Hong Kong" },
+  { code: "NRT", name: "Tokyo Narita", country: "Japan" },
+  { code: "LHR", name: "London Heathrow", country: "UK" },
+  { code: "CDG", name: "Paris Charles de Gaulle", country: "France" },
+  { code: "FRA", name: "Frankfurt", country: "Germany" },
+  { code: "JFK", name: "New York JFK", country: "USA" },
+  { code: "SFO", name: "San Francisco", country: "USA" },
+  { code: "SYD", name: "Sydney", country: "Australia" },
+  { code: "MLE", name: "Malé", country: "Maldives" },
+  { code: "CMB", name: "Colombo", country: "Sri Lanka" },
+  { code: "KTM", name: "Kathmandu", country: "Nepal" },
 ];
+
+export type FlightBaggage = {
+  cabin: string;
+  checked: string;
+};
+
+export type FlightSegment = {
+  from: string;
+  to: string;
+  depart: string;
+  arrive: string;
+  flightNo: string;
+  duration?: string;
+};
 
 export type Flight = {
   id: string;
@@ -25,6 +55,8 @@ export type Flight = {
   stops: number;
   price: number;
   cabin: "Economy" | "Premium Economy" | "Business";
+  baggage?: FlightBaggage;
+  segments?: FlightSegment[];
 };
 
 /** Single real-world IndiGo DEL→GOI service kept for demo booking. */
@@ -41,6 +73,20 @@ export const flights: Flight[] = [
     stops: 0,
     price: 4890,
     cabin: "Economy",
+    baggage: {
+      cabin: "7 kg cabin bag",
+      checked: "15 kg checked baggage",
+    },
+    segments: [
+      {
+        from: "DEL",
+        to: "GOI",
+        depart: "06:40",
+        arrive: "09:05",
+        flightNo: "6E 2145",
+        duration: "2h 25m",
+      },
+    ],
   },
 ];
 
@@ -727,15 +773,14 @@ export function whatsappBookUrl(packageTitle: string, duration: string, price: n
 export function cityName(code: string): string {
   const fromMain = cities.find((c) => c.code === code)?.name;
   if (fromMain) return fromMain;
-  const indiaExtras: Record<string, string> = {
-    HYD: "Hyderabad",
-    PNQ: "Pune",
+  const extras: Record<string, string> = {
     JAI: "Jaipur",
     AMD: "Ahmedabad",
-    COK: "Kochi",
     IXC: "Chandigarh",
+    LON: "London",
+    IST: "Istanbul",
   };
-  return indiaExtras[code] ?? code;
+  return extras[code] ?? code;
 }
 
 export function formatINR(n: number): string {
