@@ -1,4 +1,4 @@
-import { searchHotels, normalizeAirport } from "../server/travel.js";
+import { searchHotels, normalizeIndiaHotelCity } from "../server/travel.js";
 import { BODY_MAX_SEARCH, readNodeBodyLimited, readWebBodyLimited } from "../server/httpBody.js";
 import {
   rateLimitWeb,
@@ -24,7 +24,7 @@ async function handleSearch(request) {
       if (!bodyRead.ok) return bodyRead.response;
       body = bodyRead.text ? JSON.parse(bodyRead.text) : {};
     }
-    const city = normalizeAirport(body.city ?? url.searchParams.get("city"), "GOI");
+    const city = normalizeIndiaHotelCity(body.city ?? url.searchParams.get("city"), "GOI");
     const checkin = String(body.checkin ?? url.searchParams.get("checkin") ?? "").slice(0, 10);
     const nights = Math.min(
       14,

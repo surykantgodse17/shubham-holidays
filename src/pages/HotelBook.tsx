@@ -13,8 +13,9 @@ export function HotelBook() {
   const navigate = useNavigate();
   const id = params.get("id") ?? "";
   const checkin = params.get("checkin") ?? "";
+  const checkOut = params.get("checkout") ?? "";
   const nights = Number(params.get("nights") ?? "3");
-  const guests = params.get("guests") ?? "2";
+  const guests = params.get("passengers") ?? params.get("guests") ?? "2";
   const hotel = useMemo(() => recallHotel(id) || hotels.find((h) => h.id === id) || null, [id]);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -39,11 +40,13 @@ export function HotelBook() {
       kind: "hotel",
       id: hotel!.id,
       title: hotel!.name,
-      subtitle: `${cityName(hotel!.city)} · ${checkin || "Flexible"} · ${nights} night${nights === 1 ? "" : "s"}`,
+      subtitle: `${cityName(hotel!.city)} · ${checkin || "Flexible"}${checkOut ? ` → ${checkOut}` : ""} · ${nights} night${nights === 1 ? "" : "s"}`,
       amount: total,
       meta: {
         guests,
+        passengers: guests,
         nights: String(nights),
+        checkout: checkOut,
         guest: name.trim(),
         email: email.trim(),
         requests: requests.trim(),
@@ -95,7 +98,7 @@ export function HotelBook() {
               Continue to payment
             </button>
             <Link
-              to={`/hotels/results?city=${hotel.city}&checkin=${checkin}&nights=${nights}&guests=${guests}`}
+              to={`/hotels/results?city=${hotel.city}&checkin=${checkin}&checkout=${checkOut}&nights=${nights}&passengers=${guests}&guests=${guests}`}
               className="btn btn-ghost"
             >
               Change hotel
@@ -119,6 +122,18 @@ export function HotelBook() {
             <span>
               {hotel.area}, {cityName(hotel.city)}
             </span>
+          </div>
+          <div className="summary-row">
+            <span>Check-in</span>
+            <span>{checkin || "Flexible"}</span>
+          </div>
+          <div className="summary-row">
+            <span>CHECK-OUT</span>
+            <span>{checkOut || "—"}</span>
+          </div>
+          <div className="summary-row">
+            <span>PASSENGER</span>
+            <span>{guests}</span>
           </div>
           <div className="summary-row">
             <span>Nights</span>

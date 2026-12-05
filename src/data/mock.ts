@@ -725,7 +725,17 @@ export function whatsappBookUrl(packageTitle: string, duration: string, price: n
 }
 
 export function cityName(code: string): string {
-  return cities.find((c) => c.code === code)?.name ?? code;
+  const fromMain = cities.find((c) => c.code === code)?.name;
+  if (fromMain) return fromMain;
+  const indiaExtras: Record<string, string> = {
+    HYD: "Hyderabad",
+    PNQ: "Pune",
+    JAI: "Jaipur",
+    AMD: "Ahmedabad",
+    COK: "Kochi",
+    IXC: "Chandigarh",
+  };
+  return indiaExtras[code] ?? code;
 }
 
 export function formatINR(n: number): string {
