@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { formatINR } from "../data/mock";
 import {
   NATIONALITIES,
+  STAR_CATEGORIES,
   applyHotelLiveRateMarkup,
   defaultCheckout,
   indiaHotelCities,
@@ -16,11 +17,12 @@ import { Steps } from "../components/Steps";
 export function Hotels() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const initialCity = resolveIndiaHotelCity(params.get("city") ?? "GOI");
-  const [cityInput, setCityInput] = useState(initialCity?.name ?? "Goa");
+  const initialCity = resolveIndiaHotelCity(params.get("city") ?? "BOM");
+  const [cityInput, setCityInput] = useState(initialCity?.name ?? "Mumbai");
   const [checkin, setCheckin] = useState(() => new Date().toISOString().slice(0, 10));
   const [checkout, setCheckout] = useState(() => defaultCheckout(new Date().toISOString().slice(0, 10), 3));
-  const [passengers, setPassengers] = useState(params.get("guests") ?? params.get("passengers") ?? "2");
+  const [adults, setAdults] = useState(params.get("adults") ?? "2");
+  const [children, setChildren] = useState(params.get("children") ?? params.get("child") ?? "0");
   const [starCategory, setStarCategory] = useState(params.get("stars") ?? "");
   const [nationality, setNationality] = useState(params.get("nationality") ?? "Indian");
   const [cityError, setCityError] = useState("");
@@ -41,7 +43,7 @@ export function Hotels() {
     }
     setCityError("");
     const stars = Number(starCategory);
-    if (![3, 4, 5].includes(stars)) {
+    if (!STAR_CATEGORIES.includes(stars as (typeof STAR_CATEGORIES)[number])) {
       setStarError("Star Category is required.");
       return;
     }
@@ -50,10 +52,15 @@ export function Hotels() {
       setCheckout(defaultCheckout(checkin, 1));
       return;
     }
+    const adultCount = String(Math.min(6, Math.max(1, Number(adults) || 1)));
+    const childCount = String(Math.min(4, Math.max(0, Number(children) || 0)));
+    const passengers = String(Number(adultCount) + Number(childCount));
     const qs = new URLSearchParams({
       city: city.code,
       checkin,
       checkout,
+      adults: adultCount,
+      children: childCount,
       passengers,
       guests: passengers,
       stars: String(stars),
@@ -163,9 +170,11 @@ export function Hotels() {
                   <option value="" disabled>
                     Select stars
                   </option>
-                  <option value="3">3 Star</option>
-                  <option value="4">4 Star</option>
-                  <option value="5">5 Star</option>
+                  {STAR_CATEGORIES.map((n) => (
+                    <option key={n} value={n}>
+                      {n} Star
+                    </option>
+                  ))}
                 </select>
                 {starError ? <p className="error-text mt-045">{starError}</p> : null}
               </div>
@@ -194,16 +203,31 @@ export function Hotels() {
                   required
                 />
               </div>
-              <div className="field">
-                <label htmlFor="passengers">PASSENGER</label>
-                <select id="passengers" value={passengers} onChange={(e) => setPassengers(e.target.value)}>
-                  {[1, 2, 3, 4, 5, 6].map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <fieldset className="field hotel-passenger-fieldset">
+                <legend>PASSENGER</legend>
+                <div className="hotel-passenger-row">
+                  <div className="field">
+                    <label htmlFor="adults">Adults</label>
+                    <select id="adults" value={adults} onChange={(e) => setAdults(e.target.value)}>
+                      {[1, 2, 3, 4, 5, 6].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="children">Child</label>
+                    <select id="children" value={children} onChange={(e) => setChildren(e.target.value)}>
+                      {[0, 1, 2, 3, 4].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </fieldset>
               <button className="btn btn-primary" type="submit">
                 Search hotels
               </button>

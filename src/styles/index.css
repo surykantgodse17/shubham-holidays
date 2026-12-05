@@ -1142,6 +1142,28 @@ p {
   grid-template-columns: repeat(3, 1fr) auto;
 }
 
+.hotel-passenger-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.hotel-passenger-fieldset > legend {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft, #5b6b73);
+  margin-bottom: 0.35rem;
+}
+
+.hotel-passenger-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+}
+
 .hotel-section-title {
   font-size: 1.15rem;
   margin: 0 0 0.35rem;

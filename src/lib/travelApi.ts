@@ -39,7 +39,7 @@ function sampleHotelResponse(city: string): HotelSearchResponse {
   const code = normalizeIndiaCityCode(city);
   const pool = [...indiaTopHotels, ...sampleHotels.filter((h) => !indiaTopHotels.some((t) => t.id === h.id))];
   const matched = pool.filter((h) => h.city === code);
-  const hotels = (matched.length ? matched : pool.filter((h) => h.city === "GOI").slice(0, 2).map((h) => ({ ...h, city: code }))).map(
+  const hotels = (matched.length ? matched : pool.filter((h) => h.city === "BOM").slice(0, 2).map((h) => ({ ...h, city: code }))).map(
     (h) => ({ ...h, pricePerNight: applyHotelLiveRateMarkup(h.pricePerNight) }),
   );
   return {
@@ -108,6 +108,7 @@ export async function fetchHotels(opts: {
   checkin: string;
   nights: string | number;
   adults: string | number;
+  children?: string | number;
 }): Promise<HotelSearchResponse> {
   try {
     return await postJson("/api/hotels", {
@@ -115,6 +116,7 @@ export async function fetchHotels(opts: {
       checkin: opts.checkin,
       nights: Number(opts.nights || 3),
       adults: Number(opts.adults || 2),
+      children: Number(opts.children || 0),
     });
   } catch {
     return sampleHotelResponse(opts.city);

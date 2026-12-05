@@ -15,7 +15,9 @@ export function HotelBook() {
   const checkin = params.get("checkin") ?? "";
   const checkOut = params.get("checkout") ?? "";
   const nights = Number(params.get("nights") ?? "3");
-  const guests = params.get("passengers") ?? params.get("guests") ?? "2";
+  const adults = params.get("adults") ?? params.get("passengers") ?? params.get("guests") ?? "2";
+  const children = params.get("children") ?? params.get("child") ?? "0";
+  const guests = String(Number(adults) + Number(children) || Number(adults) || 2);
   const hotel = useMemo(() => recallHotel(id) || hotels.find((h) => h.id === id) || null, [id]);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -45,6 +47,8 @@ export function HotelBook() {
       meta: {
         guests,
         passengers: guests,
+        adults,
+        children,
         nights: String(nights),
         checkout: checkOut,
         guest: name.trim(),
@@ -98,7 +102,7 @@ export function HotelBook() {
               Continue to payment
             </button>
             <Link
-              to={`/hotels/results?city=${hotel.city}&checkin=${checkin}&checkout=${checkOut}&nights=${nights}&passengers=${guests}&guests=${guests}`}
+              to={`/hotels/results?city=${hotel.city}&checkin=${checkin}&checkout=${checkOut}&nights=${nights}&adults=${adults}&children=${children}&passengers=${guests}&guests=${guests}`}
               className="btn btn-ghost"
             >
               Change hotel
@@ -133,7 +137,10 @@ export function HotelBook() {
           </div>
           <div className="summary-row">
             <span>PASSENGER</span>
-            <span>{guests}</span>
+            <span>
+              {adults} Adult{adults === "1" ? "" : "s"}
+              {Number(children) > 0 ? `, ${children} Child${children === "1" ? "" : "ren"}` : ""}
+            </span>
           </div>
           <div className="summary-row">
             <span>Nights</span>

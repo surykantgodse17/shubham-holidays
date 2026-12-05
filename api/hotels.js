@@ -24,7 +24,7 @@ async function handleSearch(request) {
       if (!bodyRead.ok) return bodyRead.response;
       body = bodyRead.text ? JSON.parse(bodyRead.text) : {};
     }
-    const city = normalizeIndiaHotelCity(body.city ?? url.searchParams.get("city"), "GOI");
+    const city = normalizeIndiaHotelCity(body.city ?? url.searchParams.get("city"), "BOM");
     const checkin = String(body.checkin ?? url.searchParams.get("checkin") ?? "").slice(0, 10);
     const nights = Math.min(
       14,
@@ -34,7 +34,11 @@ async function handleSearch(request) {
       6,
       Math.max(1, Number(body.adults ?? url.searchParams.get("adults")) || 2),
     );
-    const result = await searchHotels({ city, checkin, nights, adults });
+    const children = Math.min(
+      4,
+      Math.max(0, Number(body.children ?? body.child ?? url.searchParams.get("children") ?? url.searchParams.get("child")) || 0),
+    );
+    const result = await searchHotels({ city, checkin, nights, adults, children });
     return Response.json(result);
   } catch (err) {
     if (err instanceof SyntaxError) {
