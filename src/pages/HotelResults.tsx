@@ -1,21 +1,31 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { formatINR, type Hotel } from "../data/mock";
-import { indiaCityName, nightsBetween } from "../data/indiaHotels";
+import { STAR_CATEGORIES, indiaCityName, nightsBetween } from "../data/indiaHotels";
 import { formatPiUsdRate } from "../lib/pi";
 import { fetchHotels, rememberHotel, type TravelSource } from "../lib/travelApi";
 import { PiGcvPrice } from "../components/PiGcvPrice";
 import { Steps } from "../components/Steps";
 
+function passengerSummary(adults: string, children: string): string {
+  const a = Math.max(0, Number(adults) || 0);
+  const c = Math.max(0, Number(children) || 0);
+  const parts = [`${a} Adult${a === 1 ? "" : "s"}`];
+  if (c > 0) parts.push(`${c} Child${c === 1 ? "" : "ren"}`);
+  return parts.join(", ");
+}
+
 export function HotelResults() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const city = params.get("city") ?? "GOI";
+  const city = params.get("city") ?? "BOM";
   const checkin = params.get("checkin") ?? "";
   const checkout = params.get("checkout") ?? "";
   const nightsParam = params.get("nights");
   const nights = checkout && checkin ? String(nightsBetween(checkin, checkout)) : nightsParam ?? "3";
-  const passengers = params.get("passengers") ?? params.get("guests") ?? "2";
+  const adults = params.get("adults") ?? (params.get("passengers") ?? params.get("guests") ?? "2");
+  const children = params.get("children") ?? params.get("child") ?? "0";
+  const passengers = String(Number(adults) + Number(children) || Number(adults) || 2);
   const nationality = params.get("nationality") ?? "Indian";
   const starsRequired = Number(params.get("stars") || 0);
   const [starFilter, setStarFilter] = useState(starsRequired > 0 ? starsRequired : 0);
@@ -35,7 +45,7 @@ export function HotelResults() {
     setLoading(true);
     setError("");
     setSelected(null);
-    fetchHotels({ city, checkin, nights, adults: passengers })
+    fetchHotels({ city, checkin, nights, adults, children })
       .then((data) => {
         if (cancelled) return;
         setHotels(data.hotels || []);
@@ -60,7 +70,7 @@ export function HotelResults() {
     return () => {
       cancelled = true;
     };
-  }, [city, checkin, nights, passengers]);
+  }, [city, checkin, nights, adults, children]);
 
   const results = useMemo(() => {
     let list = hotels;
@@ -78,6 +88,8 @@ export function HotelResults() {
       checkin,
       checkout: checkout || "",
       nights,
+      adults,
+      children,
       passengers,
       guests: passengers,
       stars: String(starFilter || starsRequired || ""),
@@ -90,6 +102,8 @@ export function HotelResults() {
     city,
     checkin,
     checkout: checkout || "",
+    adults,
+    children,
     guests: passengers,
     stars: String(starsRequired || starFilter || ""),
     nationality,
@@ -103,7 +117,7 @@ export function HotelResults() {
         <p>
           {checkin ? `Check-in ${checkin}` : "Flexible"}
           {checkout ? ` · CHECK-OUT ${checkout}` : ` · ${nights} night${nights === "1" ? "" : "s"}`}
-          {` · ${passengers} PASSENGER${passengers === "1" ? "" : "S"}`}
+          {` · PASSENGER: ${passengerSummary(adults, children)}`}
           {nationality ? ` · ${nationality}` : ""}
           {` · ${formatPiUsdRate()}`}
         </p>
@@ -134,9 +148,10 @@ export function HotelResults() {
         <aside className="filters">
           <h3>Search Preferences &amp; Nationality</h3>
           <p className="ink-soft text-092">Nationality: {nationality}</p>
+          <p className="ink-soft text-092">PASSENGER: {passengerSummary(adults, children)}</p>
           <fieldset className="filter-group">
             <legend>Star Category</legend>
-            {[3, 4, 5].map((n) => (
+            {STAR_CATEGORIES.map((n) => (
               <label key={n}>
                 <input
                   type="radio"
