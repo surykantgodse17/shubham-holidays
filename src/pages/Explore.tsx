@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { listings } from "../data/mock";
-import { formatCatalogPi } from "../lib/pi";
-import { PiGcvPrice } from "../components/PiGcvPrice";
+import { TriplePrice } from "../components/TriplePrice";
 
 const types = ["All", "Package", "Experience", "Partner"] as const;
 
@@ -49,10 +48,7 @@ export function Explore() {
                 </p>
                 <div className="listing-footer">
                   <div className="listing-price-block">
-                    <strong className="listing-price-label">
-                      {formatCatalogPi(l.price)}
-                    </strong>
-                    <PiGcvPrice inr={l.price} />
+                    <TriplePrice inr={l.price} />
                   </div>
                   <span className="btn-text">View →</span>
                 </div>
