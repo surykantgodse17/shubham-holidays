@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { formatINR } from "../data/mock";
-import { formatPi, formatPiUsdRate } from "../lib/pi";
+import { formatCatalogPi, formatPi, formatPiUsdRate } from "../lib/pi";
 import { getBookings } from "../lib/storage";
 
 export function Confirmation() {
@@ -75,8 +74,8 @@ export function Confirmation() {
             <span>{isDemo ? "demo (local only)" : booking.status}</span>
           </div>
           <div className="summary-row">
-            <span>Catalog (INR)</span>
-            <span>{formatINR(booking.amount)}</span>
+            <span>Price (Pi)</span>
+            <span>{formatCatalogPi(booking.amount)}</span>
           </div>
           {booking.meta?.amountPi ? (
             <div className="summary-row">

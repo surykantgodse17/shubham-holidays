@@ -17,7 +17,7 @@ import { Privacy } from "./pages/Privacy";
 import { Terms } from "./pages/Terms";
 import { MobileRecharge } from "./pages/MobileRecharge";
 import { AdminFlightTickets } from "./pages/AdminFlightTickets";
-import { FloatingWhatsApp } from "./components/FloatingWhatsApp";
+import { AiHelpChat } from "./components/AiHelpChat";
 import { I18nProvider } from "./i18n/I18nProvider";
 
 function AppChrome() {
@@ -49,7 +49,7 @@ function AppChrome() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Footer />
-      <FloatingWhatsApp />
+      <AiHelpChat />
     </>
   );
 }

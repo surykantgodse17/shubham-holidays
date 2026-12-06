@@ -45,7 +45,7 @@ function sampleHotelResponse(city: string): HotelSearchResponse {
   return {
     source: "sample",
     message:
-      "India hotel sample data. Live rates (when enabled) include ₹1000 operator markup before display.",
+      "India hotel sample data. Live rates (when enabled) include operator markup; prices shown in Pi.",
     piRate: PI_RATE,
     hotels,
   };

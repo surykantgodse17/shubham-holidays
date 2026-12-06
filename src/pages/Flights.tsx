@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { cities, cityName, formatINR } from "../data/mock";
+import { cities, cityName } from "../data/mock";
 import { useI18n } from "../i18n/I18nProvider";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
 import {
@@ -8,6 +8,7 @@ import {
   connectPiForCheckout,
   fareToPi,
   flightFareProductId,
+  formatCatalogPi,
   formatPi,
   formatPiPlain,
   formatPiUsdRate,
@@ -225,8 +226,8 @@ export function Flights() {
     if (amountNum == null || !productId) {
       setError(
         currency === "INR"
-          ? "Enter a whole-rupee amount from ₹500 to ₹500,000."
-          : "Enter a USD amount from $5.00 to $10,000.00.",
+          ? "Enter a whole catalog amount from 500 to 500000 (converted to Pi)."
+          : "Enter a USD amount from $5.00 to $10,000.00 (converted to Pi).",
       );
       return;
     }
@@ -556,8 +557,8 @@ export function Flights() {
                     setAmountInput("");
                   }}
                 >
-                  <option value="INR">INR (₹)</option>
-                  <option value="USD">USD ($)</option>
+                  <option value="INR">Catalog → Pi</option>
+                  <option value="USD">USD → Pi</option>
                 </select>
               </div>
               <div className="field">
@@ -670,13 +671,9 @@ export function Flights() {
               {amountNum == null
                 ? "—"
                 : currency === "INR"
-                  ? formatINR(amountNum)
-                  : `$${amountNum.toFixed(2)}`}
+                  ? formatCatalogPi(amountNum)
+                  : `${formatPiPlain(amountPi)} π`}
             </span>
-          </div>
-          <div className="summary-row">
-            <span>≈ USD</span>
-            <span>{amountNum == null ? "—" : `$${amountUsd.toFixed(2)}`}</span>
           </div>
           <div className="summary-row">
             <span>Pi</span>

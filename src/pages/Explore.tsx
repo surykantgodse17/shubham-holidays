@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { formatINR, listings } from "../data/mock";
+import { listings } from "../data/mock";
+import { formatCatalogPi } from "../lib/pi";
 import { PiGcvPrice } from "../components/PiGcvPrice";
 
 const types = ["All", "Package", "Experience", "Partner"] as const;
@@ -49,7 +50,7 @@ export function Explore() {
                 <div className="listing-footer">
                   <div className="listing-price-block">
                     <strong className="listing-price-label">
-                      {formatINR(l.price)}
+                      {formatCatalogPi(l.price)}
                     </strong>
                     <PiGcvPrice inr={l.price} />
                   </div>

@@ -133,17 +133,17 @@ export function formatPiUsdRate(): string {
 }
 
 /**
- * Listing-card GCV line, e.g. `₹4,890 = 0.0001875 Pi (1 Pi = $314159)`.
+ * Listing-card GCV line — Pi only (no INR/₹ display).
  * Uses the same catalog INR → USD → USD/314159 path as the server.
  */
 export function formatInrPiGcv(inr: number): string {
   const pi = formatPiPlain(inrToPi(inr));
-  const rupees = new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(Number(inr) || 0);
-  return `${rupees} = ${pi} Pi (${PI_USD_RATE_COPY})`;
+  return `π ${pi} (${PI_USD_RATE_COPY})`;
+}
+
+/** Customer-facing catalog price in Pi (symbol). */
+export function formatCatalogPi(inr: number): string {
+  return formatPi(inrToPi(inr));
 }
 
 /** True when framed by PiNet / Pi Sandbox (desktop Sandbox UA is often not PiBrowser). */

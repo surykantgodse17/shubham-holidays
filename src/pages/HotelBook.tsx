@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { cityName, formatINR, hotels } from "../data/mock";
-import { formatPiUsdRate } from "../lib/pi";
+import { cityName, hotels } from "../data/mock";
+import { formatCatalogPi, formatPiUsdRate } from "../lib/pi";
 import { recallHotel } from "../lib/travelApi";
 import { setCart } from "../lib/storage";
 import { PiGcvPrice } from "../components/PiGcvPrice";
@@ -148,7 +148,7 @@ export function HotelBook() {
           </div>
           <div className="summary-row">
             <span>Total</span>
-            <span>{formatINR(total)}</span>
+            <span>{formatCatalogPi(total)}</span>
           </div>
           <PiGcvPrice inr={total} className="pi-gcv-price pi-gcv-price--end" />
         </aside>
