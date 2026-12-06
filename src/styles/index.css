@@ -2880,3 +2880,117 @@ p {
     max-height: min(78vh, 580px);
   }
 }
+
+/* —— Support Tour Packages —— */
+.ai-help-top-actions {
+  padding: 0.55rem 0.75rem 0.15rem;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+
+.ai-help-tours-btn {
+  width: 100%;
+  border: 1px solid rgba(37, 211, 102, 0.55);
+  background: linear-gradient(180deg, #f3fff7 0%, #e8fbef 100%);
+  color: #0b5c2e;
+  border-radius: 999px;
+  padding: 0.55rem 0.85rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.ai-help-tours-btn:hover {
+  background: #d8f8e4;
+}
+
+.ai-help-tours {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  background: #fff;
+  padding: 0.75rem 0.85rem 0.9rem;
+}
+
+.ai-help-tours h3 {
+  margin: 0.25rem 0 0.35rem;
+  font-size: 1.05rem;
+}
+
+.ai-help-tours-lead {
+  margin: 0 0 0.75rem;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.ai-help-tour-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: min(52vh, 420px);
+  padding-right: 0.15rem;
+}
+
+.ai-help-tour-card {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f7fafb;
+}
+
+.ai-help-tour-card img {
+  width: 88px;
+  height: 100%;
+  min-height: 96px;
+  object-fit: cover;
+}
+
+.ai-help-tour-body {
+  padding: 0.55rem 0.55rem 0.6rem 0;
+  min-width: 0;
+}
+
+.ai-help-tour-body h4 {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.25;
+}
+
+.ai-help-tour-meta {
+  margin: 0.2rem 0 0;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.ai-help-tour-price {
+  margin: 0.3rem 0 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--sea-deep);
+}
+
+.ai-help-tour-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.ai-help-tour-btn {
+  font-size: 0.72rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 999px;
+  line-height: 1.2;
+}
+
+.ai-help-wa-btn {
+  border-color: #25d366;
+  color: #0b5c2e;
+}

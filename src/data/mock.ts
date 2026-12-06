@@ -535,6 +535,39 @@ export const internationalPackages: InternationalPackage[] = [
   },
 ];
 
+/** Support chat Tour Packages list — same domestic + international package data as Home. */
+export type TourPackageCard = {
+  id: string;
+  title: string;
+  place: string;
+  duration: string;
+  price: number;
+  image: string;
+  kind: "domestic" | "international";
+};
+
+export function tourPackagesForSupport(): TourPackageCard[] {
+  const domestic: TourPackageCard[] = domesticPackages.map((p) => ({
+    id: p.id,
+    title: p.title,
+    place: p.place,
+    duration: p.duration,
+    price: p.price,
+    image: p.image,
+    kind: "domestic",
+  }));
+  const intl: TourPackageCard[] = internationalPackages.map((p) => ({
+    id: p.id,
+    title: p.title,
+    place: p.place,
+    duration: p.duration,
+    price: p.price,
+    image: p.image,
+    kind: "international",
+  }));
+  return [...domestic, ...intl];
+}
+
 export type PackageService = {
   id: string;
   name: string;
