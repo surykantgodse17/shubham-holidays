@@ -10,7 +10,6 @@ import {
   sensitiveRefuse,
   type FaqTopic,
 } from "../lib/aiHelpFaq";
-import { packageWhatsAppUrl } from "../lib/contact";
 import { formatCatalogPi } from "../lib/pi";
 import { tourPackagesForSupport } from "../data/mock";
 
@@ -227,7 +226,7 @@ export function AiHelpChat() {
               </button>
               <h3>Tour Packages</h3>
               <p className="ai-help-tours-lead">
-                Same packages as Explore — pick View Details or Book on WhatsApp.
+                Same packages as Explore — open View Details for any package.
               </p>
               <div className="ai-help-tour-list">
                 {packages.map((pkg) => (
@@ -250,14 +249,6 @@ export function AiHelpChat() {
                         >
                           View Details
                         </button>
-                        <a
-                          className="btn btn-ghost ai-help-tour-btn ai-help-wa-btn"
-                          href={packageWhatsAppUrl(pkg.title)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          Book on WhatsApp
-                        </a>
                       </div>
                     </div>
                   </article>
