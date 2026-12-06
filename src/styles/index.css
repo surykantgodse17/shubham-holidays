@@ -3003,3 +3003,64 @@ p {
   border-radius: 999px;
   line-height: 1.2;
 }
+
+/* —— Triple package price (₹ / $ / π) —— */
+.triple-price {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  line-height: 1.25;
+}
+
+.triple-price-inr {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.triple-price-usd {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.triple-price-pi {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.triple-price--end {
+  text-align: right;
+  align-items: flex-end;
+}
+
+.triple-price--detail .triple-price-inr {
+  font-size: 1.35rem;
+}
+
+.triple-price--compact .triple-price-inr {
+  font-size: 0.92rem;
+}
+
+.triple-price--compact .triple-price-usd {
+  font-size: 0.8rem;
+}
+
+.triple-price--compact .triple-price-pi {
+  font-size: 0.72rem;
+}
+
+.listing-price-block .triple-price {
+  margin: 0;
+}
+
+.summary-row-stack {
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.summary-row-stack .triple-price {
+  margin-left: auto;
+}

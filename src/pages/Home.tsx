@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Nav } from "../components/Nav";
-import { PiGcvPrice } from "../components/PiGcvPrice";
-import { formatCatalogPi } from "../lib/pi";
+import { TriplePrice } from "../components/TriplePrice";
 import {
   cities,
   destinations,
@@ -304,8 +303,7 @@ export function Home() {
                 </p>
                 <div className="listing-footer">
                   <div className="listing-price-block">
-                    <strong className="listing-price-label">{formatCatalogPi(pkg.price)}</strong>
-                    <PiGcvPrice inr={pkg.price} />
+                    <TriplePrice inr={pkg.price} />
                   </div>
                   <span className="btn-text">{t("cta.view")}</span>
                 </div>
@@ -371,11 +369,7 @@ export function Home() {
                 </p>
                 <div className="listing-footer">
                   <div className="listing-price-block">
-                    <strong className="listing-price-label">
-                      {formatCatalogPi(pkg.price)}
-                      <span className="price-pp">{t("price.perPerson")}</span>
-                    </strong>
-                    <PiGcvPrice inr={pkg.price} />
+                    <TriplePrice inr={pkg.price} perPerson />
                   </div>
                   <span className="btn-text">{t("cta.viewDetails")}</span>
                 </div>

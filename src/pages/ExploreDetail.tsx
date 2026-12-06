@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { findBookablePackage, getPackageServices } from "../data/mock";
-import { formatCatalogPi } from "../lib/pi";
-import { PiGcvPrice } from "../components/PiGcvPrice";
+import { formatDisplayInr } from "../lib/displayPrice";
+import { TriplePrice } from "../components/TriplePrice";
 import { setCart } from "../lib/storage";
 
 export function ExploreDetail() {
@@ -93,8 +93,9 @@ export function ExploreDetail() {
             <h2>Package details</h2>
             <p className="ink-soft line-1-65">{listing.description}</p>
             <p className="ink-soft text-092 mt-085">
-              Full package is {formatCatalogPi(listing.price)}. Uncheck services you do not want — the total updates.
+              Full package price below. Uncheck services you do not want — the total updates.
             </p>
+            <TriplePrice inr={listing.price} className="triple-price triple-price--detail mt-055" />
 
             <h3 className="service-list-title">Services</h3>
             <ul className="service-list">
@@ -107,7 +108,7 @@ export function ExploreDetail() {
                       onChange={() => toggleService(s.id)}
                     />
                     <span className="service-name">{s.name}</span>
-                    <span className="service-price">{formatCatalogPi(s.price)}</span>
+                    <span className="service-price">{formatDisplayInr(s.price)}</span>
                   </label>
                 </li>
               ))}
@@ -116,15 +117,14 @@ export function ExploreDetail() {
 
           <form className="panel" onSubmit={onBook}>
             <h2>Book</h2>
-            <div className="summary-row">
+            <div className="summary-row summary-row-stack">
               <span>Full package</span>
-              <span>{formatCatalogPi(listing.price)}</span>
+              <TriplePrice inr={listing.price} className="triple-price triple-price--end" />
             </div>
-            <div className="summary-row">
+            <div className="summary-row summary-row-stack">
               <span>Selected ({activeServices.length}/{services.length})</span>
-              <span className="font-display-strong">{formatCatalogPi(customizedTotal)}</span>
+              <TriplePrice inr={customizedTotal} className="triple-price triple-price--end" />
             </div>
-            <PiGcvPrice inr={customizedTotal} className="pi-gcv-price pi-gcv-price--end" />
             {!allSelected && (
               <p className="ink-muted text-085 mt-055">
                 Custom selection — lower than full package price.
@@ -155,7 +155,7 @@ export function ExploreDetail() {
               </div>
             </div>
             <button type="submit" className="btn btn-primary btn-block mt-11" disabled={activeServices.length === 0}>
-              Continue to payment · {formatCatalogPi(customizedTotal)}
+              Continue to payment · {formatDisplayInr(customizedTotal)}
             </button>
           </form>
         </div>

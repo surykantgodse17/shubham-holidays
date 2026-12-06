@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BrandLogo } from "../components/BrandLogo";
 import { Steps } from "../components/Steps";
+import { TriplePrice } from "../components/TriplePrice";
 import {
   authenticatePi,
   connectPiForCheckout,
@@ -344,10 +345,17 @@ export function Checkout() {
             <span>Details</span>
             <span className="summary-value-wrap">{cart.subtitle}</span>
           </div>
-          <div className="summary-row">
-            <span>Price (Pi)</span>
-            <span>{formatCatalogPi(cart.amount)}</span>
-          </div>
+          {cart.kind === "listing" ? (
+            <div className="summary-row summary-row-stack">
+              <span>Price</span>
+              <TriplePrice inr={cart.amount} className="triple-price triple-price--end" />
+            </div>
+          ) : (
+            <div className="summary-row">
+              <span>Price (Pi)</span>
+              <span>{formatCatalogPi(cart.amount)}</span>
+            </div>
+          )}
           <div className="summary-row">
             <span>Payable in Pi</span>
             <span>{formatPi(amountPi)}</span>

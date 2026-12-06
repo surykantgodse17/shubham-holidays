@@ -10,7 +10,7 @@ import {
   sensitiveRefuse,
   type FaqTopic,
 } from "../lib/aiHelpFaq";
-import { formatCatalogPi } from "../lib/pi";
+import { TriplePrice } from "./TriplePrice";
 import { tourPackagesForSupport } from "../data/mock";
 
 type Msg = { id: string; role: "bot" | "user"; text: string };
@@ -237,10 +237,12 @@ export function AiHelpChat() {
                       <p className="ai-help-tour-meta">
                         {pkg.place} · {pkg.duration}
                       </p>
-                      <p className="ai-help-tour-price">
-                        From {formatCatalogPi(pkg.price)}
-                        {pkg.kind === "international" ? " / person" : ""}
-                      </p>
+                      <TriplePrice
+                        inr={pkg.price}
+                        perPerson={pkg.kind === "international"}
+                        prefix="From "
+                        className="triple-price triple-price--compact"
+                      />
                       <div className="ai-help-tour-btns">
                         <button
                           type="button"

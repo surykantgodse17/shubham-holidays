@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { TriplePrice } from "../components/TriplePrice";
 import { formatCatalogPi, formatPi, formatPiUsdRate } from "../lib/pi";
 import { getBookings } from "../lib/storage";
 
@@ -73,10 +74,17 @@ export function Confirmation() {
             <span>Status</span>
             <span>{isDemo ? "demo (local only)" : booking.status}</span>
           </div>
-          <div className="summary-row">
-            <span>Price (Pi)</span>
-            <span>{formatCatalogPi(booking.amount)}</span>
-          </div>
+          {booking.kind === "listing" ? (
+            <div className="summary-row summary-row-stack">
+              <span>Price</span>
+              <TriplePrice inr={booking.amount} className="triple-price triple-price--end" />
+            </div>
+          ) : (
+            <div className="summary-row">
+              <span>Price (Pi)</span>
+              <span>{formatCatalogPi(booking.amount)}</span>
+            </div>
+          )}
           {booking.meta?.amountPi ? (
             <div className="summary-row">
               <span>{isDemo ? "Demo Pi amount" : "Paid in Pi"}</span>
