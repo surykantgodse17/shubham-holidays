@@ -39,7 +39,7 @@ export function Footer() {
             <span>{CONTACT_EMAIL}</span>
           </a>
           <p className="footer-callback-hint">
-            Need a call? Use the green <strong>AI Help</strong> button → Talk to Human.
+            Need a call? Use the green <strong>Support</strong> button → Talk to Human.
           </p>
         </div>
       </div>

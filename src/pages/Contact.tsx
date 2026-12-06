@@ -7,7 +7,7 @@ export function Contact() {
         <span className="eyebrow">Get in touch</span>
         <h1>Contact Us</h1>
         <p>
-          Email us or use the green AI Help button for FAQ answers and Request a Call Back.
+          Email us or use the green Support button for FAQ answers and Request a Call Back.
           We do not publish phone, WhatsApp, or office address on this site.
         </p>
       </div>
@@ -32,13 +32,13 @@ export function Contact() {
               <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.2L4 17.2V4h16v12z" />
             </svg>
           </span>
-          <h2>AI Help / Call Back</h2>
+          <h2>Support / Call Back</h2>
           <p className="ink-soft">
-            Open the floating AI Help chat for FAQs, or Talk to Human → Request a Call Back
+            Open the floating Support chat for FAQs, or Talk to Human → Request a Call Back
             (Name, Mobile, Reason).
           </p>
           <strong className="contact-card-value">Pi Payment Only</strong>
-          <span className="btn-text">Use bottom-right AI Help →</span>
+          <span className="btn-text">Use bottom-right Support →</span>
         </div>
       </div>
     </div>
