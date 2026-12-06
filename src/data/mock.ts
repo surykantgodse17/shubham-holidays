@@ -574,26 +574,161 @@ export type PackageService = {
   price: number;
 };
 
-/** Split full package price across named services (sum === full price). */
-export function packageServicesFromNames(
-  packageId: string,
-  fullPrice: number,
-  names: string[],
-): PackageService[] {
-  const labels = names.length ? names : ["Package"];
-  const n = labels.length;
-  const each = Math.floor(fullPrice / n);
-  return labels.map((name, i) => ({
+type ServiceLine = { name: string; price: number };
+
+/**
+ * Real per-service INR (not equal-split). Hotel/resort always highest.
+ * Sum of lines === package catalog price.
+ */
+const PACKAGE_SERVICE_LINES: Record<string, ServiceLine[]> = {
+  // Domestic packages
+  l1: [
+    { name: "Houseboat night", price: 18000 },
+    { name: "Spice plantation", price: 5900 },
+    { name: "Airport transfers", price: 5000 },
+  ],
+  l4: [
+    { name: "Palace hotels", price: 28000 },
+    { name: "Private guide", price: 6500 },
+    { name: "Desert sunset", price: 8000 },
+  ],
+  l7: [
+    { name: "Temple darshan", price: 4500 },
+    { name: "Puja arrangements", price: 3400 },
+    { name: "AC hotels", price: 22000 },
+    { name: "Local transfers", price: 6000 },
+  ],
+  l8: [
+    { name: "Beach resort", price: 12000 },
+    { name: "Breakfast", price: 2100 },
+    { name: "Airport transfers", price: 2800 },
+    { name: "Water sports option", price: 2000 },
+  ],
+  l9: [
+    { name: "Shikara ride", price: 3500 },
+    { name: "Gulmarg gondola", price: 4500 },
+    { name: "Houseboat night", price: 25000 },
+    { name: "Local guide", price: 6900 },
+  ],
+  l10: [
+    { name: "Ferry tickets", price: 6500 },
+    { name: "Beach hotel", price: 28000 },
+    { name: "Snorkel session", price: 5400 },
+    { name: "Cellular Jail visit", price: 6000 },
+  ],
+  l11: [
+    { name: "4-star hotels", price: 28000 },
+    { name: "Taj Mahal sunrise", price: 2000 },
+    { name: "Private AC car", price: 7000 },
+    { name: "Delhi city tour", price: 3500 },
+    { name: "Amber Fort", price: 3200 },
+    { name: "Breakfast daily", price: 2400 },
+    { name: "Airport transfers", price: 2800 },
+  ],
+  // Experiences / partners (unequal real amounts; sum === listing price)
+  l2: [
+    { name: "Guided trek", price: 3500 },
+    { name: "Camp breakfast", price: 1200 },
+    { name: "Local porter support", price: 1700 },
+  ],
+  l3: [
+    { name: "5 tastings", price: 1500 },
+    { name: "Local host", price: 1000 },
+    { name: "Heritage walk", price: 700 },
+  ],
+  l5: [
+    { name: "Certified guide", price: 2200 },
+    { name: "Gear included", price: 1500 },
+    { name: "Photo pack", price: 1100 },
+  ],
+  l6: [
+    { name: "Street classics", price: 900 },
+    { name: "Vegetarian options", price: 500 },
+    { name: "Local stories", price: 700 },
+  ],
+  // International — Dubai uses spec service amounts
+  "intl-dubai": [
+    { name: "Flight", price: 15499 },
+    { name: "4-Star Hotel", price: 22000 },
+    { name: "Breakfast", price: 1500 },
+    { name: "Visa", price: 7500 },
+    { name: "Burj Khalifa", price: 4500 },
+    { name: "Desert Safari", price: 5000 },
+    { name: "Dhow Cruise", price: 3500 },
+    { name: "Dubai City Tour", price: 3000 },
+    { name: "Airport Transfers", price: 2500 },
+  ],
+  "intl-singapore": [
+    { name: "Flight", price: 20000 },
+    { name: "4-Star Hotel", price: 28000 },
+    { name: "Breakfast", price: 1800 },
+    { name: "Visa", price: 5000 },
+    { name: "Universal Studios", price: 6500 },
+    { name: "Marina Bay Sands", price: 3500 },
+    { name: "Sentosa Island", price: 4200 },
+    { name: "Night Safari", price: 3999 },
+    { name: "Airport Transfers", price: 2000 },
+  ],
+  "intl-malaysia": [
+    { name: "Flight", price: 15000 },
+    { name: "4-Star Hotel", price: 22000 },
+    { name: "Breakfast", price: 1500 },
+    { name: "Visa", price: 3000 },
+    { name: "Kuala Lumpur City Tour", price: 3500 },
+    { name: "Genting Highlands", price: 4500 },
+    { name: "Batu Caves", price: 1499 },
+    { name: "Sunway Lagoon", price: 4000 },
+  ],
+  "intl-thailand": [
+    { name: "Flight", price: 14000 },
+    { name: "4-Star Hotel", price: 20000 },
+    { name: "Breakfast", price: 1500 },
+    { name: "Visa on Arrival assist", price: 2000 },
+    { name: "Bangkok City Tour", price: 3500 },
+    { name: "Coral Island", price: 4500 },
+    { name: "Alcazar Show", price: 2500 },
+    { name: "Airport Transfers", price: 1999 },
+  ],
+  "intl-maldives": [
+    { name: "Flight", price: 25000 },
+    { name: "Resort stay", price: 38000 },
+    { name: "Breakfast & dinner", price: 8000 },
+    { name: "Speedboat / seaplane transfer", price: 9000 },
+    { name: "Snorkel session", price: 4000 },
+    { name: "Beach villa / room", price: 5999 },
+  ],
+  "intl-vietnam": [
+    { name: "Flight", price: 18000 },
+    { name: "4-Star Hotel", price: 24000 },
+    { name: "Breakfast", price: 1800 },
+    { name: "Visa assist", price: 2500 },
+    { name: "Halong Bay cruise", price: 7000 },
+    { name: "Hanoi city tour", price: 3699 },
+    { name: "Airport Transfers", price: 3000 },
+  ],
+};
+
+function servicesFromLines(packageId: string, lines: ServiceLine[]): PackageService[] {
+  return lines.map((line, i) => ({
     id: `${packageId}-svc-${i}`,
-    name,
-    price: i === n - 1 ? fullPrice - each * (n - 1) : each,
+    name: line.name,
+    price: line.price,
   }));
 }
 
+/** Real per-service INR lines; sum matches catalog package price. No equal-split. */
 export function getPackageServices(listing: Listing): PackageService[] {
-  const intl = internationalPackages.find((p) => p.id === listing.id);
-  const names = intl?.inclusions?.length ? intl.inclusions : listing.highlights;
-  return packageServicesFromNames(listing.id, listing.price, names);
+  const lines = PACKAGE_SERVICE_LINES[listing.id];
+  if (!lines?.length) {
+    throw new Error(`Missing real service prices for package ${listing.id}`);
+  }
+  const sum = lines.reduce((s, line) => s + line.price, 0);
+  if (sum !== listing.price) {
+    throw new Error(
+      `Service prices for ${listing.id} sum to ${sum}, catalog price is ${listing.price}`,
+    );
+  }
+  return servicesFromLines(listing.id, lines);
 }
 
 /** Resolve domestic listings or international packages for the in-app book → checkout flow. */
