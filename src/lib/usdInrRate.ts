@@ -90,8 +90,3 @@ export function peekUsdInrRate(): number {
   }
   return FALLBACK_USD_INR;
 }
-
-export function formatLiveRateLabel(rate: number): string {
-  const n = Number(rate) || FALLBACK_USD_INR;
-  return `Live Rate: ₹${n.toFixed(2)}`;
-}
