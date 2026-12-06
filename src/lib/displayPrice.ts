@@ -1,16 +1,18 @@
-/** Package price display: INR → USD (÷88) → Pi (÷11000). Display-only; Pi payment still uses server GCV. */
+/** Package price display: INR → USD (÷ live USD-INR) → Pi (USD ÷ 314159 GCV). */
 
-export const DISPLAY_INR_PER_USD = 88;
-export const DISPLAY_INR_PER_PI = 11000;
+import { PI_USD_VALUE } from "./pi";
+import { FALLBACK_USD_INR } from "./usdInrRate";
 
-export function inrToDisplayUsd(inr: number): number {
+export function inrToDisplayUsd(inr: number, usdInr: number = FALLBACK_USD_INR): number {
+  const rate = usdInr > 0 ? usdInr : FALLBACK_USD_INR;
   const n = Number(inr) || 0;
-  return Math.round(n / DISPLAY_INR_PER_USD);
+  return Math.round((n / rate) * 100) / 100;
 }
 
-export function inrToDisplayPi(inr: number): number {
-  const n = Number(inr) || 0;
-  return n / DISPLAY_INR_PER_PI;
+/** Pi amount from INR via live USD then fixed GCV (1 Pi = $314159). */
+export function inrToDisplayPi(inr: number, usdInr: number = FALLBACK_USD_INR): number {
+  const usd = inrToDisplayUsd(inr, usdInr);
+  return usd / PI_USD_VALUE;
 }
 
 export function formatDisplayInr(inr: number): string {
@@ -21,13 +23,14 @@ export function formatDisplayInr(inr: number): string {
   }).format(Number(inr) || 0);
 }
 
-export function formatDisplayUsd(inr: number): string {
-  return `$${inrToDisplayUsd(inr)}`;
+export function formatDisplayUsd(inr: number, usdInr: number = FALLBACK_USD_INR): string {
+  const usd = inrToDisplayUsd(inr, usdInr);
+  const whole = Number.isInteger(usd);
+  return `$${whole ? usd.toFixed(0) : usd.toFixed(2)}`;
 }
 
-export function formatDisplayPi(inr: number): string {
-  const pi = inrToDisplayPi(inr);
+export function formatDisplayPi(inr: number, usdInr: number = FALLBACK_USD_INR): string {
+  const pi = inrToDisplayPi(inr, usdInr);
   if (!Number.isFinite(pi) || pi <= 0) return "0 π";
-  const fixed = pi >= 1 ? pi.toFixed(4) : pi.toFixed(7);
-  return `${fixed.replace(/\.?0+$/, "")} π`;
+  return `${pi.toFixed(7).replace(/\.?0+$/, "")} π`;
 }
