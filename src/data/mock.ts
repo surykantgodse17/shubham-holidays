@@ -764,12 +764,6 @@ export const rechargePlans: RechargePlan[] = [
   },
 ];
 
-/** WhatsApp booking link (contact / floating widget only — not package Book Now). */
-export function whatsappBookUrl(packageTitle: string, duration: string, price: number): string {
-  const text = `Hi Shubham Holidays, I'd like to book: ${packageTitle} (${duration}) — ${formatINR(price)} per person.`;
-  return `https://wa.me/919372010677?text=${encodeURIComponent(text)}`;
-}
-
 export function cityName(code: string): string {
   const fromMain = cities.find((c) => c.code === code)?.name;
   if (fromMain) return fromMain;

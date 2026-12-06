@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { cityName, formatINR, type Flight } from "../data/mock";
+import { cityName, type Flight } from "../data/mock";
+import { formatCatalogPi } from "../lib/pi";
 import { formatPiUsdRate } from "../lib/pi";
 import { fetchFlights, rememberFlight, type TravelSource } from "../lib/travelApi";
 import { PiGcvPrice } from "../components/PiGcvPrice";
@@ -207,7 +208,7 @@ export function FlightResults() {
                   </div>
                   <div className="result-price">
                     <div className="per">per traveler</div>
-                    <div className="amount">{formatINR(f.price)}</div>
+                    <div className="amount">{formatCatalogPi(f.price)}</div>
                     <PiGcvPrice inr={f.price} />
                     <button
                       type="button"

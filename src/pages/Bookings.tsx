@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { formatINR } from "../data/mock";
+import { formatCatalogPi } from "../lib/pi";
 import { getBookings, type BookingRecord } from "../lib/storage";
 
 export function Bookings() {
@@ -62,7 +62,7 @@ export function Bookings() {
                   </div>
                   <div className="text-right">
                     <div className="booking-amount">
-                      {formatINR(b.amount)}
+                      {formatCatalogPi(b.amount)}
                     </div>
                     <div className="booking-meta">{b.paymentMethod}</div>
                   </div>

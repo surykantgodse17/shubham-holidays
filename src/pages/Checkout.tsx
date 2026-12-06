@@ -3,15 +3,14 @@ import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BrandLogo } from "../components/BrandLogo";
 import { Steps } from "../components/Steps";
-import { formatINR } from "../data/mock";
 import {
   authenticatePi,
   connectPiForCheckout,
+  formatCatalogPi,
   formatPi,
   formatPiUsdRate,
   initialPiConnectionState,
   inrToPi,
-  inrToUsd,
   isPiSandbox,
   payWithPi,
   payWithSandboxDemo,
@@ -86,7 +85,6 @@ export function Checkout() {
   }, []);
 
   const amountPi = useMemo(() => (cart ? inrToPi(cart.amount) : 0), [cart]);
-  const amountUsd = useMemo(() => (cart ? inrToUsd(cart.amount) : 0), [cart]);
 
   const canPayWithPi = conn.status === "ready" && conn.hasBridge;
   const canSandboxDemo = conn.status === "sandbox-fallback" || conn.status === "error";
@@ -215,8 +213,8 @@ export function Checkout() {
         <span className="eyebrow">Checkout</span>
         <h1>Pay with Pi</h1>
         <p>
-          {isPiSandbox() ? "Testnet sandbox (Test Pi)." : "Production Mainnet."} Fares are in
-          INR; Pi is charged at GCV <strong>{formatPiUsdRate()}</strong> (catalog USD ÷ 314159;
+          {isPiSandbox() ? "Testnet sandbox (Test Pi)." : "Production Mainnet."} Prices are in
+          Pi; charged at GCV <strong>{formatPiUsdRate()}</strong> (catalog USD ÷ 314159;
           not market price).
         </p>
         <Steps
@@ -347,12 +345,8 @@ export function Checkout() {
             <span className="summary-value-wrap">{cart.subtitle}</span>
           </div>
           <div className="summary-row">
-            <span>Catalog (INR)</span>
-            <span>{formatINR(cart.amount)}</span>
-          </div>
-          <div className="summary-row">
-            <span>≈ USD (demo)</span>
-            <span>${amountUsd.toFixed(2)}</span>
+            <span>Price (Pi)</span>
+            <span>{formatCatalogPi(cart.amount)}</span>
           </div>
           <div className="summary-row">
             <span>Payable in Pi</span>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { formatINR, type Hotel } from "../data/mock";
+import { type Hotel } from "../data/mock";
+import { formatCatalogPi } from "../lib/pi";
 import { STAR_CATEGORIES, indiaCityName, nightsBetween } from "../data/indiaHotels";
 import { formatPiUsdRate } from "../lib/pi";
 import { fetchHotels, rememberHotel, type TravelSource } from "../lib/travelApi";
@@ -53,8 +54,8 @@ export function HotelResults() {
         setMessage(
           data.message ||
             (data.source === "live"
-              ? "Live hotel results (₹1000 operator markup included)"
-              : "Sample hotel data (₹1000 rate markup included)"),
+              ? "Live hotel results (Pi Payment Only)"
+              : "Sample hotel data · Pi Payment Only"),
         );
       })
       .catch((err) => {
@@ -203,7 +204,7 @@ export function HotelResults() {
                   </div>
                   <div className="result-price">
                     <div className="per">per night</div>
-                    <div className="amount">{formatINR(h.pricePerNight)}</div>
+                    <div className="amount">{formatCatalogPi(h.pricePerNight)}</div>
                     <PiGcvPrice inr={h.pricePerNight} />
                     <button
                       type="button"

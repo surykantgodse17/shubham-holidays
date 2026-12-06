@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { formatINR } from "../data/mock";
+import { formatCatalogPi } from "../lib/pi";
 import {
   NATIONALITIES,
   STAR_CATEGORIES,
@@ -129,7 +129,7 @@ export function Hotels() {
                           <span>{h.area}</span>
                         </p>
                         <p className="hotel-preview-rate">
-                          from {formatINR(shown)}
+                          from {formatCatalogPi(shown)}
                           <span className="per"> / night</span>
                         </p>
                         <PiGcvPrice inr={shown} />

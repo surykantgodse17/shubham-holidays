@@ -2,11 +2,10 @@ import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  formatINR,
   rechargeOperators,
   type RechargeOperatorId,
 } from "../data/mock";
-import { formatPiUsdRate, isPiSandbox } from "../lib/pi";
+import { formatCatalogPi, formatPiUsdRate, isPiSandbox } from "../lib/pi";
 import { setCart } from "../lib/storage";
 import { PiGcvPrice } from "../components/PiGcvPrice";
 import { Steps } from "../components/Steps";
@@ -52,7 +51,7 @@ export function MobileRecharge() {
       return;
     }
     if (amount == null) {
-      setError(`Enter a recharge amount from ₹${AMOUNT_MIN} to ₹${AMOUNT_MAX}.`);
+      setError(`Enter a recharge amount from ${AMOUNT_MIN} to ${AMOUNT_MAX} (Pi at checkout).`);
       return;
     }
     if (!confirmed) {
@@ -62,7 +61,7 @@ export function MobileRecharge() {
     setCart({
       kind: "recharge",
       id: `rc-${OPERATOR_SLUG[operator]}-${amount}`,
-      title: `${displayOp} prepaid · ${formatINR(amount)}`,
+      title: `${displayOp} prepaid · ${formatCatalogPi(amount)}`,
       subtitle: `${digits} · Custom amount`,
       amount,
       meta: {
@@ -150,7 +149,7 @@ export function MobileRecharge() {
                 type="text"
                 inputMode="numeric"
                 autoComplete="off"
-                placeholder="Enter amount in ₹"
+                placeholder={`Amount ${AMOUNT_MIN}–${AMOUNT_MAX}`}
                 maxLength={5}
                 value={amountInput}
                 onChange={(e) => {
@@ -160,9 +159,9 @@ export function MobileRecharge() {
                 required
               />
               <p className="recharge-hint">
-                Recharge is done for this same amount. Check the plan and validity
-                with {displayOp}, because plans keep changing. Whole rupees from ₹
-                {AMOUNT_MIN} to ₹{AMOUNT_MAX}.
+                Recharge uses this catalog amount. Check the plan and validity
+                with {displayOp}, because plans keep changing. Range {AMOUNT_MIN}–
+                {AMOUNT_MAX}; pay in Pi at checkout.
               </p>
             </div>
           </div>
@@ -207,7 +206,7 @@ export function MobileRecharge() {
           </div>
           <div className="summary-row">
             <span>Amount</span>
-            <span>{amount != null ? formatINR(amount) : "—"}</span>
+            <span>{amount != null ? formatCatalogPi(amount) : "—"}</span>
           </div>
           {amount != null ? (
             <PiGcvPrice inr={amount} className="pi-gcv-price pi-gcv-price--end" />

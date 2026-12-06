@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { findBookablePackage, formatINR, getPackageServices } from "../data/mock";
+import { findBookablePackage, getPackageServices } from "../data/mock";
+import { formatCatalogPi } from "../lib/pi";
 import { PiGcvPrice } from "../components/PiGcvPrice";
 import { setCart } from "../lib/storage";
 
@@ -92,7 +93,7 @@ export function ExploreDetail() {
             <h2>Package details</h2>
             <p className="ink-soft line-1-65">{listing.description}</p>
             <p className="ink-soft text-092 mt-085">
-              Full package is {formatINR(listing.price)}. Uncheck services you do not want — the total updates.
+              Full package is {formatCatalogPi(listing.price)}. Uncheck services you do not want — the total updates.
             </p>
 
             <h3 className="service-list-title">Services</h3>
@@ -106,7 +107,7 @@ export function ExploreDetail() {
                       onChange={() => toggleService(s.id)}
                     />
                     <span className="service-name">{s.name}</span>
-                    <span className="service-price">{formatINR(s.price)}</span>
+                    <span className="service-price">{formatCatalogPi(s.price)}</span>
                   </label>
                 </li>
               ))}
@@ -117,11 +118,11 @@ export function ExploreDetail() {
             <h2>Book</h2>
             <div className="summary-row">
               <span>Full package</span>
-              <span>{formatINR(listing.price)}</span>
+              <span>{formatCatalogPi(listing.price)}</span>
             </div>
             <div className="summary-row">
               <span>Selected ({activeServices.length}/{services.length})</span>
-              <span className="font-display-strong">{formatINR(customizedTotal)}</span>
+              <span className="font-display-strong">{formatCatalogPi(customizedTotal)}</span>
             </div>
             <PiGcvPrice inr={customizedTotal} className="pi-gcv-price pi-gcv-price--end" />
             {!allSelected && (
@@ -154,7 +155,7 @@ export function ExploreDetail() {
               </div>
             </div>
             <button type="submit" className="btn btn-primary btn-block mt-11" disabled={activeServices.length === 0}>
-              Continue to payment · {formatINR(customizedTotal)}
+              Continue to payment · {formatCatalogPi(customizedTotal)}
             </button>
           </form>
         </div>

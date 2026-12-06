@@ -3,11 +3,11 @@ import type { FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Nav } from "../components/Nav";
 import { PiGcvPrice } from "../components/PiGcvPrice";
+import { formatCatalogPi } from "../lib/pi";
 import {
   cities,
   destinations,
   domesticPackages,
-  formatINR,
   internationalPackages,
   pilgrimageDestinations,
 } from "../data/mock";
@@ -304,7 +304,7 @@ export function Home() {
                 </p>
                 <div className="listing-footer">
                   <div className="listing-price-block">
-                    <strong className="listing-price-label">{formatINR(pkg.price)}</strong>
+                    <strong className="listing-price-label">{formatCatalogPi(pkg.price)}</strong>
                     <PiGcvPrice inr={pkg.price} />
                   </div>
                   <span className="btn-text">{t("cta.view")}</span>
@@ -372,7 +372,7 @@ export function Home() {
                 <div className="listing-footer">
                   <div className="listing-price-block">
                     <strong className="listing-price-label">
-                      {formatINR(pkg.price)}
+                      {formatCatalogPi(pkg.price)}
                       <span className="price-pp">{t("price.perPerson")}</span>
                     </strong>
                     <PiGcvPrice inr={pkg.price} />
