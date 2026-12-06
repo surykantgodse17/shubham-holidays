@@ -3019,20 +3019,13 @@ p {
   letter-spacing: -0.01em;
 }
 
-.triple-price-usd {
+.triple-price-pi {
   font-size: 0.92rem;
   font-weight: 600;
   color: var(--ink-soft);
 }
 
-.triple-price-live {
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--ink-muted);
-  margin-top: -0.05rem;
-}
-
-.triple-price-pi {
+.triple-price-usd {
   font-size: 0.78rem;
   font-weight: 500;
   color: var(--ink-muted);
@@ -3051,15 +3044,11 @@ p {
   font-size: 0.92rem;
 }
 
-.triple-price--compact .triple-price-usd {
+.triple-price--compact .triple-price-pi {
   font-size: 0.8rem;
 }
 
-.triple-price--compact .triple-price-live {
-  font-size: 0.65rem;
-}
-
-.triple-price--compact .triple-price-pi {
+.triple-price--compact .triple-price-usd {
   font-size: 0.72rem;
 }
 
