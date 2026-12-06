@@ -15,8 +15,8 @@ export type BookingRecord = CartItem & {
   guestName: string;
   email: string;
   paymentMethod: string;
-  /** Real Pi path uses "confirmed"; local sandbox demo uses "demo" (not a paid reservation). */
-  status: "confirmed" | "demo";
+  /** Pi confirmed; local demo; UPI self-report pending review. */
+  status: "confirmed" | "demo" | "pending";
 };
 
 const CART_KEY = "shubham-holidays-cart";

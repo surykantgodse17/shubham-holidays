@@ -7,7 +7,6 @@ import { TriplePrice } from "../components/TriplePrice";
 import {
   authenticatePi,
   connectPiForCheckout,
-  formatCatalogPi,
   formatPi,
   formatPiUsdRate,
   initialPiConnectionState,
@@ -118,7 +117,7 @@ export function Checkout() {
     bookingId: string,
     paymentMethod: string,
     amountPiPaid: number,
-    opts: { status: "confirmed" | "demo"; paymentId?: string; txid?: string },
+    opts: { status: "confirmed" | "demo" | "pending"; paymentId?: string; txid?: string },
   ) {
     const guestName = cart!.meta?.guest || cart!.meta?.passenger || "Guest";
     const email = cart!.meta?.email || "guest@example.com";
@@ -197,6 +196,20 @@ export function Checkout() {
     }
   }
 
+  async function onUpiPaid() {
+    setError("");
+    setProcessing(true);
+    const bookingId = makeBookingId();
+    try {
+      await finishBooking(bookingId, "UPI QR (India)", amountPi, {
+        status: "pending",
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save UPI booking.");
+      setProcessing(false);
+    }
+  }
+
   async function onRetryConnect() {
     setError("");
     const seed = initialPiConnectionState();
@@ -212,11 +225,10 @@ export function Checkout() {
       <div className="shell page-hero checkout-hero">
         <BrandLogo size="lg" />
         <span className="eyebrow">Checkout</span>
-        <h1>Pay with Pi</h1>
+        <h1>Choose payment</h1>
         <p>
-          {isPiSandbox() ? "Testnet sandbox (Test Pi)." : "Production Mainnet."} Prices are in
-          Pi; charged at GCV <strong>{formatPiUsdRate()}</strong> (catalog USD ÷ 314159;
-          not market price).
+          Pay with Pi or UPI QR (India). Package amounts show as ₹, π, and $. Pi settles at{" "}
+          <strong>{formatPiUsdRate()}</strong>.
         </p>
         <Steps
           items={
@@ -236,9 +248,37 @@ export function Checkout() {
         />
       </div>
 
-      <div className="shell book-layout">
-        <form className="panel" onSubmit={onPayPi}>
-          <h2>{isPiSandbox() ? "Pay with Test Pi (Sandbox)" : "Pi payment (Mainnet)"}</h2>
+      <div className="shell checkout-order-top">
+        <div className="panel checkout-order-panel">
+          <div className="checkout-aside-brand">
+            <img
+              src="/logo-full.png"
+              alt="Shubham Holidays"
+              className="order-brand-logo"
+              width={200}
+              height={70}
+              decoding="async"
+            />
+          </div>
+          <h2>Order</h2>
+          <div className="summary-row">
+            <span>Item</span>
+            <span>{cart.title}</span>
+          </div>
+          <div className="summary-row">
+            <span>Details</span>
+            <span className="summary-value-wrap">{cart.subtitle}</span>
+          </div>
+          <div className="summary-row summary-row-stack">
+            <span>Price</span>
+            <TriplePrice inr={cart.amount} className="triple-price triple-price--end" />
+          </div>
+        </div>
+      </div>
+
+      <div className="shell checkout-pay-grid">
+        <form className="panel checkout-pay-panel" onSubmit={onPayPi}>
+          <h2>{isPiSandbox() ? "Pay with Test Pi (Sandbox)" : "Pay with Pi"}</h2>
 
           <div className={`pi-status pi-status-${conn.status}`} role="status" aria-live="polite">
             <div className="pi-status-row">
@@ -264,9 +304,8 @@ export function Checkout() {
 
           {error && <p className="error-text">{error}</p>}
           <p className="pay-note">
-            No Pi API secrets ship in this client. Approve/complete runs on same-origin{" "}
-            <code>/api/payments/*</code> with <code>PI_NETWORK_API_KEY</code> on the server. Rate:{" "}
-            <strong>{formatPiUsdRate()}</strong>.
+            Approve/complete runs on same-origin <code>/api/payments/*</code>. Payable in Pi:{" "}
+            <strong>{formatPi(amountPi)}</strong>.
           </p>
 
           {conn.status === "ready" && (
@@ -325,42 +364,33 @@ export function Checkout() {
           )}
         </form>
 
-        <aside className="panel">
-          <div className="checkout-aside-brand">
+        <div className="panel checkout-pay-panel checkout-upi-panel">
+          <h2>Pay with UPI - Indian Payment</h2>
+          <p className="checkout-upi-lead">Pay with UPI QR (India)</p>
+          <div className="checkout-upi-qr-wrap">
             <img
-              src="/logo-full.png"
-              alt="Shubham Holidays"
-              className="order-brand-logo"
-              width={200}
-              height={70}
+              src="/gpay-upi-qr.jpg"
+              alt="UPI QR code for Shubham Holidays"
+              className="checkout-upi-qr"
+              width={320}
+              height={305}
               decoding="async"
             />
           </div>
-          <h2>Order</h2>
-          <div className="summary-row">
-            <span>Item</span>
-            <span>{cart.title}</span>
-          </div>
-          <div className="summary-row">
-            <span>Details</span>
-            <span className="summary-value-wrap">{cart.subtitle}</span>
-          </div>
-          {cart.kind === "listing" ? (
-            <div className="summary-row summary-row-stack">
-              <span>Price</span>
-              <TriplePrice inr={cart.amount} className="triple-price triple-price--end" />
-            </div>
-          ) : (
-            <div className="summary-row">
-              <span>Price (Pi)</span>
-              <span>{formatCatalogPi(cart.amount)}</span>
-            </div>
-          )}
-          <div className="summary-row">
-            <span>Payable in Pi</span>
-            <span>{formatPi(amountPi)}</span>
-          </div>
-        </aside>
+          <p className="checkout-upi-scan">Scan with GPay / PhonePe / Paytm</p>
+          <p className="checkout-upi-brand">Shubham Holidays</p>
+          <button
+            type="button"
+            className="btn btn-sea btn-block mt-1"
+            disabled={processing}
+            onClick={onUpiPaid}
+          >
+            {processing ? "Saving…" : "I Have Paid"}
+          </button>
+          <p className="pay-note mt-085">
+            After you pay, tap I Have Paid. We will review and confirm your booking — no automatic UPI verification.
+          </p>
+        </div>
       </div>
     </div>
   );
