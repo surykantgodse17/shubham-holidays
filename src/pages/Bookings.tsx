@@ -50,8 +50,20 @@ export function Bookings() {
                   <div>
                     <div className="btn-row btn-row-gap-sm">
                       <strong className="booking-title">{b.title}</strong>
-                      <span className={`badge ${b.status === "demo" ? "badge-sample" : "badge"}`}>
-                        {b.status === "demo" ? "demo (local)" : b.status}
+                      <span
+                        className={`badge ${
+                          b.status === "demo"
+                            ? "badge-sample"
+                            : b.status === "pending"
+                              ? "badge-amber"
+                              : "badge"
+                        }`}
+                      >
+                        {b.status === "demo"
+                          ? "demo (local)"
+                          : b.status === "pending"
+                            ? "pending review"
+                            : b.status}
                       </span>
                       <span className="badge badge-sample">{b.kind}</span>
                     </div>
