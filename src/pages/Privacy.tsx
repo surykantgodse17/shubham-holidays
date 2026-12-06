@@ -25,7 +25,7 @@ export function Privacy() {
             <strong>email address</strong> when needed to process a booking or respond to your enquiry.
             When you pay with Pi Network, we also store booking details (including guest name and email)
             in our application database and process payment identifiers needed to confirm the payment.
-            Call-back requests from AI Help may be stored in your browser until you clear site data.
+            Call-back requests from Support may be stored in your browser until you clear site data.
           </p>
         </section>
 
@@ -52,7 +52,7 @@ export function Privacy() {
           <h2>Contact</h2>
           <p>
             Questions about privacy? Reach us at{" "}
-            <a href={CONTACT_MAILTO}>{CONTACT_EMAIL}</a>, or use AI Help → Talk to Human for a call back.
+            <a href={CONTACT_MAILTO}>{CONTACT_EMAIL}</a>, or use Support → Talk to Human for a call back.
           </p>
         </section>
       </div>

@@ -23,7 +23,7 @@ type CallbackRequest = {
 
 const CALLBACK_KEY = "shubham-holidays-callback-requests";
 const WELCOME =
-  "नमस्कार! Shubham Holidays AI Help. विमान, हॉटेल, रिचार्ज किंवा Pi Payment बद्दल विचारा — किंवा खालील सूचना निवडा.";
+  "नमस्कार! Shubham Holidays Support. विमान, हॉटेल, रिचार्ज किंवा Pi Payment बद्दल विचारा — किंवा खालील सूचना निवडा.";
 
 function loadCallbacks(): CallbackRequest[] {
   try {
@@ -142,7 +142,7 @@ export function AiHelpChat() {
           <header className="ai-help-header">
             <div className="ai-help-header-text">
               <span className="ai-help-online" aria-hidden />
-              <h2 id={titleId}>Shubham Holidays - AI Help</h2>
+              <h2 id={titleId}>Shubham Holidays - Support</h2>
             </div>
             <button type="button" className="ai-help-close" onClick={closePanel} aria-label="Close">
               ×
@@ -264,7 +264,7 @@ export function AiHelpChat() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={undefined}
-        aria-label="AI Help"
+        aria-label="Support"
       >
         <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden>
           <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.2L4 17.2V4h16v12z" />
@@ -272,7 +272,7 @@ export function AiHelpChat() {
           <circle cx="12" cy="10" r="1.2" />
           <circle cx="16" cy="10" r="1.2" />
         </svg>
-        <span>AI Help</span>
+        <span>Support</span>
       </button>
     </div>
   );

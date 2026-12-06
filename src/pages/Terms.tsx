@@ -38,7 +38,7 @@ export function Terms() {
         <section>
           <h2>Contact</h2>
           <p>
-            For booking help, email <a href={CONTACT_MAILTO}>{CONTACT_EMAIL}</a> or use AI Help → Talk to
+            For booking help, email <a href={CONTACT_MAILTO}>{CONTACT_EMAIL}</a> or use Support → Talk to
             Human for Request a Call Back.
           </p>
         </section>
