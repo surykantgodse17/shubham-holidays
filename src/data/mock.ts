@@ -386,7 +386,7 @@ export const pilgrimageDestinations = [
   {
     name: "Shirdi",
     blurb: "Sai Baba’s sacred town",
-    image: "https://images.unsplash.com/photo-1609766857041-ed402ea8069a?auto=format&fit=crop&w=1200&q=80",
+    image: "/shirdi-sai-baba-temple.jpg",
     href: "/explore/l7",
   },
   {
