@@ -108,7 +108,10 @@ export function ExploreDetail() {
                       onChange={() => toggleService(s.id)}
                     />
                     <span className="service-name">{s.name}</span>
-                    <span className="service-price">{formatDisplayInr(s.price)}</span>
+                    <TriplePrice
+                      inr={s.price}
+                      className="triple-price triple-price--compact triple-price--service"
+                    />
                   </label>
                 </li>
               ))}
