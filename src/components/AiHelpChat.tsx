@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   CALLBACK_SUCCESS_MR,
   QUICK_CHIPS,
@@ -9,6 +10,9 @@ import {
   sensitiveRefuse,
   type FaqTopic,
 } from "../lib/aiHelpFaq";
+import { packageWhatsAppUrl } from "../lib/contact";
+import { formatCatalogPi } from "../lib/pi";
+import { tourPackagesForSupport } from "../data/mock";
 
 type Msg = { id: string; role: "bot" | "user"; text: string };
 
@@ -20,6 +24,8 @@ type CallbackRequest = {
   reason: CallbackReason;
   createdAt: string;
 };
+
+type PanelView = "chat" | "callback" | "tours";
 
 const CALLBACK_KEY = "shubham-holidays-callback-requests";
 const WELCOME =
@@ -45,8 +51,9 @@ function uid() {
 }
 
 export function AiHelpChat() {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState<"chat" | "callback">("chat");
+  const [view, setView] = useState<PanelView>("chat");
   const [messages, setMessages] = useState<Msg[]>([{ id: "welcome", role: "bot", text: WELCOME }]);
   const [input, setInput] = useState("");
   const [name, setName] = useState("");
@@ -56,6 +63,7 @@ export function AiHelpChat() {
   const [formError, setFormError] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const packages = useMemo(() => tourPackagesForSupport(), []);
 
   useEffect(() => {
     if (!open) return;
@@ -75,9 +83,6 @@ export function AiHelpChat() {
     if (label) pushUser(label);
     const lang = label ? replyToUserText(label).lang : "mr";
     pushBot(answerFor(topic, lang));
-    if (topic === "contact_us") {
-      /* keep chat; Talk to Human is separate */
-    }
   }
 
   function onSend(e?: FormEvent) {
@@ -98,6 +103,10 @@ export function AiHelpChat() {
     setView("callback");
     setSubmitted(false);
     setFormError("");
+  }
+
+  function openTours() {
+    setView("tours");
   }
 
   function onCallbackSubmit(e: FormEvent) {
@@ -130,6 +139,12 @@ export function AiHelpChat() {
     setView("chat");
   }
 
+  function viewPackageDetails(id: string) {
+    setOpen(false);
+    setView("chat");
+    navigate(`/explore/${id}`);
+  }
+
   return (
     <div className="ai-help-root">
       {open && (
@@ -151,6 +166,12 @@ export function AiHelpChat() {
 
           {view === "chat" ? (
             <>
+              <div className="ai-help-top-actions">
+                <button type="button" className="ai-help-tours-btn" onClick={openTours}>
+                  🏖️ Tour Packages
+                </button>
+              </div>
+
               <div className="ai-help-messages" ref={listRef}>
                 {messages.map((m) => (
                   <div
@@ -195,6 +216,54 @@ export function AiHelpChat() {
                 </button>
               </form>
             </>
+          ) : view === "tours" ? (
+            <div className="ai-help-tours">
+              <button
+                type="button"
+                className="btn-text ai-help-back"
+                onClick={() => setView("chat")}
+              >
+                ← Back to chat
+              </button>
+              <h3>Tour Packages</h3>
+              <p className="ai-help-tours-lead">
+                Same packages as Explore — pick View Details or Book on WhatsApp.
+              </p>
+              <div className="ai-help-tour-list">
+                {packages.map((pkg) => (
+                  <article key={pkg.id} className="ai-help-tour-card">
+                    <img src={pkg.image} alt="" loading="lazy" />
+                    <div className="ai-help-tour-body">
+                      <h4>{pkg.title}</h4>
+                      <p className="ai-help-tour-meta">
+                        {pkg.place} · {pkg.duration}
+                      </p>
+                      <p className="ai-help-tour-price">
+                        From {formatCatalogPi(pkg.price)}
+                        {pkg.kind === "international" ? " / person" : ""}
+                      </p>
+                      <div className="ai-help-tour-btns">
+                        <button
+                          type="button"
+                          className="btn btn-sea ai-help-tour-btn"
+                          onClick={() => viewPackageDetails(pkg.id)}
+                        >
+                          View Details
+                        </button>
+                        <a
+                          className="btn btn-ghost ai-help-tour-btn ai-help-wa-btn"
+                          href={packageWhatsAppUrl(pkg.title)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Book on WhatsApp
+                        </a>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
           ) : (
             <div className="ai-help-callback">
               <button
