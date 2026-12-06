@@ -2819,6 +2819,8 @@ p {
 
 .ai-help-back {
   margin-bottom: 0.25rem;
+  flex-shrink: 0;
+  align-self: flex-start;
 }
 
 .ai-help-callback-form {
@@ -2908,7 +2910,7 @@ p {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  flex: 1;
+  flex: 1 1 auto;
   overflow: hidden;
   background: #fff;
   padding: 0.75rem 0.85rem 0.9rem;
@@ -2917,6 +2919,7 @@ p {
 .ai-help-tours h3 {
   margin: 0.25rem 0 0.35rem;
   font-size: 1.05rem;
+  flex-shrink: 0;
 }
 
 .ai-help-tours-lead {
@@ -2924,14 +2927,18 @@ p {
   font-size: 0.82rem;
   color: var(--ink-muted);
   line-height: 1.4;
+  flex-shrink: 0;
 }
 
 .ai-help-tour-list {
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  max-height: min(52vh, 420px);
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: min(54vh, 440px);
   padding-right: 0.15rem;
 }
 
@@ -2943,18 +2950,25 @@ p {
   border-radius: 12px;
   overflow: hidden;
   background: #f7fafb;
+  flex: 0 0 auto;
+  min-height: 118px;
+  align-items: stretch;
 }
 
 .ai-help-tour-card img {
   width: 88px;
   height: 100%;
-  min-height: 96px;
+  min-height: 118px;
   object-fit: cover;
+  display: block;
 }
 
 .ai-help-tour-body {
-  padding: 0.55rem 0.55rem 0.6rem 0;
+  padding: 0.55rem 0.65rem 0.65rem 0;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .ai-help-tour-body h4 {
