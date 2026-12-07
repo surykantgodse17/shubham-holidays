@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BrandLogo } from "../components/BrandLogo";
+import { OfficeTiming } from "../components/OfficeTiming";
 import { Steps } from "../components/Steps";
 import { TriplePrice } from "../components/TriplePrice";
 import {
@@ -379,6 +380,7 @@ export function Checkout() {
           </div>
           <p className="checkout-upi-scan">Scan with GPay / PhonePe / Paytm</p>
           <p className="checkout-upi-brand">Shubham Holidays</p>
+          <OfficeTiming className="pay-note mt-085" />
           <button
             type="button"
             className="btn btn-sea btn-block mt-1"

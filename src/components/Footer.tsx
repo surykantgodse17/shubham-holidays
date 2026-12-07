@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "../lib/contact";
 import { useI18n } from "../i18n/I18nProvider";
+import { OfficeTiming } from "./OfficeTiming";
 
 export function Footer() {
   const { t } = useI18n();
@@ -38,6 +39,7 @@ export function Footer() {
             </svg>
             <span>{CONTACT_EMAIL}</span>
           </a>
+          <OfficeTiming className="footer-callback-hint" />
           <p className="footer-callback-hint">
             Need a call? Use the green <strong>Support</strong> button → Talk to Human.
           </p>
