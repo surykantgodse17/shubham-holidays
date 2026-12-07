@@ -1,3 +1,4 @@
+import { OfficeTiming } from "../components/OfficeTiming";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "../lib/contact";
 
 export function Contact() {
@@ -10,6 +11,7 @@ export function Contact() {
           Email us or use the green Support button for FAQ answers and Request a Call Back.
           We do not publish phone, WhatsApp, or office address on this site.
         </p>
+        <OfficeTiming className="ink-soft mt-085" />
       </div>
 
       <div className="shell contact-grid mt-125">
