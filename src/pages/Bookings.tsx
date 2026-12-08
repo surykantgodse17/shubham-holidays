@@ -272,7 +272,9 @@ export function Bookings() {
                   </div>
                   <p className="ink-soft mt-035">{b.subtitle}</p>
                   <p className="ink-muted text-085 mt-025">
-                    {b.kind === "recharge" ? `Order No. ${b.orderNo}` : b.bookingId}
+                    {b.source === "recharge" && b.orderNo != null
+                      ? `Order No. ${b.orderNo}`
+                      : b.bookingId}
                     {b.guestName ? ` · ${b.guestName}` : ""}
                     {b.createdAt
                       ? ` · ${new Date(b.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST`
