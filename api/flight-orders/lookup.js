@@ -1,4 +1,5 @@
-import { lookupFlightOrder } from "../../server/flightTickets.js";
+import { lookupFlightOrder, requireFlightTicketAdmin } from "../../server/flightTickets.js";
+import { listBookingsAdmin } from "../../server/bookings.js";
 import { BODY_MAX_DEFAULT, readNodeBodyLimited, readWebBodyLimited } from "../../server/httpBody.js";
 import {
   paymentRateLimitWeb,
@@ -16,6 +17,15 @@ export async function GET(request) {
 
   try {
     const url = new URL(request.url);
+    // Folded hotel admin list — stay within Vercel Hobby 12-function limit
+    if (url.searchParams.get("admin") === "1") {
+      requireFlightTicketAdmin(
+        request.headers.get("x-admin-key") || request.headers.get("authorization"),
+      );
+      const kind = url.searchParams.get("kind") || "hotel";
+      const data = await listBookingsAdmin({ kind });
+      return Response.json({ ok: true, ...data });
+    }
     const orderId = url.searchParams.get("orderId") || url.searchParams.get("id") || "";
     const data = await lookupFlightOrder(orderId);
     return Response.json({ ok: true, order: data });

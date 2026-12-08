@@ -5,7 +5,11 @@ import { fileURLToPath } from "node:url";
 import { searchFlights, searchHotels, normalizeAirport } from "./server/travel.js";
 import { approvePayment, completePayment, requirePiCaller } from "./server/payments.js";
 import { createOrderTicket } from "./server/orders.js";
-import { sanitizeBookingMeta } from "./server/bookings.js";
+import {
+  sanitizeBookingMeta,
+  savePendingClientBooking,
+  listBookingsAdmin,
+} from "./server/bookings.js";
 import { createCheckoutSession, consumeCheckoutSession } from "./server/checkout.js";
 import {
   downloadFlightTicket,
@@ -294,6 +298,12 @@ async function createApp() {
 
   app.get("/api/flight-orders/lookup", ...protect, async (req, res) => {
     try {
+      if (String(req.query?.admin || "") === "1") {
+        requireFlightTicketAdmin(req.headers["x-admin-key"] || req.headers.authorization);
+        const data = await listBookingsAdmin({ kind: req.query?.kind || "hotel" });
+        res.json({ ok: true, ...data });
+        return;
+      }
       const order = await lookupFlightOrder(req.query?.orderId || req.query?.id || "");
       res.json({ ok: true, order });
     } catch (err) {
@@ -412,7 +422,33 @@ async function createApp() {
           status: String(req.body?.status || "pending").slice(0, 40),
           notifyCustomer: req.body?.notifyCustomer !== false,
         });
-        res.json({ ok: true, ...notify });
+        let persisted = null;
+        try {
+          persisted = await savePendingClientBooking({
+            bookingId: orderId,
+            kind,
+            productId: req.body?.productId,
+            title: req.body?.title || req.body?.details,
+            subtitle: req.body?.subtitle,
+            guestName: req.body?.customerName || req.body?.guestName,
+            email: req.body?.customerEmail || req.body?.email,
+            amountInr: req.body?.amountInr,
+            amountPi: req.body?.amountPi,
+            amountUsd: req.body?.amountUsd,
+            guests: req.body?.guests,
+            nights: req.body?.nights,
+            paymentMethod: req.body?.paymentMethod || "UPI",
+            status: req.body?.status || "pending",
+            details: req.body?.details,
+            meta: {
+              phone: req.body?.mobile || req.body?.phone || "",
+              mobile: req.body?.mobile || req.body?.phone || "",
+            },
+          });
+        } catch {
+          persisted = { error: true };
+        }
+        res.json({ ok: true, ...notify, persisted });
         return;
       }
       const result = await createRechargeOrder({
