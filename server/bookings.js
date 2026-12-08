@@ -4,6 +4,7 @@
 
 import crypto from "node:crypto";
 import { sql } from "./db.js";
+import { notifyAdminNewOrder } from "./rechargeNotify.js";
 
 /** Cap client-supplied booking meta to avoid unbounded JSON storage. */
 export const BOOKING_META_MAX_BYTES = 2048;
@@ -72,6 +73,14 @@ export async function saveConfirmedBooking({
 
   const safeMeta = sanitizeBookingMeta(meta);
 
+  const kind = String(order?.kind || "");
+  const amountInr = Number(order?.amountInr || 0) || 0;
+  const amountPi = Number(order?.amountPi || 0) || 0;
+  const guest = String(guestName || "Guest").slice(0, 120);
+  const mail = String(email || "").slice(0, 160);
+  const bookTitle = String(title || order?.title || "").slice(0, 200);
+  const bookSubtitle = String(subtitle || "").slice(0, 300);
+
   await sql(
     `insert into bookings
       (id, booking_id, payment_id, txid, pi_uid, kind, product_id, title, subtitle,
@@ -85,16 +94,16 @@ export async function saveConfirmedBooking({
       payId,
       tx,
       String(piUid || ""),
-      String(order?.kind || ""),
+      kind,
       String(order?.productId || ""),
-      String(title || order?.title || "").slice(0, 200),
-      String(subtitle || "").slice(0, 300),
-      String(guestName || "Guest").slice(0, 120),
-      String(email || "").slice(0, 160),
+      bookTitle,
+      bookSubtitle,
+      guest,
+      mail,
       // Always persist catalog/order INR — never trust client-supplied amountInr.
-      Number(order?.amountInr || 0) || 0,
+      amountInr,
       Number(order?.amountUsd || 0) || 0,
-      Number(order?.amountPi || 0) || 0,
+      amountPi,
       Number(order?.guests || 1) || 1,
       Number(order?.nights || 1) || 1,
       String(order?.memo || "").slice(0, 120),
@@ -102,6 +111,26 @@ export async function saveConfirmedBooking({
       JSON.stringify(safeMeta),
     ],
   );
+
+  // Fail-soft: never block a confirmed booking if admin mail fails.
+  try {
+    await notifyAdminNewOrder({
+      bookingType: kind,
+      kind,
+      orderId: bid,
+      bookingId: bid,
+      customerName: guest,
+      customerEmail: mail,
+      mobile: String(safeMeta.phone || safeMeta.mobile || "").slice(0, 20),
+      details: [bookTitle, bookSubtitle].filter(Boolean).join(" · "),
+      amountInr,
+      amountPi,
+      paymentMethod: "Pi",
+      status: "confirmed",
+    });
+  } catch {
+    /* ignore */
+  }
 
   return { id, bookingId: bid, paymentId: payId, txid: tx, duplicate: false };
 }

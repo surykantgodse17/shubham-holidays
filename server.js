@@ -22,6 +22,7 @@ import {
   requireRechargeAdmin,
   RECHARGE_SCREENSHOT_MAX_BYTES,
 } from "./server/rechargeOrders.js";
+import { notifyAdminNewOrder } from "./server/rechargeNotify.js";
 import {
   rateLimit,
   sameAppOrigin,
@@ -430,6 +431,47 @@ async function createApp() {
           ? err.message
           : "Could not update recharge order.";
       res.status(status).json({ ok: false, error: safe });
+    }
+  });
+
+  /** Fail-soft admin mail for UPI / pending client bookings (does not block the client). */
+  app.post("/api/admin-notify/order", ...protectPay, async (req, res) => {
+    try {
+      const kind = String(req.body?.bookingType || req.body?.kind || "").trim();
+      const orderId = String(req.body?.orderId || req.body?.bookingId || "")
+        .trim()
+        .slice(0, 64);
+      if (!kind || !orderId) {
+        res.status(400).json({ ok: false, error: "Missing booking type or order ID." });
+        return;
+      }
+      const notify = await notifyAdminNewOrder({
+        bookingType: kind,
+        kind,
+        orderId,
+        bookingId: orderId,
+        customerName: String(req.body?.customerName || req.body?.guestName || "Guest").slice(0, 120),
+        customerEmail: String(req.body?.customerEmail || req.body?.email || "").slice(0, 160),
+        mobile: String(req.body?.mobile || req.body?.phone || "").slice(0, 20),
+        company: String(req.body?.company || "").slice(0, 80),
+        details: String(req.body?.details || req.body?.title || "").slice(0, 400),
+        amountInr: Number(req.body?.amountInr) || 0,
+        amountPi: Number(req.body?.amountPi) || 0,
+        paymentMethod: String(req.body?.paymentMethod || "UPI").slice(0, 80),
+        status: String(req.body?.status || "pending").slice(0, 40),
+        extra: req.body?.extra ? String(req.body.extra).slice(0, 500) : "",
+      });
+      res.json({ ok: true, notify });
+    } catch (err) {
+      res.json({
+        ok: true,
+        notify: {
+          emailSent: false,
+          whatsappSent: false,
+          skipped: false,
+          error: err instanceof Error ? err.message : "Notify failed.",
+        },
+      });
     }
   });
 
