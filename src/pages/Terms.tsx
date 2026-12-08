@@ -30,7 +30,7 @@ export function Terms() {
         <section>
           <h2>Payment</h2>
           <p>
-            Payments may be made via <strong>Pi</strong> or <strong>UPI</strong>, as offered at checkout.
+            Payments may be made via <strong>Pi</strong>, as offered at checkout.
             A booking is confirmed only after payment is successfully received and the supplier confirms
             availability.
           </p>
