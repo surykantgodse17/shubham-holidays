@@ -280,7 +280,7 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
                         id={`txn-${o.orderNo}`}
                         value={d.transactionId}
                         onChange={(e) => patchDraft(o.orderNo, { transactionId: e.target.value })}
-                        placeholder="Operator / UPI txn id"
+                        placeholder="Operator / txn id"
                       />
                     </div>
                     <div className="field full">

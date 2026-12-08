@@ -74,8 +74,8 @@ export async function createRechargeOrder(input) {
     throw err;
   }
   const paymentMethod = String(input.paymentMethod || "").trim();
-  if (paymentMethod !== "UPI" && paymentMethod !== "Pi") {
-    const err = new Error("Payment method must be UPI or Pi.");
+  if (paymentMethod !== "Pi") {
+    const err = new Error("Payment method must be Pi.");
     err.status = 400;
     throw err;
   }

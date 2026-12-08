@@ -18,7 +18,6 @@ import {
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
 import { makeBookingId } from "../lib/storage";
 import { TriplePrice } from "../components/TriplePrice";
-import { OfficeTiming } from "../components/OfficeTiming";
 import { Steps } from "../components/Steps";
 
 const MOBILE_RE = /^[6-9]\d{9}$/;
@@ -172,27 +171,6 @@ export function MobileRecharge() {
     }
     setError("");
     setStep("pay");
-  }
-
-  async function onUpiPaid() {
-    if (amount == null) return;
-    setError("");
-    setProcessing(true);
-    try {
-      const created = await createOrder({
-        mobile: mobile.replace(/\D/g, ""),
-        company: displayOp,
-        amountInr: amount,
-        paymentMethod: "UPI",
-        customerEmail: confirmEmail.trim(),
-      });
-      setOrder(created);
-      setStep("processing");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save UPI order.");
-    } finally {
-      setProcessing(false);
-    }
   }
 
   async function onPayPi(e: FormEvent) {
@@ -392,7 +370,7 @@ export function MobileRecharge() {
           <span className="eyebrow">मोबाइल रिचार्ज · Prepaid</span>
           <h1>Pay for recharge</h1>
           <p>
-            {displayOp} · {mobile} · pay with UPI or {isPiSandbox() ? "Test Pi" : "Pi"} at GCV{" "}
+            {displayOp} · {mobile} · pay with {isPiSandbox() ? "Test Pi" : "Pi"} at GCV{" "}
             {formatPiUsdRate()}.
           </p>
           <Steps
@@ -462,32 +440,6 @@ export function MobileRecharge() {
               </div>
             )}
           </form>
-
-          <div className="panel checkout-pay-panel checkout-upi-panel">
-            <h2>Pay by UPI</h2>
-            <p className="checkout-upi-lead">Pay with UPI QR (India)</p>
-            <div className="checkout-upi-qr-wrap">
-              <img
-                src="/gpay-upi-qr.jpg"
-                alt="UPI QR code for Shubham Holidays"
-                className="checkout-upi-qr"
-                width={320}
-                height={305}
-                decoding="async"
-              />
-            </div>
-            <p className="checkout-upi-scan">Scan with GPay / PhonePe / Paytm</p>
-            <p className="checkout-upi-brand">Shubham Holidays</p>
-            <OfficeTiming className="pay-note mt-085" />
-            <button
-              type="button"
-              className="btn btn-sea btn-block mt-1"
-              disabled={processing}
-              onClick={onUpiPaid}
-            >
-              {processing ? "Saving…" : "I Have Paid"}
-            </button>
-          </div>
         </div>
       </div>
     );
@@ -500,8 +452,8 @@ export function MobileRecharge() {
         <h1>Mobile Recharge</h1>
         <p>
           Choose the mobile company and enter the recharge amount. Check the plan and validity with
-          that company — plans keep changing. Pay with UPI or {isPiSandbox() ? "Test Pi" : "Pi"} at
-          GCV {formatPiUsdRate()}.
+          that company — plans keep changing. Pay with {isPiSandbox() ? "Test Pi" : "Pi"} at GCV{" "}
+          {formatPiUsdRate()}.
         </p>
         <Steps
           items={[

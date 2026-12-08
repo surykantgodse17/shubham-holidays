@@ -136,7 +136,7 @@ export async function saveConfirmedBooking({
 }
 
 /**
- * Persist client UPI / pending bookings (hotel/flight) so admin can list them.
+ * Persist client pending bookings (hotel/flight) so admin can list them.
  * Fail-soft callers should wrap; unique on payment_id = client-<method>-<bookingId>.
  */
 export async function savePendingClientBooking({
@@ -169,7 +169,7 @@ export async function savePendingClientBooking({
     return { skipped: true };
   }
 
-  const method = String(paymentMethod || "UPI").slice(0, 80);
+  const method = String(paymentMethod || "Pi").slice(0, 80);
   const payId = `client-${method.replace(/\s+/g, "-").slice(0, 24)}-${bid}`.slice(0, 120);
   const st = String(status || "pending").slice(0, 40) || "pending";
   const tx = st === "confirmed" ? `client-${bid}` : `pending-${bid}`;

@@ -15,7 +15,7 @@ export type BookingRecord = CartItem & {
   guestName: string;
   email: string;
   paymentMethod: string;
-  /** Pi confirmed; local demo; UPI self-report pending review. */
+  /** Pi confirmed; local demo; legacy pending review. */
   status: "confirmed" | "demo" | "pending";
 };
 

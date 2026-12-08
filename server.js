@@ -418,7 +418,7 @@ async function createApp() {
           details: String(req.body?.details || req.body?.title || "").slice(0, 400),
           amountInr: Number(req.body?.amountInr) || 0,
           amountPi: Number(req.body?.amountPi) || 0,
-          paymentMethod: String(req.body?.paymentMethod || "UPI").slice(0, 80),
+          paymentMethod: String(req.body?.paymentMethod || "Pi").slice(0, 80),
           status: String(req.body?.status || "pending").slice(0, 40),
           notifyCustomer: req.body?.notifyCustomer !== false,
         });
@@ -437,7 +437,7 @@ async function createApp() {
             amountUsd: req.body?.amountUsd,
             guests: req.body?.guests,
             nights: req.body?.nights,
-            paymentMethod: req.body?.paymentMethod || "UPI",
+            paymentMethod: req.body?.paymentMethod || "Pi",
             status: req.body?.status || "pending",
             details: req.body?.details,
             meta: {
@@ -499,7 +499,7 @@ async function createApp() {
     }
   });
 
-  /** Fail-soft admin mail for UPI / pending client bookings (does not block the client). */
+  /** Fail-soft admin mail for pending client bookings (does not block the client). */
   app.post("/api/admin-notify/order", ...protectPay, async (req, res) => {
     try {
       const kind = String(req.body?.bookingType || req.body?.kind || "").trim();
@@ -522,7 +522,7 @@ async function createApp() {
         details: String(req.body?.details || req.body?.title || "").slice(0, 400),
         amountInr: Number(req.body?.amountInr) || 0,
         amountPi: Number(req.body?.amountPi) || 0,
-        paymentMethod: String(req.body?.paymentMethod || "UPI").slice(0, 80),
+        paymentMethod: String(req.body?.paymentMethod || "Pi").slice(0, 80),
         status: String(req.body?.status || "pending").slice(0, 40),
         extra: req.body?.extra ? String(req.body.extra).slice(0, 500) : "",
       });

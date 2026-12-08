@@ -44,7 +44,7 @@ export function Confirmation() {
         <p>
           {isPending ? (
             <>
-              Reference <strong>{booking.bookingId}</strong> · UPI payment noted. We will review and
+              Reference <strong>{booking.bookingId}</strong> · payment noted. We will review and
               confirm your booking soon.
             </>
           ) : isDemo ? (
@@ -69,7 +69,7 @@ export function Confirmation() {
         {isPending && (
           <p className="sample-banner confirm-demo-banner">
             <span className="badge badge-amber">Pending review</span>
-            Thank you. Your UPI payment is pending manual confirmation by Shubham Holidays.
+            Thank you. Your payment is pending manual confirmation by Shubham Holidays.
           </p>
         )}
 

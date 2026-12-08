@@ -111,7 +111,7 @@ export async function POST(request) {
           amountUsd: body.amountUsd,
           guests: body.guests,
           nights: body.nights,
-          paymentMethod: body.paymentMethod || "UPI",
+          paymentMethod: body.paymentMethod || "Pi",
           status: body.status || "pending",
           details: body.details,
           meta: {

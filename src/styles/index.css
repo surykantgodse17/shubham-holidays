@@ -3071,7 +3071,7 @@ p {
   margin-left: auto;
 }
 
-/* —— Checkout Pi | UPI side by side —— */
+/* —— Checkout Pi pay layout —— */
 .checkout-order-top {
   margin-top: 0.5rem;
 }
@@ -3082,57 +3082,13 @@ p {
 
 .checkout-pay-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 1.25rem;
   margin: 1.25rem auto 2.5rem;
+  max-width: 520px;
   align-items: start;
 }
 
 .checkout-pay-panel h2 {
   margin-top: 0;
-}
-
-.checkout-upi-panel {
-  text-align: center;
-}
-
-.checkout-upi-lead {
-  margin: 0.25rem 0 0.85rem;
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-
-.checkout-upi-qr-wrap {
-  display: flex;
-  justify-content: center;
-  margin: 0.5rem 0 0.75rem;
-}
-
-.checkout-upi-qr {
-  width: min(100%, 280px);
-  height: auto;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: #fff;
-  box-shadow: 0 8px 24px rgba(10, 61, 68, 0.08);
-}
-
-.checkout-upi-scan {
-  margin: 0.35rem 0 0.15rem;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.checkout-upi-brand {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--sea-deep);
-}
-
-@media (max-width: 860px) {
-  .checkout-pay-grid {
-    grid-template-columns: 1fr;
-  }
 }
