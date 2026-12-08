@@ -5,7 +5,19 @@ import { fileURLToPath } from "node:url";
 import { searchFlights, searchHotels, normalizeAirport } from "./server/travel.js";
 import { approvePayment, completePayment, requirePiCaller } from "./server/payments.js";
 import { createOrderTicket } from "./server/orders.js";
-import { sanitizeBookingMeta } from "./server/bookings.js";
+import {
+  sanitizeBookingMeta,
+  savePendingClientBooking,
+  listBookingsAdmin,
+} from "./server/bookings.js";
+import {
+  lookupFlightOrder,
+  downloadFlightTicket,
+  uploadFlightTicket,
+  requireFlightTicketAdmin,
+  FLIGHT_TICKET_MAX_PDF_BYTES,
+} from "./server/flightTickets.js";
+import { notifyAdminNewOrder } from "./server/rechargeNotify.js";
 import { createCheckoutSession, consumeCheckoutSession } from "./server/checkout.js";
 import { claimA2uPayout, getA2uStatus, resolveIncompleteA2u } from "./server/a2u.js";
 import {
@@ -279,6 +291,90 @@ async function createApp() {
     }
   });
 
+  const ticketJson = express.json({
+    limit: Math.ceil(FLIGHT_TICKET_MAX_PDF_BYTES * 1.4) + 4096,
+  });
+
+  app.get("/api/flight-orders/lookup", ...protect, async (req, res) => {
+    try {
+      if (String(req.query?.admin || "") === "1") {
+        requireFlightTicketAdmin(req.headers["x-admin-key"] || req.headers.authorization);
+        const data = await listBookingsAdmin({ kind: req.query?.kind || "hotel" });
+        res.json({ ok: true, ...data });
+        return;
+      }
+      const data = await lookupFlightOrder(req.query?.orderId || req.query?.id || "");
+      res.json({ ok: true, order: data });
+    } catch (err) {
+      const status = err?.status || 500;
+      const safe =
+        status === 400 || status === 404 || status === 401 || status === 403 || status === 503
+          ? err.message
+          : "Could not look up order.";
+      res.status(status).json({ ok: false, error: safe });
+    }
+  });
+
+  app.post("/api/flight-orders/lookup", ...protect, async (req, res) => {
+    try {
+      const data = await lookupFlightOrder(req.body?.orderId || req.body?.id || "");
+      res.json({ ok: true, order: data });
+    } catch (err) {
+      const status = err?.status || 500;
+      const safe =
+        status === 400 || status === 404 || status === 401 || status === 403 || status === 503
+          ? err.message
+          : "Could not look up order.";
+      res.status(status).json({ ok: false, error: safe });
+    }
+  });
+
+  app.get("/api/flight-orders/ticket", ...protect, async (req, res) => {
+    try {
+      const file = await downloadFlightTicket(req.query?.orderId || req.query?.id || "");
+      res.status(200);
+      res.setHeader("Content-Type", file.contentType);
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${String(file.filename || "ticket.pdf").replace(/"/g, "")}"`,
+      );
+      res.setHeader("Cache-Control", "no-store");
+      res.end(file.bytes);
+    } catch (err) {
+      const status = err?.status || 500;
+      const safe =
+        status === 400 || status === 404 || status === 401 || status === 403 || status === 503
+          ? err.message
+          : "Could not download ticket.";
+      res.status(status).json({ ok: false, error: safe });
+    }
+  });
+
+  app.post("/api/flight-orders/ticket", ticketJson, ...protectPay, async (req, res) => {
+    try {
+      requireFlightTicketAdmin(req.headers["x-admin-key"] || req.headers.authorization);
+      const result = await uploadFlightTicket({
+        orderId: req.body?.orderId || req.body?.id,
+        filename: req.body?.filename,
+        contentType: req.body?.contentType,
+        pdfBase64: req.body?.pdfBase64 || req.body?.pdf || req.body?.data,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      const status = err?.status || 500;
+      const safe =
+        status === 400 ||
+        status === 401 ||
+        status === 403 ||
+        status === 404 ||
+        status === 413 ||
+        status === 503
+          ? err.message
+          : "Could not upload ticket.";
+      res.status(status).json({ ok: false, error: safe });
+    }
+  });
+
   const rechargeAdminJson = express.json({
     limit: Math.ceil(RECHARGE_SCREENSHOT_MAX_BYTES * 1.4) + 8192,
   });
@@ -305,6 +401,60 @@ async function createApp() {
 
   app.post("/api/recharge-orders", ...protectPay, async (req, res) => {
     try {
+      if (String(req.body?.purpose || "") === "admin-notify") {
+        const kind = String(req.body?.bookingType || req.body?.kind || req.body?.serviceType || "").trim();
+        const orderId = String(req.body?.orderId || req.body?.bookingId || "")
+          .trim()
+          .slice(0, 64);
+        if (!kind || !orderId) {
+          res.status(400).json({ ok: false, error: "Missing booking type or order ID." });
+          return;
+        }
+        const notify = await notifyAdminNewOrder({
+          bookingType: kind,
+          kind,
+          orderId,
+          bookingId: orderId,
+          customerName: String(req.body?.customerName || req.body?.guestName || "Guest").slice(0, 120),
+          customerEmail: String(req.body?.customerEmail || req.body?.email || "").slice(0, 160),
+          mobile: String(req.body?.mobile || req.body?.phone || "").slice(0, 20),
+          company: String(req.body?.company || "").slice(0, 80),
+          details: String(req.body?.details || req.body?.title || "").slice(0, 400),
+          amountInr: Number(req.body?.amountInr) || 0,
+          amountPi: Number(req.body?.amountPi) || 0,
+          paymentMethod: String(req.body?.paymentMethod || "Pi").slice(0, 80),
+          status: String(req.body?.status || "pending").slice(0, 40),
+          notifyCustomer: req.body?.notifyCustomer !== false,
+        });
+        let persisted = null;
+        try {
+          persisted = await savePendingClientBooking({
+            bookingId: orderId,
+            kind,
+            productId: req.body?.productId,
+            title: req.body?.title || req.body?.details,
+            subtitle: req.body?.subtitle,
+            guestName: req.body?.customerName || req.body?.guestName,
+            email: req.body?.customerEmail || req.body?.email,
+            amountInr: req.body?.amountInr,
+            amountPi: req.body?.amountPi,
+            amountUsd: req.body?.amountUsd,
+            guests: req.body?.guests,
+            nights: req.body?.nights,
+            paymentMethod: req.body?.paymentMethod || "Pi",
+            status: req.body?.status || "pending",
+            details: req.body?.details,
+            meta: {
+              phone: req.body?.mobile || req.body?.phone || "",
+              mobile: req.body?.mobile || req.body?.phone || "",
+            },
+          });
+        } catch {
+          persisted = { error: true };
+        }
+        res.json({ ok: true, ...notify, persisted });
+        return;
+      }
       if (String(req.body?.purpose || "") === "complete") {
         requireRechargeAdmin(req.headers["x-admin-key"] || req.headers.authorization);
         const order = await completeRechargeOrderAdmin({

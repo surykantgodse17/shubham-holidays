@@ -6,7 +6,8 @@ import {
   RECHARGE_SCREENSHOT_MAX_BYTES,
   requireRechargeAdmin,
 } from "../../server/rechargeOrders.js";
-import { rechargeNotifyEnvStatus } from "../../server/rechargeNotify.js";
+import { notifyAdminNewOrder, rechargeNotifyEnvStatus } from "../../server/rechargeNotify.js";
+import { savePendingClientBooking } from "../../server/bookings.js";
 import { readNodeBodyLimited, readWebBodyLimited } from "../../server/httpBody.js";
 import {
   paymentRateLimitWeb,
@@ -91,6 +92,55 @@ export async function POST(request) {
         screenshotContentType: body.screenshotContentType || body.contentType,
       });
       return Response.json({ ok: true, order });
+    }
+
+    // Folded former /api/admin-notify/order — stay within Vercel Hobby 12-function limit
+    if (body.purpose === "admin-notify") {
+      const kind = body.bookingType || body.kind || body.serviceType || "";
+      const result = await notifyAdminNewOrder({
+        bookingType: kind,
+        kind,
+        bookingId: body.bookingId,
+        orderId: body.orderId || body.bookingId,
+        customerName: body.customerName || body.guestName,
+        customerEmail: body.customerEmail || body.email,
+        paymentMethod: body.paymentMethod,
+        amountInr: body.amountInr ?? body.amount,
+        amountPi: body.amountPi,
+        amountUsd: body.amountUsd,
+        mobile: body.mobile || body.phone,
+        company: body.company,
+        details: body.details || body.title,
+        status: body.status || "pending",
+        notifyCustomer: body.notifyCustomer !== false,
+      });
+      let persisted = null;
+      try {
+        persisted = await savePendingClientBooking({
+          bookingId: body.orderId || body.bookingId,
+          kind,
+          productId: body.productId,
+          title: body.title || body.details,
+          subtitle: body.subtitle,
+          guestName: body.customerName || body.guestName,
+          email: body.customerEmail || body.email,
+          amountInr: body.amountInr ?? body.amount,
+          amountPi: body.amountPi,
+          amountUsd: body.amountUsd,
+          guests: body.guests,
+          nights: body.nights,
+          paymentMethod: body.paymentMethod || "Pi",
+          status: body.status || "pending",
+          details: body.details,
+          meta: {
+            phone: body.mobile || body.phone || "",
+            mobile: body.mobile || body.phone || "",
+          },
+        });
+      } catch {
+        persisted = { error: true };
+      }
+      return Response.json({ ok: true, ...result, persisted, env: rechargeNotifyEnvStatus() });
     }
 
     const result = await createRechargeOrder({
