@@ -14,6 +14,8 @@
     { "source": "/api/payments/complete", "destination": "/api/payments/complete" },
     { "source": "/api/flight-orders/lookup", "destination": "/api/flight-orders/lookup" },
     { "source": "/api/flight-orders/ticket", "destination": "/api/flight-orders/ticket" },
+    { "source": "/api/recharge-orders/complete", "destination": "/api/recharge-orders/complete" },
+    { "source": "/api/recharge-orders", "destination": "/api/recharge-orders" },
     { "source": "/((?!api/|validation-key\\.txt$).*)", "destination": "/index.html" }
   ],
   "headers": [

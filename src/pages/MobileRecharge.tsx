@@ -1,13 +1,24 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   rechargeOperators,
   type RechargeOperatorId,
 } from "../data/mock";
-import { formatCatalogPi, formatPiUsdRate, isPiSandbox } from "../lib/pi";
-import { setCart } from "../lib/storage";
-import { PiGcvPrice } from "../components/PiGcvPrice";
+import {
+  connectPiForCheckout,
+  formatPi,
+  formatPiUsdRate,
+  initialPiConnectionState,
+  inrToPi,
+  isPiSandbox,
+  payWithPi,
+  payWithSandboxDemo,
+  type PiConnectionState,
+} from "../lib/pi";
+import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
+import { makeBookingId } from "../lib/storage";
+import { TriplePrice } from "../components/TriplePrice";
+import { OfficeTiming } from "../components/OfficeTiming";
 import { Steps } from "../components/Steps";
 
 const MOBILE_RE = /^[6-9]\d{9}$/;
@@ -18,6 +29,20 @@ const OPERATOR_SLUG: Record<RechargeOperatorId, string> = {
   airtel: "airtel",
   vodafone: "vi",
   jio: "jio",
+};
+
+type Step = "form" | "pay" | "processing" | "successful" | "failed";
+
+type RechargeOrder = {
+  orderNo: number;
+  mobile: string;
+  company: string;
+  amountInr: number;
+  paymentMethod: string;
+  status: string;
+  transactionId?: string;
+  createdAt?: string;
+  completedAt?: string | null;
 };
 
 function companyName(id: RechargeOperatorId, name: string) {
@@ -31,19 +56,105 @@ function parseAmount(raw: string) {
   return amount;
 }
 
+async function createOrder(body: Record<string, unknown>) {
+  await ensureCsrfToken();
+  const res = await fetch("/api/recharge-orders", {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...browserSessionHeaders(),
+    },
+    body: JSON.stringify(body),
+  });
+  const data = (await res.json()) as {
+    ok?: boolean;
+    error?: string;
+    order?: RechargeOrder;
+  };
+  if (!res.ok || !data.ok || !data.order) {
+    throw new Error(data.error || "Could not create recharge order.");
+  }
+  return data.order;
+}
+
+async function pollOrder(orderNo: number) {
+  await ensureCsrfToken();
+  const res = await fetch(`/api/recharge-orders?orderNo=${orderNo}`, {
+    method: "GET",
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      ...browserSessionHeaders(),
+    },
+  });
+  const data = (await res.json()) as { ok?: boolean; error?: string; order?: RechargeOrder };
+  if (!res.ok || !data.ok || !data.order) {
+    throw new Error(data.error || "Could not refresh order.");
+  }
+  return data.order;
+}
+
 export function MobileRecharge() {
-  const navigate = useNavigate();
+  const [step, setStep] = useState<Step>("form");
   const [operator, setOperator] = useState<RechargeOperatorId>("jio");
   const [mobile, setMobile] = useState("");
   const [amountInput, setAmountInput] = useState("200");
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
+  const [processing, setProcessing] = useState(false);
+  const [order, setOrder] = useState<RechargeOrder | null>(null);
+  const [conn, setConn] = useState<PiConnectionState>(() => initialPiConnectionState());
 
   const amount = useMemo(() => parseAmount(amountInput), [amountInput]);
   const opMeta = rechargeOperators.find((o) => o.id === operator)!;
   const displayOp = companyName(opMeta.id, opMeta.name);
+  const amountPi = amount != null ? inrToPi(amount) : 0;
+  const productId =
+    amount != null ? `rc-${OPERATOR_SLUG[operator]}-${amount}` : "";
 
-  function onSubmit(e: FormEvent) {
+  const canPayWithPi = conn.status === "ready" && conn.hasBridge;
+  const canSandboxDemo = conn.status === "sandbox-fallback" || conn.status === "error";
+  const isConnecting = conn.status === "connecting";
+
+  useEffect(() => {
+    if (step !== "pay") return;
+    let cancelled = false;
+    (async () => {
+      const next = await connectPiForCheckout((partial) => {
+        if (!cancelled) setConn(partial);
+      });
+      if (!cancelled) setConn(next);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [step]);
+
+  useEffect(() => {
+    if (step !== "processing" || !order?.orderNo) return;
+    let cancelled = false;
+    const tick = async () => {
+      try {
+        const next = await pollOrder(order.orderNo);
+        if (cancelled) return;
+        setOrder(next);
+        if (next.status === "SUCCESSFUL") setStep("successful");
+        else if (next.status === "FAILED") setStep("failed");
+      } catch {
+        /* keep waiting */
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 4000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [step, order?.orderNo]);
+
+  function onContinueToPay(e: FormEvent) {
     e.preventDefault();
     const digits = mobile.replace(/\D/g, "");
     if (!MOBILE_RE.test(digits)) {
@@ -51,29 +162,331 @@ export function MobileRecharge() {
       return;
     }
     if (amount == null) {
-      setError(`Enter a recharge amount from ${AMOUNT_MIN} to ${AMOUNT_MAX} (Pi at checkout).`);
+      setError(`Enter a recharge amount from ${AMOUNT_MIN} to ${AMOUNT_MAX}.`);
       return;
     }
     if (!confirmed) {
       setError("Tick “I have checked the plan and amount” before recharge.");
       return;
     }
-    setCart({
-      kind: "recharge",
-      id: `rc-${OPERATOR_SLUG[operator]}-${amount}`,
-      title: `${displayOp} prepaid · ${formatCatalogPi(amount)}`,
-      subtitle: `${digits} · Custom amount`,
-      amount,
-      meta: {
-        guest: digits,
+    setError("");
+    setStep("pay");
+  }
+
+  async function onUpiPaid() {
+    if (amount == null) return;
+    setError("");
+    setProcessing(true);
+    try {
+      const created = await createOrder({
+        mobile: mobile.replace(/\D/g, ""),
+        company: displayOp,
+        amountInr: amount,
+        paymentMethod: "UPI",
+      });
+      setOrder(created);
+      setStep("processing");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save UPI order.");
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  async function onPayPi(e: FormEvent) {
+    e.preventDefault();
+    if (amount == null || !productId) return;
+    setError("");
+    if (!canPayWithPi) {
+      setError("Pi is not ready yet. Wait for Ready, or open this app in Pi Browser.");
+      return;
+    }
+    setProcessing(true);
+    const bookingId = makeBookingId();
+    try {
+      const result = await payWithPi({
+        kind: "recharge",
+        productId,
+        guests: 1,
+        nights: 1,
+        memo: `Shubham Holidays · ${displayOp} recharge`.slice(0, 120),
+        bookingId,
+        guestName: mobile.replace(/\D/g, ""),
         email: "recharge@shubhamholidays.local",
-        phone: digits,
-        operator: displayOp,
-        planLabel: "Custom amount",
-        guests: "1",
-      },
-    });
-    navigate("/checkout");
+        title: `${displayOp} prepaid`,
+        subtitle: `${mobile} · Custom amount`,
+        amountInr: amount,
+      });
+      const created = await createOrder({
+        mobile: mobile.replace(/\D/g, ""),
+        company: displayOp,
+        amountInr: amount,
+        paymentMethod: "Pi",
+        piPaymentId: result.paymentId || "",
+        piTxid: result.txid || "",
+      });
+      setOrder(created);
+      setStep("processing");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Pi payment failed.");
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  async function onSandboxDemo() {
+    if (amount == null) return;
+    setError("");
+    setProcessing(true);
+    const bookingId = makeBookingId();
+    try {
+      const result = await payWithSandboxDemo({ amountInr: amount, bookingId });
+      const created = await createOrder({
+        mobile: mobile.replace(/\D/g, ""),
+        company: displayOp,
+        amountInr: amount,
+        paymentMethod: "Pi",
+        piPaymentId: result.paymentId || "",
+        piTxid: "",
+      });
+      setOrder(created);
+      setStep("processing");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Local demo failed.");
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  const policyBlock = (
+    <>
+      <p className="recharge-warning">
+        Once a recharge is successful, no refund will be provided.
+      </p>
+      <p className="recharge-hint">If a recharge fails, a refund will be issued.</p>
+    </>
+  );
+
+  if (step === "processing" && order) {
+    return (
+      <div className="page">
+        <div className="shell page-hero">
+          <span className="eyebrow">Mobile Recharge</span>
+          <h1>Payment Received - Recharge In Process</h1>
+          <p>
+            Order No. <strong>{order.orderNo}</strong>. Please wait while we process your recharge.
+          </p>
+          <Steps
+            items={[
+              { label: "Company", state: "done" },
+              { label: "Amount", state: "done" },
+              { label: "Pay", state: "done" },
+              { label: "Process", state: "active" },
+            ]}
+          />
+        </div>
+        <div className="shell">
+          <div className="panel" style={{ maxWidth: 520 }}>
+            <div className="summary-row">
+              <span>Order No.</span>
+              <span>{order.orderNo}</span>
+            </div>
+            <div className="summary-row">
+              <span>Number</span>
+              <span>{order.mobile}</span>
+            </div>
+            <div className="summary-row">
+              <span>Company</span>
+              <span>{order.company}</span>
+            </div>
+            <div className="summary-row summary-row-stack">
+              <span>Amount</span>
+              <TriplePrice inr={order.amountInr} className="triple-price triple-price--end" />
+            </div>
+            <div className="summary-row">
+              <span>Payment</span>
+              <span>{order.paymentMethod}</span>
+            </div>
+            <div className="summary-row">
+              <span>Status</span>
+              <span>PENDING</span>
+            </div>
+            <p className="pay-note mt-085">This page updates automatically when the recharge finishes.</p>
+            {policyBlock}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === "successful" && order) {
+    const when = order.completedAt || order.createdAt || new Date().toISOString();
+    return (
+      <div className="page">
+        <div className="shell page-hero">
+          <span className="eyebrow">Mobile Recharge</span>
+          <h1>Recharge Successful</h1>
+          <p>Order No. {order.orderNo}</p>
+        </div>
+        <div className="shell">
+          <div className="panel" style={{ maxWidth: 520 }}>
+            <h2>Receipt</h2>
+            <div className="summary-row">
+              <span>Number</span>
+              <span>{order.mobile}</span>
+            </div>
+            <div className="summary-row">
+              <span>Company</span>
+              <span>{order.company}</span>
+            </div>
+            <div className="summary-row summary-row-stack">
+              <span>Amount</span>
+              <TriplePrice inr={order.amountInr} className="triple-price triple-price--end" />
+            </div>
+            <div className="summary-row">
+              <span>Transaction ID</span>
+              <span>{order.transactionId || "—"}</span>
+            </div>
+            <div className="summary-row">
+              <span>Date</span>
+              <span>{new Date(when).toLocaleString()}</span>
+            </div>
+            {policyBlock}
+            <button type="button" className="btn btn-sea mt-115" onClick={() => window.location.reload()}>
+              New recharge
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === "failed" && order) {
+    return (
+      <div className="page">
+        <div className="shell page-hero">
+          <span className="eyebrow">Mobile Recharge</span>
+          <h1>Recharge failed - refund process initiated.</h1>
+          <p>Order No. {order.orderNo}</p>
+        </div>
+        <div className="shell">
+          <div className="panel" style={{ maxWidth: 520 }}>
+            {policyBlock}
+            <button type="button" className="btn btn-sea mt-115" onClick={() => window.location.reload()}>
+              Try again
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === "pay" && amount != null) {
+    return (
+      <div className="page">
+        <div className="shell page-hero">
+          <span className="eyebrow">मोबाइल रिचार्ज · Prepaid</span>
+          <h1>Pay for recharge</h1>
+          <p>
+            {displayOp} · {mobile} · pay with UPI or {isPiSandbox() ? "Test Pi" : "Pi"} at GCV{" "}
+            {formatPiUsdRate()}.
+          </p>
+          <Steps
+            items={[
+              { label: "Company", state: "done" },
+              { label: "Amount", state: "done" },
+              { label: "Pay", state: "active" },
+            ]}
+          />
+        </div>
+
+        <div className="shell checkout-order-top">
+          <div className="panel checkout-order-panel">
+            <h2>Summary</h2>
+            <div className="summary-row">
+              <span>Company</span>
+              <span>{displayOp}</span>
+            </div>
+            <div className="summary-row">
+              <span>Number</span>
+              <span>{mobile}</span>
+            </div>
+            <div className="summary-row summary-row-stack">
+              <span>Amount</span>
+              <TriplePrice inr={amount} className="triple-price triple-price--end" />
+            </div>
+            {policyBlock}
+            <button type="button" className="btn btn-text mt-085" onClick={() => setStep("form")}>
+              ← Edit details
+            </button>
+          </div>
+        </div>
+
+        <div className="shell checkout-pay-grid">
+          <form className="panel checkout-pay-panel" onSubmit={onPayPi}>
+            <h2>Pay by Pi</h2>
+            <p className="pay-note">
+              Payable in Pi: <strong>{formatPi(amountPi)}</strong> · {formatPiUsdRate()}.
+            </p>
+            {error && <p className="error-text">{error}</p>}
+            <button
+              type="submit"
+              className="btn btn-primary btn-pi btn-block mt-115"
+              disabled={processing || isConnecting || !canPayWithPi}
+            >
+              {processing && canPayWithPi
+                ? "Waiting for Pi…"
+                : isConnecting
+                  ? "Checking Pi Browser…"
+                  : canPayWithPi
+                    ? `Pay by Pi (${formatPi(amountPi)})`
+                    : "Pay by Pi (open in Pi Browser)"}
+            </button>
+            {canSandboxDemo && (
+              <div className="demo-pay-block">
+                <p className="demo-pay-warning">
+                  Local demo only — creates a PENDING recharge order in this environment. Not a real Pi payment.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-block"
+                  disabled={processing}
+                  onClick={onSandboxDemo}
+                >
+                  {processing ? "Saving…" : `Try local demo (${formatPi(amountPi)})`}
+                </button>
+              </div>
+            )}
+          </form>
+
+          <div className="panel checkout-pay-panel checkout-upi-panel">
+            <h2>Pay by UPI</h2>
+            <p className="checkout-upi-lead">Pay with UPI QR (India)</p>
+            <div className="checkout-upi-qr-wrap">
+              <img
+                src="/gpay-upi-qr.jpg"
+                alt="UPI QR code for Shubham Holidays"
+                className="checkout-upi-qr"
+                width={320}
+                height={305}
+                decoding="async"
+              />
+            </div>
+            <p className="checkout-upi-scan">Scan with GPay / PhonePe / Paytm</p>
+            <p className="checkout-upi-brand">Shubham Holidays</p>
+            <OfficeTiming className="pay-note mt-085" />
+            <button
+              type="button"
+              className="btn btn-sea btn-block mt-1"
+              disabled={processing}
+              onClick={onUpiPaid}
+            >
+              {processing ? "Saving…" : "I Have Paid"}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -82,9 +495,9 @@ export function MobileRecharge() {
         <span className="eyebrow">मोबाइल रिचार्ज · Prepaid</span>
         <h1>Mobile Recharge</h1>
         <p>
-          Choose the mobile company and enter the recharge amount. Check the plan
-          and validity with that company — plans keep changing. Pay with{" "}
-          {isPiSandbox() ? "Test Pi" : "Pi"} at GCV {formatPiUsdRate()}.
+          Choose the mobile company and enter the recharge amount. Check the plan and validity with
+          that company — plans keep changing. Pay with UPI or {isPiSandbox() ? "Test Pi" : "Pi"} at
+          GCV {formatPiUsdRate()}.
         </p>
         <Steps
           items={[
@@ -96,13 +509,9 @@ export function MobileRecharge() {
       </div>
 
       <div className="shell book-layout">
-        <form className="panel" onSubmit={onSubmit}>
+        <form className="panel" onSubmit={onContinueToPay}>
           <h2>Mobile company</h2>
-          <div
-            className="search-tabs recharge-ops"
-            role="tablist"
-            aria-label="Mobile company"
-          >
+          <div className="search-tabs recharge-ops" role="tablist" aria-label="Mobile company">
             {rechargeOperators.map((op) => (
               <button
                 key={op.id}
@@ -159,17 +568,16 @@ export function MobileRecharge() {
                 required
               />
               <p className="recharge-hint">
-                Recharge uses this catalog amount. Check the plan and validity
-                with {displayOp}, because plans keep changing. Range {AMOUNT_MIN}–
-                {AMOUNT_MAX}; pay in Pi at checkout.
+                No plan list — enter a custom amount. Check plan/validity with {displayOp}. Range{" "}
+                {AMOUNT_MIN}–{AMOUNT_MAX}.
               </p>
             </div>
           </div>
 
+          {policyBlock}
           <p className="recharge-warning">
-            Once recharge is done, no refund will be given. If wrong number or
-            wrong amount is entered by the customer, the responsibility will be
-            of the customer.
+            Once recharge is done, no refund will be given. If wrong number or wrong amount is
+            entered by the customer, the responsibility will be of the customer.
           </p>
 
           <label className="recharge-confirm">
@@ -204,16 +612,17 @@ export function MobileRecharge() {
             <span>Number</span>
             <span>{mobile.length === 10 ? mobile : "—"}</span>
           </div>
-          <div className="summary-row">
+          <div className="summary-row summary-row-stack">
             <span>Amount</span>
-            <span>{amount != null ? formatCatalogPi(amount) : "—"}</span>
+            {amount != null ? (
+              <TriplePrice inr={amount} className="triple-price triple-price--end" />
+            ) : (
+              <span>—</span>
+            )}
           </div>
-          {amount != null ? (
-            <PiGcvPrice inr={amount} className="pi-gcv-price pi-gcv-price--end" />
-          ) : null}
           <p className="pay-note mt-085">
-            Payment is for the company and amount you enter. Confirm the plan
-            with the company before you pay.
+            Payment is for the company and amount you enter. Confirm the plan with the company
+            before you pay.
           </p>
         </aside>
       </div>
