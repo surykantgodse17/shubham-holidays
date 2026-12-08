@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { formatINR } from "../data/mock";
-import { authenticatePi, getPiAccessToken, isPiSandbox } from "../lib/pi";
+import { authenticatePi, getPiAccessToken, inPiBrowser, isPiSandbox } from "../lib/pi";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
 
 type MyBooking = {
@@ -112,6 +112,14 @@ export function Bookings() {
     try {
       let token = getPiAccessToken();
       if (!token) {
+        // Outside Pi Browser, don't block ~45s on a doomed auth prompt — show fallback.
+        if (!inPiBrowser()) {
+          setShowFallback(true);
+          setLoaded(true);
+          setBusy(false);
+          setError("Open in Pi Browser or sign in with Pi to load your bookings automatically.");
+          return;
+        }
         const session = await authenticatePi();
         setPiUser(session.username || "Pi user");
         token = getPiAccessToken();
@@ -243,7 +251,11 @@ export function Bookings() {
             </div>
           ) : bookings.length === 0 ? (
             <div className="empty">
-              <p>No bookings for this Pi account yet.</p>
+              <p>
+                {getPiAccessToken()
+                  ? "No bookings for this Pi account yet."
+                  : "Sign in with Pi to see your bookings automatically."}
+              </p>
               <div className="btn-row btn-row-center mt-1">
                 <Link to="/flights" className="btn btn-sea">
                   Flights
