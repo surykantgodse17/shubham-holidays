@@ -37,6 +37,13 @@ export async function GET(request) {
       }
     }
 
+    if (!piUid && !url.searchParams.get("email") && !url.searchParams.get("mobile")) {
+      return Response.json(
+        { ok: false, error: "Sign in with Pi to see your bookings." },
+        { status: 401 },
+      );
+    }
+
     const data = await listMyBookings({
       piUid,
       email: url.searchParams.get("email") || "",

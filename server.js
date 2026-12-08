@@ -461,6 +461,16 @@ async function createApp() {
         });
         let persisted = null;
         try {
+          let pendingPiUid = String(req.body?.piUid || "").trim();
+          const pendingAuth = req.headers.authorization || "";
+          if (!pendingPiUid && /^Bearer\s+/i.test(String(pendingAuth))) {
+            try {
+              const caller = await requirePiCaller(pendingAuth, req.headers.host || "");
+              pendingPiUid = caller.uid || "";
+            } catch {
+              /* optional */
+            }
+          }
           persisted = await savePendingClientBooking({
             bookingId: orderId,
             kind,
@@ -477,6 +487,7 @@ async function createApp() {
             paymentMethod: req.body?.paymentMethod || "Pi",
             status: req.body?.status || "pending",
             details: req.body?.details,
+            piUid: pendingPiUid,
             meta: {
               phone: req.body?.mobile || req.body?.phone || "",
               mobile: req.body?.mobile || req.body?.phone || "",

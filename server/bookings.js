@@ -156,6 +156,7 @@ export async function savePendingClientBooking({
   status,
   meta,
   details,
+  piUid,
 }) {
   const bid = String(bookingId || "")
     .trim()
@@ -173,12 +174,19 @@ export async function savePendingClientBooking({
   const payId = `client-${method.replace(/\s+/g, "-").slice(0, 24)}-${bid}`.slice(0, 120);
   const st = String(status || "pending").slice(0, 40) || "pending";
   const tx = st === "confirmed" ? `client-${bid}` : `pending-${bid}`;
+  const uid = String(piUid || "").trim().slice(0, 120);
 
   const existing = await sql(`select id from bookings where booking_id = $1 or payment_id = $2 limit 1`, [
     bid,
     payId,
   ]);
   if (existing[0]) {
+    if (uid) {
+      await sql(
+        `update bookings set pi_uid = $2 where id = $1 and (pi_uid is null or pi_uid = '')`,
+        [existing[0].id, uid],
+      );
+    }
     return { id: existing[0].id, bookingId: bid, paymentId: payId, duplicate: true };
   }
 
@@ -198,12 +206,13 @@ export async function savePendingClientBooking({
        guest_name, email, amount_inr, amount_usd, amount_pi, guests, nights, memo,
        payment_method, status, meta)
      values
-      ($1,$2,$3,$4,'',$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'',$16,$17,$18::jsonb)`,
+      ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'',$17,$18,$19::jsonb)`,
     [
       id,
       bid,
       payId,
       tx,
+      uid,
       k,
       String(productId || "").slice(0, 120),
       bookTitle,

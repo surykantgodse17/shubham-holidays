@@ -98,6 +98,16 @@ export async function POST(request) {
     // Folded former /api/admin-notify/order — stay within Vercel Hobby 12-function limit
     if (body.purpose === "admin-notify") {
       const kind = body.bookingType || body.kind || body.serviceType || "";
+      let notifyPiUid = String(body.piUid || "").trim();
+      const notifyAuth = request.headers.get("authorization") || "";
+      if (!notifyPiUid && /^Bearer\s+/i.test(notifyAuth)) {
+        try {
+          const caller = await requirePiCaller(notifyAuth, request.headers.get("host") || "");
+          notifyPiUid = caller.uid || "";
+        } catch {
+          /* optional */
+        }
+      }
       const result = await notifyAdminNewOrder({
         bookingType: kind,
         kind,
@@ -133,6 +143,7 @@ export async function POST(request) {
           paymentMethod: body.paymentMethod || "Pi",
           status: body.status || "pending",
           details: body.details,
+          piUid: notifyPiUid,
           meta: {
             phone: body.mobile || body.phone || "",
             mobile: body.mobile || body.phone || "",

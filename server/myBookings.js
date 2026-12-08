@@ -1,6 +1,7 @@
 /**
  * Customer-scoped booking list for My Bookings.
- * Match by Pi uid and/or booking email / recharge mobile (server-side only).
+ * Primary: Pi uid (+ emails/phones previously stored for that same Pi user).
+ * Optional fallback: explicit email / mobile when not signed in.
  */
 
 import { sql } from "./db.js";
@@ -23,19 +24,113 @@ function looksLikeEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && !e.endsWith(".local");
 }
 
+function looksLikeMobile(value) {
+  return /^[6-9]\d{9}$/.test(normalizeMobile(value));
+}
+
+/**
+ * Collect emails / mobiles already linked to this Pi user, then stamp orphan rows
+ * that share those contacts with the same pi_uid (fail-soft).
+ */
+async function expandAndBackfillForPiUid(piUid) {
+  const emails = new Set();
+  const mobiles = new Set();
+
+  const bookContacts = await sql(
+    `select distinct lower(trim(email)) as email,
+            coalesce(nullif(meta->>'phone',''), nullif(meta->>'mobile','')) as phone
+     from bookings
+     where pi_uid = $1`,
+    [piUid],
+  );
+  for (const row of bookContacts) {
+    if (looksLikeEmail(row.email)) emails.add(normalizeEmail(row.email));
+    if (looksLikeMobile(row.phone)) mobiles.add(normalizeMobile(row.phone));
+  }
+
+  const rechargeContacts = await sql(
+    `select distinct lower(trim(customer_email)) as email, mobile
+     from recharge_orders
+     where pi_uid = $1`,
+    [piUid],
+  );
+  for (const row of rechargeContacts) {
+    if (looksLikeEmail(row.email)) emails.add(normalizeEmail(row.email));
+    if (looksLikeMobile(row.mobile)) mobiles.add(normalizeMobile(row.mobile));
+  }
+
+  const emailList = [...emails];
+  const mobileList = [...mobiles];
+
+  // Backfill bookings missing pi_uid that share this user's email/phone.
+  try {
+    if (emailList.length) {
+      await sql(
+        `update bookings
+         set pi_uid = $1
+         where (pi_uid is null or pi_uid = '')
+           and lower(trim(email)) = any($2::text[])`,
+        [piUid, emailList],
+      );
+    }
+    if (mobileList.length) {
+      await sql(
+        `update bookings
+         set pi_uid = $1
+         where (pi_uid is null or pi_uid = '')
+           and (
+             coalesce(meta->>'phone','') = any($2::text[])
+             or coalesce(meta->>'mobile','') = any($2::text[])
+           )`,
+        [piUid, mobileList],
+      );
+    }
+    if (emailList.length) {
+      await sql(
+        `update recharge_orders
+         set pi_uid = $1
+         where (pi_uid is null or pi_uid = '')
+           and lower(trim(customer_email)) = any($2::text[])`,
+        [piUid, emailList],
+      );
+    }
+    if (mobileList.length) {
+      await sql(
+        `update recharge_orders
+         set pi_uid = $1
+         where (pi_uid is null or pi_uid = '')
+           and mobile = any($2::text[])`,
+        [piUid, mobileList],
+      );
+    }
+  } catch {
+    /* fail-soft: listing still works without backfill */
+  }
+
+  return { emails: emailList, mobiles: mobileList };
+}
+
 /**
  * @param {{ piUid?: string, email?: string, mobile?: string, limit?: number }} input
  */
 export async function listMyBookings(input = {}) {
   const piUid = String(input.piUid || "").trim().slice(0, 120);
-  const email = normalizeEmail(input.email);
-  const mobile = normalizeMobile(input.mobile);
-  const emailOk = looksLikeEmail(email);
-  const mobileOk = /^[6-9]\d{9}$/.test(mobile);
+  let email = normalizeEmail(input.email);
+  let mobile = normalizeMobile(input.mobile);
+  let emailOk = looksLikeEmail(email);
+  let mobileOk = looksLikeMobile(mobile);
+
+  let linkedEmails = [];
+  let linkedMobiles = [];
+  if (piUid) {
+    const linked = await expandAndBackfillForPiUid(piUid);
+    linkedEmails = linked.emails;
+    linkedMobiles = linked.mobiles;
+  }
 
   if (!piUid && !emailOk && !mobileOk) {
-    const err = new Error("Sign in with Pi, or enter the email or mobile used for your booking.");
-    err.status = 400;
+    const err = new Error("Sign in with Pi to see your bookings.");
+    err.status = 401;
     throw err;
   }
 
@@ -47,15 +142,16 @@ export async function listMyBookings(input = {}) {
     bookingParams.push(piUid);
     bookingClauses.push(`pi_uid = $${bookingParams.length}`);
   }
-  if (emailOk) {
-    bookingParams.push(email);
-    bookingClauses.push(`lower(trim(email)) = $${bookingParams.length}`);
+  const allEmails = [...new Set([...(emailOk ? [email] : []), ...linkedEmails])];
+  const allMobiles = [...new Set([...(mobileOk ? [mobile] : []), ...linkedMobiles])];
+  if (allEmails.length) {
+    bookingParams.push(allEmails);
+    bookingClauses.push(`lower(trim(email)) = any($${bookingParams.length}::text[])`);
   }
-  // Mobile is not a first-class bookings column; match guest phone in meta when provided.
-  if (mobileOk) {
-    bookingParams.push(mobile);
+  if (allMobiles.length) {
+    bookingParams.push(allMobiles);
     bookingClauses.push(
-      `(coalesce(meta->>'phone','') = $${bookingParams.length} OR coalesce(meta->>'mobile','') = $${bookingParams.length})`,
+      `(coalesce(meta->>'phone','') = any($${bookingParams.length}::text[]) OR coalesce(meta->>'mobile','') = any($${bookingParams.length}::text[]))`,
     );
   }
   bookingParams.push(lim);
@@ -78,13 +174,13 @@ export async function listMyBookings(input = {}) {
     rechargeParams.push(piUid);
     rechargeClauses.push(`pi_uid = $${rechargeParams.length}`);
   }
-  if (emailOk) {
-    rechargeParams.push(email);
-    rechargeClauses.push(`lower(trim(customer_email)) = $${rechargeParams.length}`);
+  if (allEmails.length) {
+    rechargeParams.push(allEmails);
+    rechargeClauses.push(`lower(trim(customer_email)) = any($${rechargeParams.length}::text[])`);
   }
-  if (mobileOk) {
-    rechargeParams.push(mobile);
-    rechargeClauses.push(`mobile = $${rechargeParams.length}`);
+  if (allMobiles.length) {
+    rechargeParams.push(allMobiles);
+    rechargeClauses.push(`mobile = any($${rechargeParams.length}::text[])`);
   }
   rechargeParams.push(lim);
 
@@ -166,8 +262,10 @@ export async function listMyBookings(input = {}) {
     bookings: items.slice(0, lim),
     matchedBy: {
       piUid: Boolean(piUid),
-      email: emailOk,
-      mobile: mobileOk,
+      email: Boolean(allEmails.length),
+      mobile: Boolean(allMobiles.length),
+      linkedEmails: linkedEmails.length,
+      linkedMobiles: linkedMobiles.length,
     },
   };
 }
