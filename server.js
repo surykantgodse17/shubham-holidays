@@ -15,6 +15,14 @@ import {
   FLIGHT_TICKET_MAX_PDF_BYTES,
 } from "./server/flightTickets.js";
 import {
+  createRechargeOrder,
+  getRechargeOrderPublic,
+  listRechargeOrdersAdmin,
+  completeRechargeOrderAdmin,
+  requireRechargeAdmin,
+  RECHARGE_SCREENSHOT_MAX_BYTES,
+} from "./server/rechargeOrders.js";
+import {
   rateLimit,
   sameAppOrigin,
   requireAppOrigin,
@@ -104,6 +112,9 @@ async function createApp() {
   app.use(express.json({ limit: "64kb" }));
   const ticketJson = express.json({
     limit: `${Math.ceil((FLIGHT_TICKET_MAX_PDF_BYTES * 1.4) / 1024) + 8}kb`,
+  });
+  const rechargeAdminJson = express.json({
+    limit: `${Math.ceil((RECHARGE_SCREENSHOT_MAX_BYTES * 1.4) / 1024) + 16}kb`,
   });
 
   app.use((req, res, next) => {
@@ -349,6 +360,75 @@ async function createApp() {
         status === 503
           ? err.message
           : "Could not upload ticket.";
+      res.status(status).json({ ok: false, error: safe });
+    }
+  });
+
+  app.get("/api/recharge-orders", ...protect, async (req, res) => {
+    try {
+      if (String(req.query?.admin || "") === "1") {
+        requireRechargeAdmin(req.headers["x-admin-key"] || req.headers.authorization);
+        const data = await listRechargeOrdersAdmin();
+        res.json({ ok: true, ...data });
+        return;
+      }
+      const order = await getRechargeOrderPublic(req.query?.orderNo || req.query?.id || "");
+      res.json({ ok: true, order });
+    } catch (err) {
+      const status = err?.status || 500;
+      const safe =
+        status === 400 || status === 401 || status === 403 || status === 404 || status === 503
+          ? err.message
+          : "Could not look up recharge order.";
+      res.status(status).json({ ok: false, error: safe });
+    }
+  });
+
+  app.post("/api/recharge-orders", ...protectPay, async (req, res) => {
+    try {
+      const result = await createRechargeOrder({
+        mobile: req.body?.mobile,
+        company: req.body?.company,
+        amountInr: req.body?.amountInr ?? req.body?.amount,
+        paymentMethod: req.body?.paymentMethod,
+        piPaymentId: req.body?.piPaymentId,
+        piTxid: req.body?.piTxid,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      const status = err?.status || 500;
+      const safe =
+        status === 400 || status === 401 || status === 403 || status === 503
+          ? err.message
+          : "Could not create recharge order.";
+      res.status(status).json({ ok: false, error: safe });
+    }
+  });
+
+  app.post("/api/recharge-orders/complete", rechargeAdminJson, ...protectPay, async (req, res) => {
+    try {
+      requireRechargeAdmin(req.headers["x-admin-key"] || req.headers.authorization);
+      const order = await completeRechargeOrderAdmin({
+        orderNo: req.body?.orderNo ?? req.body?.order_no ?? req.body?.id,
+        status: req.body?.status,
+        transactionId: req.body?.transactionId ?? req.body?.txnId,
+        screenshotBase64: req.body?.screenshotBase64 || req.body?.screenshot || req.body?.data,
+        screenshotFilename: req.body?.screenshotFilename || req.body?.filename,
+        screenshotContentType: req.body?.screenshotContentType || req.body?.contentType,
+      });
+      res.json({ ok: true, order });
+    } catch (err) {
+      const status = err?.status || 500;
+      const safe =
+        status === 400 ||
+        status === 401 ||
+        status === 403 ||
+        status === 404 ||
+        status === 409 ||
+        status === 413 ||
+        status === 503
+          ? err.message
+          : "Could not update recharge order.";
       res.status(status).json({ ok: false, error: safe });
     }
   });

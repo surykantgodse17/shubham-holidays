@@ -17,6 +17,7 @@ import { Privacy } from "./pages/Privacy";
 import { Terms } from "./pages/Terms";
 import { MobileRecharge } from "./pages/MobileRecharge";
 import { AdminFlightTickets } from "./pages/AdminFlightTickets";
+import { AdminRechargeOrders } from "./pages/AdminRechargeOrders";
 import { AiHelpChat } from "./components/AiHelpChat";
 import { I18nProvider } from "./i18n/I18nProvider";
 
@@ -43,6 +44,7 @@ function AppChrome() {
         <Route path="/bookings" element={<Bookings />} />
         <Route path="/recharge" element={<MobileRecharge />} />
         <Route path="/admin/flight-tickets" element={<AdminFlightTickets />} />
+        <Route path="/admin/recharge-orders" element={<AdminRechargeOrders />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
