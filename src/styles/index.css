@@ -1682,3 +1682,11 @@ p {
   accent-color: var(--sea);
   flex: none;
 }
+
+.summary-row-stack {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.summary-row-stack .pi-gcv-price {
+  margin-left: auto;
+}
