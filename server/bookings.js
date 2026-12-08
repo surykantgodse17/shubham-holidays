@@ -1,9 +1,10 @@
 /**
- * Persist confirmed Pi Mainnet bookings (payment id, txid, catalog line, guest).
+ * Persist confirmed Pi bookings (payment id, txid, catalog line, guest).
  */
 
 import crypto from "node:crypto";
 import { sql } from "./db.js";
+import { notifyAdminNewOrder } from "./rechargeNotify.js";
 
 /** Cap client-supplied booking meta to avoid unbounded JSON storage. */
 export const BOOKING_META_MAX_BYTES = 2048;
@@ -72,6 +73,14 @@ export async function saveConfirmedBooking({
 
   const safeMeta = sanitizeBookingMeta(meta);
 
+  const kind = String(order?.kind || "");
+  const amountInr = Number(order?.amountInr || 0) || 0;
+  const amountPi = Number(order?.amountPi || 0) || 0;
+  const guest = String(guestName || "Guest").slice(0, 120);
+  const mail = String(email || "").slice(0, 160);
+  const bookTitle = String(title || order?.title || "").slice(0, 200);
+  const bookSubtitle = String(subtitle || "").slice(0, 300);
+
   await sql(
     `insert into bookings
       (id, booking_id, payment_id, txid, pi_uid, kind, product_id, title, subtitle,
@@ -85,16 +94,16 @@ export async function saveConfirmedBooking({
       payId,
       tx,
       String(piUid || ""),
-      String(order?.kind || ""),
+      kind,
       String(order?.productId || ""),
-      String(title || order?.title || "").slice(0, 200),
-      String(subtitle || "").slice(0, 300),
-      String(guestName || "Guest").slice(0, 120),
-      String(email || "").slice(0, 160),
+      bookTitle,
+      bookSubtitle,
+      guest,
+      mail,
       // Always persist catalog/order INR — never trust client-supplied amountInr.
-      Number(order?.amountInr || 0) || 0,
+      amountInr,
       Number(order?.amountUsd || 0) || 0,
-      Number(order?.amountPi || 0) || 0,
+      amountPi,
       Number(order?.guests || 1) || 1,
       Number(order?.nights || 1) || 1,
       String(order?.memo || "").slice(0, 120),
@@ -103,5 +112,164 @@ export async function saveConfirmedBooking({
     ],
   );
 
+  // Fail-soft: never block a confirmed booking if admin mail fails.
+  try {
+    await notifyAdminNewOrder({
+      bookingType: kind,
+      kind,
+      orderId: bid,
+      bookingId: bid,
+      customerName: guest,
+      customerEmail: mail,
+      mobile: String(safeMeta.phone || safeMeta.mobile || "").slice(0, 20),
+      details: [bookTitle, bookSubtitle].filter(Boolean).join(" · "),
+      amountInr,
+      amountPi,
+      paymentMethod: "Pi",
+      status: "confirmed",
+    });
+  } catch {
+    /* ignore */
+  }
+
   return { id, bookingId: bid, paymentId: payId, txid: tx, duplicate: false };
+}
+
+/**
+ * Persist client pending bookings (hotel/flight) so admin can list them.
+ * Fail-soft callers should wrap; unique on payment_id = client-<method>-<bookingId>.
+ */
+export async function savePendingClientBooking({
+  bookingId,
+  kind,
+  productId,
+  title,
+  subtitle,
+  guestName,
+  email,
+  amountInr,
+  amountPi,
+  amountUsd,
+  guests,
+  nights,
+  paymentMethod,
+  status,
+  meta,
+  details,
+}) {
+  const bid = String(bookingId || "")
+    .trim()
+    .toUpperCase()
+    .slice(0, 64);
+  const k = String(kind || "")
+    .trim()
+    .toLowerCase()
+    .slice(0, 40);
+  if (!bid || (k !== "hotel" && k !== "flight" && k !== "listing")) {
+    return { skipped: true };
+  }
+
+  const method = String(paymentMethod || "Pi").slice(0, 80);
+  const payId = `client-${method.replace(/\s+/g, "-").slice(0, 24)}-${bid}`.slice(0, 120);
+  const st = String(status || "pending").slice(0, 40) || "pending";
+  const tx = st === "confirmed" ? `client-${bid}` : `pending-${bid}`;
+
+  const existing = await sql(`select id from bookings where booking_id = $1 or payment_id = $2 limit 1`, [
+    bid,
+    payId,
+  ]);
+  if (existing[0]) {
+    return { id: existing[0].id, bookingId: bid, paymentId: payId, duplicate: true };
+  }
+
+  const safeMeta = sanitizeBookingMeta({
+    ...(meta && typeof meta === "object" ? meta : {}),
+    details: details || "",
+  });
+  const id = crypto.randomBytes(16).toString("hex");
+  const guest = String(guestName || "Guest").slice(0, 120);
+  const mail = String(email || "").slice(0, 160);
+  const bookTitle = String(title || details || "").slice(0, 200);
+  const bookSubtitle = String(subtitle || "").slice(0, 300);
+
+  await sql(
+    `insert into bookings
+      (id, booking_id, payment_id, txid, pi_uid, kind, product_id, title, subtitle,
+       guest_name, email, amount_inr, amount_usd, amount_pi, guests, nights, memo,
+       payment_method, status, meta)
+     values
+      ($1,$2,$3,$4,'',$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'',$16,$17,$18::jsonb)`,
+    [
+      id,
+      bid,
+      payId,
+      tx,
+      k,
+      String(productId || "").slice(0, 120),
+      bookTitle,
+      bookSubtitle,
+      guest,
+      mail,
+      Number(amountInr) || 0,
+      Number(amountUsd) || 0,
+      Number(amountPi) || 0,
+      Number(guests) || 1,
+      Number(nights) || 1,
+      method,
+      st,
+      JSON.stringify(safeMeta),
+    ],
+  );
+
+  return { id, bookingId: bid, paymentId: payId, duplicate: false };
+}
+
+/** Admin list of hotel (or other kind) bookings — newest first. */
+export async function listBookingsAdmin({ kind = "hotel", limit = 100 } = {}) {
+  const k = String(kind || "hotel")
+    .trim()
+    .toLowerCase()
+    .slice(0, 40);
+  const lim = Math.min(200, Math.max(1, Number(limit) || 100));
+  const rows = await sql(
+    `select booking_id, kind, product_id, title, subtitle, guest_name, email,
+            amount_inr, amount_pi, guests, nights, payment_method, status, meta,
+            created_at
+     from bookings
+     where kind = $1
+     order by created_at desc
+     limit $2`,
+    [k, lim],
+  );
+  return {
+    bookings: rows.map((row) => {
+      let meta = row.meta;
+      if (typeof meta === "string") {
+        try {
+          meta = JSON.parse(meta);
+        } catch {
+          meta = {};
+        }
+      }
+      if (!meta || typeof meta !== "object") meta = {};
+      return {
+        bookingId: row.booking_id,
+        kind: row.kind,
+        productId: row.product_id || "",
+        title: row.title || "",
+        subtitle: row.subtitle || "",
+        guestName: row.guest_name || "",
+        email: row.email || "",
+        amountInr: Number(row.amount_inr) || 0,
+        amountPi: Number(row.amount_pi) || 0,
+        guests: Number(row.guests) || 1,
+        nights: Number(row.nights) || 1,
+        paymentMethod: row.payment_method || "",
+        status: row.status || "",
+        phone: meta.phone || meta.mobile || "",
+        details: meta.details || "",
+        createdAt: row.created_at,
+      };
+    }),
+  };
 }
