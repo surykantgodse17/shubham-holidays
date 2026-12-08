@@ -23,6 +23,7 @@
     { "source": "/api/flight-orders/lookup", "destination": "/api/flight-orders" },
     { "source": "/api/flight-orders/ticket", "destination": "/api/flight-orders" },
     { "source": "/api/recharge-orders/complete", "destination": "/api/recharge-orders" },
+    { "source": "/api/my-bookings", "destination": "/api/my-bookings" },
     { "source": "/api/recharge-orders", "destination": "/api/recharge-orders" },
     { "source": "/api/admin-notify/order", "destination": "/api/recharge-orders" },
     { "source": "/((?!api/|validation-key\\.txt$).*)", "destination": "/index.html" }

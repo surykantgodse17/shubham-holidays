@@ -8,6 +8,7 @@ import {
   connectPiForCheckout,
   formatPi,
   formatPiUsdRate,
+  getPiAccessToken,
   initialPiConnectionState,
   inrToPi,
   isPiSandbox,
@@ -57,6 +58,7 @@ function parseAmount(raw: string) {
 
 async function createOrder(body: Record<string, unknown>) {
   await ensureCsrfToken();
+  const token = getPiAccessToken();
   const res = await fetch("/api/recharge-orders", {
     method: "POST",
     credentials: "include",
@@ -64,6 +66,7 @@ async function createOrder(body: Record<string, unknown>) {
       "Content-Type": "application/json",
       Accept: "application/json",
       ...browserSessionHeaders(),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(body),
   });
