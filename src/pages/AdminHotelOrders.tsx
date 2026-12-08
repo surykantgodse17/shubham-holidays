@@ -94,7 +94,7 @@ export function AdminHotelOrders({ adminKey: keyProp, embedded = false }: Props)
         <div className="shell page-hero">
           <span className="eyebrow">Admin</span>
           <h1>Hotel bookings</h1>
-          <p>Recent hotel orders (Pi confirmed and UPI pending). Same admin key as flights.</p>
+          <p>Recent hotel orders. Same admin key as flights.</p>
         </div>
       )}
 

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BrandLogo } from "../components/BrandLogo";
-import { OfficeTiming } from "../components/OfficeTiming";
 import { Steps } from "../components/Steps";
 import { TriplePrice } from "../components/TriplePrice";
 import {
@@ -24,7 +23,6 @@ import {
   makeBookingId,
   type CartItem,
 } from "../lib/storage";
-import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
 
 function statusLabel(state: PiConnectionState): string {
   switch (state.status) {
@@ -198,56 +196,6 @@ export function Checkout() {
     }
   }
 
-  async function onUpiPaid() {
-    setError("");
-    setProcessing(true);
-    const bookingId = makeBookingId();
-    try {
-      // Fail-soft admin email — never block the customer's pending booking.
-      try {
-        await ensureCsrfToken();
-        await fetch("/api/recharge-orders", {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-            ...browserSessionHeaders(),
-          },
-          body: JSON.stringify({
-            purpose: "admin-notify",
-            bookingType: cart!.kind,
-            kind: cart!.kind,
-            serviceType: cart!.kind,
-            orderId: bookingId,
-            bookingId,
-            productId: cart!.id,
-            title: cart!.title,
-            subtitle: cart!.subtitle,
-            customerName: cart!.meta?.guest || cart!.meta?.passenger || "Guest",
-            customerEmail: cart!.meta?.email || "",
-            mobile: cart!.meta?.phone || cart!.meta?.mobile || "",
-            details: `${cart!.title} · ${cart!.subtitle}`,
-            amountInr: cart!.amount,
-            amountPi,
-            guests: Number(cart!.meta?.guests || 1),
-            nights: Number(cart!.meta?.nights || 1),
-            paymentMethod: "UPI QR (India)",
-            status: "pending",
-          }),
-        });
-      } catch {
-        /* ignore mail errors */
-      }
-      await finishBooking(bookingId, "UPI QR (India)", amountPi, {
-        status: "pending",
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save UPI booking.");
-      setProcessing(false);
-    }
-  }
-
   async function onRetryConnect() {
     setError("");
     const seed = initialPiConnectionState();
@@ -263,10 +211,10 @@ export function Checkout() {
       <div className="shell page-hero checkout-hero">
         <BrandLogo size="lg" />
         <span className="eyebrow">Checkout</span>
-        <h1>Choose payment</h1>
+        <h1>Pay with Pi</h1>
         <p>
-          Pay with Pi or UPI QR (India). Package amounts show as ₹, π, and $. Pi settles at{" "}
-          <strong>{formatPiUsdRate()}</strong>.
+          Pay with {isPiSandbox() ? "Test Pi" : "Pi"}. Package amounts show as ₹, π, and $. Pi settles
+          at <strong>{formatPiUsdRate()}</strong>.
         </p>
         <Steps
           items={
@@ -401,35 +349,6 @@ export function Checkout() {
             </div>
           )}
         </form>
-
-        <div className="panel checkout-pay-panel checkout-upi-panel">
-          <h2>Pay with UPI - Indian Payment</h2>
-          <p className="checkout-upi-lead">Pay with UPI QR (India)</p>
-          <div className="checkout-upi-qr-wrap">
-            <img
-              src="/gpay-upi-qr.jpg"
-              alt="UPI QR code for Shubham Holidays"
-              className="checkout-upi-qr"
-              width={320}
-              height={305}
-              decoding="async"
-            />
-          </div>
-          <p className="checkout-upi-scan">Scan with GPay / PhonePe / Paytm</p>
-          <p className="checkout-upi-brand">Shubham Holidays</p>
-          <OfficeTiming className="pay-note mt-085" />
-          <button
-            type="button"
-            className="btn btn-sea btn-block mt-1"
-            disabled={processing}
-            onClick={onUpiPaid}
-          >
-            {processing ? "Saving…" : "I Have Paid"}
-          </button>
-          <p className="pay-note mt-085">
-            After you pay, tap I Have Paid. We will review and confirm your booking — no automatic UPI verification.
-          </p>
-        </div>
       </div>
     </div>
   );
