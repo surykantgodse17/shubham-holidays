@@ -202,6 +202,8 @@ export async function notifyAdminNewOrder(payload) {
   let whatsappSent = false;
   let adminEmailStatus;
   let customerEmailStatus;
+  let adminEmailId = "";
+  let customerEmailId = "";
   const errors = [];
 
   const adminTo = String(process.env.RECHARGE_NOTIFY_EMAIL || "").trim();
@@ -210,6 +212,7 @@ export async function notifyAdminNewOrder(payload) {
       const sent = await sendResendEmail(adminTo, adminSubject, adminText);
       adminEmailSent = true;
       adminEmailStatus = sent.status;
+      adminEmailId = sent.id || "";
     } catch (err) {
       adminEmailStatus = err?.status;
       errors.push(`admin: ${err instanceof Error ? err.message : String(err)}`);
@@ -224,6 +227,7 @@ export async function notifyAdminNewOrder(payload) {
       const sent = await sendResendEmail(customerTo, customerSubject, customerText);
       customerEmailSent = true;
       customerEmailStatus = sent.status;
+      customerEmailId = sent.id || "";
     } catch (err) {
       customerEmailStatus = err?.status;
       errors.push(`customer: ${err instanceof Error ? err.message : String(err)}`);
@@ -251,6 +255,8 @@ export async function notifyAdminNewOrder(payload) {
     whatsappSent,
     adminEmailStatus,
     customerEmailStatus,
+    adminEmailId,
+    customerEmailId,
     emailStatus: adminEmailStatus,
     error: errors.join(" | ").slice(0, 500),
     skipped: !emailConfigured() && !whatsappConfigured(),
