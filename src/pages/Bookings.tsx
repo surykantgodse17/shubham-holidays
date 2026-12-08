@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { formatINR } from "../data/mock";
@@ -54,30 +54,27 @@ function statusLabel(b: MyBooking) {
 }
 
 export function Bookings() {
+  const [showFallback, setShowFallback] = useState(false);
   const [email, setEmail] = useState("");
   const [mobile, setMobile] = useState("");
-  const [piReady, setPiReady] = useState(() => Boolean(getPiAccessToken()));
   const [piUser, setPiUser] = useState("");
   const [bookings, setBookings] = useState<MyBooking[]>([]);
-  const [matchedBy, setMatchedBy] = useState<{ piUid?: boolean; email?: boolean; mobile?: boolean }>(
-    {},
-  );
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [ticketBusy, setTicketBusy] = useState("");
 
-  const load = useCallback(async () => {
+  const loadWithToken = useCallback(async (opts?: { email?: string; mobile?: string }) => {
     setError("");
     setBusy(true);
     try {
       await ensureCsrfToken();
       const token = getPiAccessToken();
       const params = new URLSearchParams();
-      if (email.trim()) params.set("email", email.trim());
-      if (mobile.trim()) params.set("mobile", mobile.trim().replace(/\D/g, ""));
-      if (!token && !email.trim() && !mobile.trim()) {
-        throw new Error("Sign in with Pi, or enter the email or mobile used for your booking.");
+      if (opts?.email?.trim()) params.set("email", opts.email.trim());
+      if (opts?.mobile?.trim()) params.set("mobile", opts.mobile.trim().replace(/\D/g, ""));
+      if (!token && !params.toString()) {
+        throw new Error("Sign in with Pi to see your bookings.");
       }
       const qs = params.toString() ? `?${params}` : "";
       const res = await fetch(`/api/my-bookings${qs}`, {
@@ -93,40 +90,51 @@ export function Bookings() {
         ok?: boolean;
         error?: string;
         bookings?: MyBooking[];
-        matchedBy?: { piUid?: boolean; email?: boolean; mobile?: boolean };
       };
       if (!res.ok || !data.ok) {
         throw new Error(data.error || "Could not load bookings.");
       }
       setBookings(data.bookings || []);
-      setMatchedBy(data.matchedBy || {});
       setLoaded(true);
+      setShowFallback(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load bookings.");
       setLoaded(true);
+      if (!getPiAccessToken()) setShowFallback(true);
     } finally {
       setBusy(false);
     }
-  }, [email, mobile]);
+  }, []);
 
-  async function onSignInPi() {
+  const ensurePiAndLoad = useCallback(async () => {
     setError("");
     setBusy(true);
     try {
-      const session = await authenticatePi();
-      setPiReady(Boolean(getPiAccessToken()));
-      setPiUser(session.username || "Pi user");
-      await load();
+      let token = getPiAccessToken();
+      if (!token) {
+        const session = await authenticatePi();
+        setPiUser(session.username || "Pi user");
+        token = getPiAccessToken();
+      }
+      if (!token) {
+        throw new Error("Pi sign-in required to load your bookings.");
+      }
+      await loadWithToken();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Pi sign-in failed.");
-    } finally {
+      setLoaded(true);
+      setShowFallback(true);
       setBusy(false);
     }
-  }
+  }, [loadWithToken]);
 
-  function onLookup(e: FormEvent) {
+  useEffect(() => {
+    void ensurePiAndLoad();
+  }, [ensurePiAndLoad]);
+
+  function onFallbackLookup(e: FormEvent) {
     e.preventDefault();
-    void load();
+    void loadWithToken({ email, mobile });
   }
 
   async function onDownloadTicket(bookingId: string) {
@@ -171,81 +179,71 @@ export function Bookings() {
       <div className="shell page-hero">
         <span className="eyebrow">Account</span>
         <h1>My bookings</h1>
-        <p>
-          View your tour packages, flights, hotels, and mobile recharges. Matched to your Pi account
-          and/or the email or mobile used when booking.
-        </p>
+        <p>Your tour packages, flights, hotels, and mobile recharges — loaded from your Pi account.</p>
       </div>
 
       <div className="shell">
-        <form className="panel" style={{ maxWidth: 560 }} onSubmit={onLookup}>
-          <div className="form-grid">
-            <div className="field full">
-              <label htmlFor="my-email">Email used for booking</label>
-              <input
-                id="my-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                autoComplete="email"
-              />
-            </div>
-            <div className="field full">
-              <label htmlFor="my-mobile">Mobile (recharge)</label>
-              <input
-                id="my-mobile"
-                inputMode="numeric"
-                value={mobile}
-                onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                placeholder="10-digit Indian mobile"
-                autoComplete="tel"
-              />
-            </div>
-          </div>
-          <div className="btn-row mt-115">
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              {busy ? "Loading…" : "Find my bookings"}
-            </button>
-            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void onSignInPi()}>
-              {piReady ? "Refresh with Pi" : isPiSandbox() ? "Sign in with Pi (sandbox)" : "Sign in with Pi"}
+        <div className="panel" style={{ maxWidth: 560 }}>
+          <div className="btn-row">
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void ensurePiAndLoad()}>
+              {busy
+                ? "Loading…"
+                : getPiAccessToken()
+                  ? "Refresh bookings"
+                  : isPiSandbox()
+                    ? "Sign in with Pi (sandbox)"
+                    : "Sign in with Pi"}
             </button>
           </div>
-          {piUser ? <p className="pay-note mt-085">Pi: @{piUser}</p> : null}
-          {matchedBy.piUid || matchedBy.email || matchedBy.mobile ? (
-            <p className="pay-note mt-055">
-              Matched by
-              {[matchedBy.piUid ? " Pi account" : "", matchedBy.email ? " email" : "", matchedBy.mobile ? " mobile" : ""]
-                .filter(Boolean)
-                .join(" ·")}
-              .
-            </p>
-          ) : null}
+          {piUser ? <p className="pay-note mt-085">Signed in as @{piUser}</p> : null}
           {error ? <p className="error-text">{error}</p> : null}
-        </form>
+
+          {showFallback && !getPiAccessToken() ? (
+            <form className="mt-125" onSubmit={onFallbackLookup}>
+              <p className="pay-note">Optional fallback if Pi sign-in is unavailable:</p>
+              <div className="form-grid mt-085">
+                <div className="field full">
+                  <label htmlFor="my-email">Email used for booking</label>
+                  <input
+                    id="my-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                  />
+                </div>
+                <div className="field full">
+                  <label htmlFor="my-mobile">Mobile (recharge)</label>
+                  <input
+                    id="my-mobile"
+                    inputMode="numeric"
+                    value={mobile}
+                    onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                    placeholder="10-digit Indian mobile"
+                    autoComplete="tel"
+                  />
+                </div>
+              </div>
+              <button type="submit" className="btn btn-ghost mt-115" disabled={busy}>
+                Look up by email / mobile
+              </button>
+            </form>
+          ) : null}
+        </div>
 
         <div className="panel mt-125">
-          {!loaded ? (
+          {busy && !loaded ? (
             <div className="empty">
-              <p>Sign in with Pi or enter your booking email / recharge mobile to load bookings.</p>
-              <div className="btn-row btn-row-center mt-1">
-                <Link to="/flights" className="btn btn-sea">
-                  Flights
-                </Link>
-                <Link to="/hotels" className="btn btn-ghost">
-                  Hotels
-                </Link>
-                <Link to="/explore" className="btn btn-ghost">
-                  Explore
-                </Link>
-                <Link to="/recharge" className="btn btn-ghost">
-                  Mobile Recharge
-                </Link>
-              </div>
+              <p>Signing in with Pi and loading your bookings…</p>
+            </div>
+          ) : !loaded ? (
+            <div className="empty">
+              <p>Sign in with Pi to see your bookings automatically.</p>
             </div>
           ) : bookings.length === 0 ? (
             <div className="empty">
-              <p>No bookings found for that identity yet.</p>
+              <p>No bookings for this Pi account yet.</p>
               <div className="btn-row btn-row-center mt-1">
                 <Link to="/flights" className="btn btn-sea">
                   Flights
