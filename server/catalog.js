@@ -34,6 +34,10 @@ const LISTINGS = [
   { id: "l4", title: "Rajasthan Fort Circuit", type: "Package", price: 42500 },
   { id: "l5", title: "Andaman Reef Snorkel", type: "Experience", price: 4800 },
   { id: "l6", title: "Mumbai Night Food Walk", type: "Partner", price: 2100 },
+  // International tour packages (same ids/prices as homepage — in-app Pi checkout)
+  { id: "intl-dubai", title: "Dubai", type: "Package", price: 64999 },
+  { id: "intl-singapore", title: "Singapore", type: "Package", price: 74999 },
+  { id: "intl-malaysia", title: "Malaysia", type: "Package", price: 54999 },
 ];
 
 /** Custom prepaid recharge: rc-{airtel|jio|vi}-{whole rupees}. Amount is the id, bounded here. */
