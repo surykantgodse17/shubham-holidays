@@ -8,7 +8,6 @@ import {
   domesticPackages,
   formatINR,
   internationalPackages,
-  whatsappBookUrl,
 } from "../data/mock";
 import { isPiSandbox } from "../lib/pi";
 
@@ -224,11 +223,11 @@ export function Home() {
         <div className="section-head">
           <span className="eyebrow">Abroad</span>
           <h2 id="international-packages-heading">International Tour Packages</h2>
-          <p>Handpicked getaways with flights, hotels, visas, and sightseeing — book on WhatsApp.</p>
+          <p>Handpicked getaways with flights, hotels, visas, and sightseeing — same calm booking flow from browse to confirm.</p>
         </div>
         <div className="listing-grid">
           {internationalPackages.map((pkg) => (
-            <article key={pkg.id} className="listing-card">
+            <Link key={pkg.id} to={`/explore/${pkg.id}`} className="listing-card">
               <img src={pkg.image} alt="" loading="lazy" />
               <div className="listing-body">
                 <span className="listing-tag listing-tag-intl">International</span>
@@ -249,17 +248,10 @@ export function Home() {
                     </strong>
                     <PiGcvPrice inr={pkg.price} />
                   </div>
-                  <a
-                    className="btn btn-sea btn-whatsapp"
-                    href={whatsappBookUrl(pkg.title, pkg.duration, pkg.price)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Book Now
-                  </a>
+                  <span className="btn-text">View →</span>
                 </div>
               </div>
-            </article>
+            </Link>
           ))}
         </div>
       </section>

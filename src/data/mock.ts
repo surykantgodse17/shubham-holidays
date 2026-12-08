@@ -365,10 +365,23 @@ export const rechargePlans: RechargePlan[] = [
   { id: "rc-jio-666", operator: "jio", amount: 666, label: "Long validity" },
 ];
 
-/** WhatsApp booking link for package cards. */
-export function whatsappBookUrl(packageTitle: string, duration: string, price: number): string {
-  const text = `Hi Shubham Holidays, I'd like to book: ${packageTitle} (${duration}) — ${formatINR(price)} per person.`;
-  return `https://wa.me/919372010677?text=${encodeURIComponent(text)}`;
+/** Resolve domestic listings or international packages for the in-app book → checkout flow. */
+export function findBookablePackage(id: string): Listing | null {
+  const listing = listings.find((l) => l.id === id);
+  if (listing) return listing;
+  const intl = internationalPackages.find((p) => p.id === id);
+  if (!intl) return null;
+  return {
+    id: intl.id,
+    title: intl.title,
+    type: "Package",
+    place: intl.place,
+    duration: intl.duration,
+    price: intl.price,
+    image: intl.image,
+    highlights: intl.inclusions,
+    description: `${intl.title} · ${intl.place} · ${intl.duration}. Includes ${intl.inclusions.join(", ")}.`,
+  };
 }
 
 export function cityName(code: string): string {

@@ -1,14 +1,14 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { formatINR, listings } from "../data/mock";
+import { findBookablePackage, formatINR } from "../data/mock";
 import { PiGcvPrice } from "../components/PiGcvPrice";
 import { setCart } from "../lib/storage";
 
 export function ExploreDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const listing = listings.find((l) => l.id === id);
+  const listing = id ? findBookablePackage(id) : null;
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [guests, setGuests] = useState("2");
   const [name, setName] = useState("");
