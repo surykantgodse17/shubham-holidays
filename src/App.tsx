@@ -16,7 +16,9 @@ import { Contact } from "./pages/Contact";
 import { Privacy } from "./pages/Privacy";
 import { Terms } from "./pages/Terms";
 import { MobileRecharge } from "./pages/MobileRecharge";
+import { AdminHub } from "./pages/AdminHub";
 import { AdminFlightTickets } from "./pages/AdminFlightTickets";
+import { AdminHotelOrders } from "./pages/AdminHotelOrders";
 import { AdminRechargeOrders } from "./pages/AdminRechargeOrders";
 import { AiHelpChat } from "./components/AiHelpChat";
 import { I18nProvider } from "./i18n/I18nProvider";
@@ -43,7 +45,9 @@ function AppChrome() {
         <Route path="/confirmation" element={<Confirmation />} />
         <Route path="/bookings" element={<Bookings />} />
         <Route path="/recharge" element={<MobileRecharge />} />
+        <Route path="/admin" element={<AdminHub />} />
         <Route path="/admin/flight-tickets" element={<AdminFlightTickets />} />
+        <Route path="/admin/hotel-orders" element={<AdminHotelOrders />} />
         <Route path="/admin/recharge-orders" element={<AdminRechargeOrders />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/privacy" element={<Privacy />} />

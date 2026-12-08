@@ -5,6 +5,7 @@ import {
   requireRechargeAdmin,
 } from "../../server/rechargeOrders.js";
 import { notifyAdminNewOrder, rechargeNotifyEnvStatus } from "../../server/rechargeNotify.js";
+import { savePendingClientBooking } from "../../server/bookings.js";
 import { readNodeBodyLimited, readWebBodyLimited } from "../../server/httpBody.js";
 import {
   paymentRateLimitWeb,
@@ -94,7 +95,34 @@ export async function POST(request) {
         status: body.status || "pending",
         notifyCustomer: body.notifyCustomer !== false,
       });
-      return Response.json({ ok: true, ...result, env: rechargeNotifyEnvStatus() });
+      // Persist hotel/flight/listing pending bookings for admin lists (fail-soft).
+      let persisted = null;
+      try {
+        persisted = await savePendingClientBooking({
+          bookingId: body.orderId || body.bookingId,
+          kind,
+          productId: body.productId,
+          title: body.title || body.details,
+          subtitle: body.subtitle,
+          guestName: body.customerName || body.guestName,
+          email: body.customerEmail || body.email,
+          amountInr: body.amountInr ?? body.amount,
+          amountPi: body.amountPi,
+          amountUsd: body.amountUsd,
+          guests: body.guests,
+          nights: body.nights,
+          paymentMethod: body.paymentMethod || "UPI",
+          status: body.status || "pending",
+          details: body.details,
+          meta: {
+            phone: body.mobile || body.phone || "",
+            mobile: body.mobile || body.phone || "",
+          },
+        });
+      } catch {
+        persisted = { error: true };
+      }
+      return Response.json({ ok: true, ...result, persisted, env: rechargeNotifyEnvStatus() });
     }
 
     const result = await createRechargeOrder({

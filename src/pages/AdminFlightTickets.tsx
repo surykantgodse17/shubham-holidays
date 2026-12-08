@@ -1,13 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
+
+type Props = {
+  adminKey?: string;
+  embedded?: boolean;
+};
 
 /**
  * Admin-only: upload a confirmed ticket PDF for a paid Order ID.
  * Auth: X-Admin-Key = FLIGHT_TICKET_ADMIN_KEY (server env). Key stays in sessionStorage only.
  */
-export function AdminFlightTickets() {
+export function AdminFlightTickets({ adminKey: keyProp, embedded = false }: Props) {
   const [adminKey, setAdminKey] = useState(() => {
+    if (keyProp) return keyProp;
     try {
       return sessionStorage.getItem("sh_flight_admin_key") || "";
     } catch {
@@ -20,11 +26,16 @@ export function AdminFlightTickets() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    if (keyProp) setAdminKey(keyProp);
+  }, [keyProp]);
+
   async function onUpload(e: FormEvent) {
     e.preventDefault();
     setError("");
     setStatus("");
-    if (!adminKey.trim()) {
+    const key = (keyProp || adminKey).trim();
+    if (!key) {
       setError("Enter the admin key.");
       return;
     }
@@ -44,7 +55,7 @@ export function AdminFlightTickets() {
     setBusy(true);
     try {
       try {
-        sessionStorage.setItem("sh_flight_admin_key", adminKey.trim());
+        sessionStorage.setItem("sh_flight_admin_key", key);
       } catch {
         /* ignore */
       }
@@ -61,7 +72,7 @@ export function AdminFlightTickets() {
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          "X-Admin-Key": adminKey.trim(),
+          "X-Admin-Key": key,
           ...browserSessionHeaders(),
         },
         body: JSON.stringify({
@@ -75,7 +86,9 @@ export function AdminFlightTickets() {
       if (!res.ok || !data.ok) {
         throw new Error(data.error || "Upload failed.");
       }
-      setStatus(`Uploaded ${data.filename || file.name} (${data.bytes ?? file.size} bytes) for ${orderId.trim().toUpperCase()}.`);
+      setStatus(
+        `Uploaded ${data.filename || file.name} (${data.bytes ?? file.size} bytes) for ${orderId.trim().toUpperCase()}.`,
+      );
       setFile(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed.");
@@ -85,26 +98,31 @@ export function AdminFlightTickets() {
   }
 
   return (
-    <div className="page">
-      <div className="shell page-hero">
-        <span className="eyebrow">Admin</span>
-        <h1>Upload flight ticket</h1>
-        <p>Attach the confirmed ticket PDF to a paid Order ID. Customers download it from Flights.</p>
-      </div>
-      <div className="shell">
+    <div className={embedded ? undefined : "page"}>
+      {!embedded && (
+        <div className="shell page-hero">
+          <span className="eyebrow">Admin</span>
+          <h1>Upload flight ticket</h1>
+          <p>Attach the confirmed ticket PDF to a paid Order ID. Customers download it from Flights.</p>
+        </div>
+      )}
+      <div className={embedded ? undefined : "shell"}>
         <form className="panel" onSubmit={onUpload} style={{ maxWidth: 520 }}>
+          {embedded ? <h2>Upload flight ticket</h2> : null}
           <div className="form-grid">
-            <div className="field full">
-              <label htmlFor="admin-key">Admin key</label>
-              <input
-                id="admin-key"
-                type="password"
-                autoComplete="off"
-                value={adminKey}
-                onChange={(e) => setAdminKey(e.target.value)}
-                required
-              />
-            </div>
+            {!embedded && (
+              <div className="field full">
+                <label htmlFor="admin-key">Admin key</label>
+                <input
+                  id="admin-key"
+                  type="password"
+                  autoComplete="off"
+                  value={adminKey}
+                  onChange={(e) => setAdminKey(e.target.value)}
+                  required
+                />
+              </div>
+            )}
             <div className="field full">
               <label htmlFor="admin-order">Order ID</label>
               <input

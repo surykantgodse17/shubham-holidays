@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
 import { TriplePrice } from "../components/TriplePrice";
@@ -28,12 +28,18 @@ type Draft = {
   status: string;
 };
 
+type Props = {
+  adminKey?: string;
+  embedded?: boolean;
+};
+
 /**
  * Admin: process PENDING recharge orders.
  * Auth: X-Admin-Key = FLIGHT_TICKET_ADMIN_KEY (same as flight tickets).
  */
-export function AdminRechargeOrders() {
+export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Props) {
   const [adminKey, setAdminKey] = useState(() => {
+    if (keyProp) return keyProp;
     try {
       return sessionStorage.getItem("sh_flight_admin_key") || "";
     } catch {
@@ -48,14 +54,19 @@ export function AdminRechargeOrders() {
   const [listError, setListError] = useState("");
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
 
+  useEffect(() => {
+    if (keyProp) setAdminKey(keyProp);
+  }, [keyProp]);
+
   const load = useCallback(async () => {
     setListError("");
-    if (!adminKey.trim()) {
+    const key = (keyProp || adminKey).trim();
+    if (!key) {
       setListError("Enter the admin key.");
       return;
     }
     try {
-      sessionStorage.setItem("sh_flight_admin_key", adminKey.trim());
+      sessionStorage.setItem("sh_flight_admin_key", key);
     } catch {
       /* ignore */
     }
@@ -65,7 +76,7 @@ export function AdminRechargeOrders() {
       credentials: "include",
       headers: {
         Accept: "application/json",
-        "X-Admin-Key": adminKey.trim(),
+        "X-Admin-Key": key,
         ...browserSessionHeaders(),
       },
     });
@@ -74,14 +85,21 @@ export function AdminRechargeOrders() {
       error?: string;
       orders?: AdminOrder[];
       notifyEnv?: { emailConfigured?: boolean; whatsappConfigured?: boolean };
+      env?: { emailConfigured?: boolean; whatsappConfigured?: boolean };
     };
     if (!res.ok || !data.ok) {
       setListError(data.error || "Could not load orders.");
       return;
     }
     setOrders(data.orders || []);
-    setNotifyEnv(data.notifyEnv || null);
-  }, [adminKey]);
+    setNotifyEnv(data.notifyEnv || data.env || null);
+  }, [adminKey, keyProp]);
+
+  useEffect(() => {
+    if (embedded && (keyProp || adminKey).trim()) {
+      void load();
+    }
+  }, [embedded, keyProp, adminKey, load]);
 
   function draftFor(orderNo: number): Draft {
     return (
@@ -112,6 +130,7 @@ export function AdminRechargeOrders() {
 
   async function complete(orderNo: number, status: "SUCCESSFUL" | "FAILED") {
     const d = draftFor(orderNo);
+    const key = (keyProp || adminKey).trim();
     patchDraft(orderNo, { busy: true, error: "", status: "" });
     try {
       await ensureCsrfToken();
@@ -131,7 +150,7 @@ export function AdminRechargeOrders() {
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          "X-Admin-Key": adminKey.trim(),
+          "X-Admin-Key": key,
           ...browserSessionHeaders(),
         },
         body: JSON.stringify(body),
@@ -161,43 +180,60 @@ export function AdminRechargeOrders() {
   }
 
   return (
-    <div className="page">
-      <div className="shell page-hero">
-        <span className="eyebrow">Admin</span>
-        <h1>Recharge orders</h1>
-        <p>
-          Enter Transaction ID, upload a screenshot, then mark Successful or Failed. Uses the same
-          admin key as flight tickets (FLIGHT_TICKET_ADMIN_KEY).
-        </p>
-      </div>
+    <div className={embedded ? undefined : "page"}>
+      {!embedded && (
+        <div className="shell page-hero">
+          <span className="eyebrow">Admin</span>
+          <h1>Recharge orders</h1>
+          <p>
+            Enter Transaction ID, upload a screenshot, then mark Successful or Failed. Uses the same
+            admin key as flight tickets (FLIGHT_TICKET_ADMIN_KEY).
+          </p>
+        </div>
+      )}
 
-      <div className="shell">
-        <form className="panel" onSubmit={onUnlock} style={{ maxWidth: 520 }}>
-          <div className="field full">
-            <label htmlFor="rc-admin-key">Admin key</label>
-            <input
-              id="rc-admin-key"
-              type="password"
-              autoComplete="off"
-              value={adminKey}
-              onChange={(e) => setAdminKey(e.target.value)}
-              required
-            />
-          </div>
-          <button type="submit" className="btn btn-primary mt-115">
-            Load orders
-          </button>
-          {listError && <p className="error-text">{listError}</p>}
-          {notifyEnv && (
-            <p className="pay-note mt-085">
-              Notifications: email {notifyEnv.emailConfigured ? "configured" : "not configured"};
-              WhatsApp {notifyEnv.whatsappConfigured ? "configured" : "not configured"}. Orders still
-              appear here with a New badge when PENDING.
-            </p>
-          )}
-        </form>
+      <div className={embedded ? undefined : "shell"}>
+        {!embedded && (
+          <form className="panel" onSubmit={onUnlock} style={{ maxWidth: 520 }}>
+            <div className="field full">
+              <label htmlFor="rc-admin-key">Admin key</label>
+              <input
+                id="rc-admin-key"
+                type="password"
+                autoComplete="off"
+                value={adminKey}
+                onChange={(e) => setAdminKey(e.target.value)}
+                required
+              />
+            </div>
+            <button type="submit" className="btn btn-primary mt-115">
+              Load orders
+            </button>
+            {listError && <p className="error-text">{listError}</p>}
+            {notifyEnv && (
+              <p className="pay-note mt-085">
+                Notifications: email {notifyEnv.emailConfigured ? "configured" : "not configured"};
+                WhatsApp {notifyEnv.whatsappConfigured ? "configured" : "not configured"}. Orders
+                still appear here with a New badge when PENDING.
+              </p>
+            )}
+          </form>
+        )}
 
-        <div className="listing-grid mt-125">
+        {embedded && (
+          <>
+            <h2>Recharge orders</h2>
+            {listError && <p className="error-text">{listError}</p>}
+            {notifyEnv && (
+              <p className="pay-note">
+                Notifications: email {notifyEnv.emailConfigured ? "configured" : "not configured"};
+                WhatsApp {notifyEnv.whatsappConfigured ? "configured" : "not configured"}.
+              </p>
+            )}
+          </>
+        )}
+
+        <div className={`listing-grid${embedded ? " mt-1" : " mt-125"}`}>
           {orders.map((o) => {
             const d = draftFor(o.orderNo);
             return (
