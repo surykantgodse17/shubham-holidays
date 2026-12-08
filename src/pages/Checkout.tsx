@@ -24,6 +24,7 @@ import {
   makeBookingId,
   type CartItem,
 } from "../lib/storage";
+import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
 
 function statusLabel(state: PiConnectionState): string {
   switch (state.status) {
@@ -202,6 +203,35 @@ export function Checkout() {
     setProcessing(true);
     const bookingId = makeBookingId();
     try {
+      // Fail-soft admin email — never block the customer's pending booking.
+      try {
+        await ensureCsrfToken();
+        await fetch("/api/admin-notify/order", {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            ...browserSessionHeaders(),
+          },
+          body: JSON.stringify({
+            bookingType: cart!.kind,
+            kind: cart!.kind,
+            orderId: bookingId,
+            bookingId,
+            customerName: cart!.meta?.guest || cart!.meta?.passenger || "Guest",
+            customerEmail: cart!.meta?.email || "",
+            mobile: cart!.meta?.phone || cart!.meta?.mobile || "",
+            details: `${cart!.title} · ${cart!.subtitle}`,
+            amountInr: cart!.amount,
+            amountPi,
+            paymentMethod: "UPI QR (India)",
+            status: "pending",
+          }),
+        });
+      } catch {
+        /* ignore mail errors */
+      }
       await finishBooking(bookingId, "UPI QR (India)", amountPi, {
         status: "pending",
       });
