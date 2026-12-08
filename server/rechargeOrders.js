@@ -83,15 +83,16 @@ export async function createRechargeOrder(input) {
   const customerEmail = String(input.customerEmail || input.email || "")
     .trim()
     .slice(0, 160);
+  const piUid = String(input.piUid || "").trim().slice(0, 120);
 
   const id = newId();
   const rows = await sql(
     `insert into recharge_orders (
        id, mobile, company, amount_inr, payment_method, status,
-       pi_payment_id, pi_txid, customer_email, is_new
-     ) values ($1,$2,$3,$4,$5,'PENDING',$6,$7,$8,true)
+       pi_payment_id, pi_txid, customer_email, pi_uid, is_new
+     ) values ($1,$2,$3,$4,$5,'PENDING',$6,$7,$8,$9,true)
      returning id, order_no, mobile, company, amount_inr, payment_method, status,
-               transaction_id, customer_email, created_at, updated_at, completed_at, is_new,
+               transaction_id, customer_email, pi_uid, created_at, updated_at, completed_at, is_new,
                pi_payment_id, pi_txid, notify_email_sent, notify_whatsapp_sent, notify_error,
                (screenshot is not null) as has_screenshot, screenshot_filename`,
     [
@@ -103,6 +104,7 @@ export async function createRechargeOrder(input) {
       String(input.piPaymentId || "").slice(0, 120),
       String(input.piTxid || "").slice(0, 120),
       customerEmail,
+      piUid,
     ],
   );
   const order = mapRow(rows[0], { includeAdmin: true });

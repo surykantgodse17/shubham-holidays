@@ -18,6 +18,7 @@ import {
   FLIGHT_TICKET_MAX_PDF_BYTES,
 } from "./server/flightTickets.js";
 import { notifyAdminNewOrder } from "./server/rechargeNotify.js";
+import { listMyBookings } from "./server/myBookings.js";
 import { createCheckoutSession, consumeCheckoutSession } from "./server/checkout.js";
 import { claimA2uPayout, getA2uStatus, resolveIncompleteA2u } from "./server/a2u.js";
 import {
@@ -375,6 +376,38 @@ async function createApp() {
     }
   });
 
+  app.get("/api/my-bookings", ...protect, async (req, res) => {
+    try {
+      let piUid = "";
+      const auth = req.headers.authorization || "";
+      if (/^Bearer\s+/i.test(String(auth))) {
+        try {
+          const caller = await requirePiCaller(auth, req.headers.host || "");
+          piUid = caller.uid || "";
+        } catch (err) {
+          if (!req.query?.email && !req.query?.mobile) {
+            const status = err?.status || 401;
+            res.status(status).json({ ok: false, error: err?.message || "Pi sign-in required." });
+            return;
+          }
+        }
+      }
+      const data = await listMyBookings({
+        piUid,
+        email: req.query?.email || "",
+        mobile: req.query?.mobile || "",
+      });
+      res.json({ ok: true, ...data });
+    } catch (err) {
+      const status = err?.status || 500;
+      const safe =
+        status === 400 || status === 401 || status === 403 || status === 503
+          ? err.message
+          : "Could not load bookings.";
+      res.status(status).json({ ok: false, error: safe });
+    }
+  });
+
   const rechargeAdminJson = express.json({
     limit: Math.ceil(RECHARGE_SCREENSHOT_MAX_BYTES * 1.4) + 8192,
   });
@@ -468,6 +501,16 @@ async function createApp() {
         res.json({ ok: true, order });
         return;
       }
+      let piUid = String(req.body?.piUid || "").trim();
+      const authHdr = req.headers.authorization || "";
+      if (!piUid && /^Bearer\s+/i.test(String(authHdr))) {
+        try {
+          const caller = await requirePiCaller(authHdr, req.headers.host || "");
+          piUid = caller.uid || "";
+        } catch {
+          /* demo without Pi token */
+        }
+      }
       const result = await createRechargeOrder({
         mobile: req.body?.mobile,
         company: req.body?.company,
@@ -476,6 +519,7 @@ async function createApp() {
         piPaymentId: req.body?.piPaymentId,
         piTxid: req.body?.piTxid,
         customerEmail: req.body?.customerEmail || req.body?.email,
+        piUid,
       });
       res.json({ ok: true, ...result });
     } catch (err) {

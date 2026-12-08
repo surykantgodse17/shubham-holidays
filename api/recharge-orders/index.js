@@ -8,6 +8,7 @@ import {
 } from "../../server/rechargeOrders.js";
 import { notifyAdminNewOrder, rechargeNotifyEnvStatus } from "../../server/rechargeNotify.js";
 import { savePendingClientBooking } from "../../server/bookings.js";
+import { requirePiCaller } from "../../server/payments.js";
 import { readNodeBodyLimited, readWebBodyLimited } from "../../server/httpBody.js";
 import {
   paymentRateLimitWeb,
@@ -143,6 +144,17 @@ export async function POST(request) {
       return Response.json({ ok: true, ...result, persisted, env: rechargeNotifyEnvStatus() });
     }
 
+    let piUid = String(body.piUid || "").trim();
+    const auth = request.headers.get("authorization") || "";
+    if (!piUid && /^Bearer\s+/i.test(auth)) {
+      try {
+        const caller = await requirePiCaller(auth, request.headers.get("host") || "");
+        piUid = caller.uid || "";
+      } catch {
+        /* sandbox / demo create without Pi token is allowed */
+      }
+    }
+
     const result = await createRechargeOrder({
       mobile: body.mobile,
       company: body.company,
@@ -151,6 +163,7 @@ export async function POST(request) {
       piPaymentId: body.piPaymentId,
       piTxid: body.piTxid,
       customerEmail: body.customerEmail || body.email,
+      piUid,
     });
     return Response.json({ ok: true, ...result });
   } catch (err) {
