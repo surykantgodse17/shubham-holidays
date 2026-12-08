@@ -100,6 +100,7 @@ export function MobileRecharge() {
   const [step, setStep] = useState<Step>("form");
   const [operator, setOperator] = useState<RechargeOperatorId>("jio");
   const [mobile, setMobile] = useState("");
+  const [confirmEmail, setConfirmEmail] = useState("");
   const [amountInput, setAmountInput] = useState("200");
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
@@ -183,6 +184,7 @@ export function MobileRecharge() {
         company: displayOp,
         amountInr: amount,
         paymentMethod: "UPI",
+        customerEmail: confirmEmail.trim(),
       });
       setOrder(created);
       setStep("processing");
@@ -212,7 +214,7 @@ export function MobileRecharge() {
         memo: `Shubham Holidays · ${displayOp} recharge`.slice(0, 120),
         bookingId,
         guestName: mobile.replace(/\D/g, ""),
-        email: "recharge@shubhamholidays.local",
+        email: confirmEmail.trim() || "recharge@shubhamholidays.local",
         title: `${displayOp} prepaid`,
         subtitle: `${mobile} · Custom amount`,
         amountInr: amount,
@@ -224,6 +226,7 @@ export function MobileRecharge() {
         paymentMethod: "Pi",
         piPaymentId: result.paymentId || "",
         piTxid: result.txid || "",
+        customerEmail: confirmEmail.trim(),
       });
       setOrder(created);
       setStep("processing");
@@ -248,6 +251,7 @@ export function MobileRecharge() {
         paymentMethod: "Pi",
         piPaymentId: result.paymentId || "",
         piTxid: "",
+        customerEmail: confirmEmail.trim(),
       });
       setOrder(created);
       setStep("processing");
@@ -546,6 +550,20 @@ export function MobileRecharge() {
                   setError("");
                 }}
                 required
+              />
+            </div>
+            <div className="field full">
+              <label htmlFor="confirmEmail">Email (for confirmation)</label>
+              <input
+                id="confirmEmail"
+                type="email"
+                autoComplete="email"
+                placeholder="Optional"
+                value={confirmEmail}
+                onChange={(e) => {
+                  setConfirmEmail(e.target.value);
+                  setError("");
+                }}
               />
             </div>
           </div>

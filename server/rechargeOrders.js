@@ -5,7 +5,11 @@
 import crypto from "node:crypto";
 import { sql } from "./db.js";
 import { requireFlightTicketAdmin } from "./flightTickets.js";
-import { notifyNewRechargeOrder, rechargeNotifyEnvStatus } from "./rechargeNotify.js";
+import {
+  notifyNewRechargeOrder,
+  notifyRechargeStatus,
+  rechargeNotifyEnvStatus,
+} from "./rechargeNotify.js";
 
 export const RECHARGE_SCREENSHOT_MAX_BYTES = 1_800_000;
 
@@ -31,6 +35,7 @@ function mapRow(row, { includeAdmin = false } = {}) {
     paymentMethod: row.payment_method,
     status: row.status,
     transactionId: row.transaction_id || "",
+    customerEmail: row.customer_email || "",
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     completedAt: row.completed_at || null,
@@ -75,14 +80,18 @@ export async function createRechargeOrder(input) {
     throw err;
   }
 
+  const customerEmail = String(input.customerEmail || input.email || "")
+    .trim()
+    .slice(0, 160);
+
   const id = newId();
   const rows = await sql(
     `insert into recharge_orders (
        id, mobile, company, amount_inr, payment_method, status,
-       pi_payment_id, pi_txid, is_new
-     ) values ($1,$2,$3,$4,$5,'PENDING',$6,$7,true)
+       pi_payment_id, pi_txid, customer_email, is_new
+     ) values ($1,$2,$3,$4,$5,'PENDING',$6,$7,$8,true)
      returning id, order_no, mobile, company, amount_inr, payment_method, status,
-               transaction_id, created_at, updated_at, completed_at, is_new,
+               transaction_id, customer_email, created_at, updated_at, completed_at, is_new,
                pi_payment_id, pi_txid, notify_email_sent, notify_whatsapp_sent, notify_error,
                (screenshot is not null) as has_screenshot, screenshot_filename`,
     [
@@ -93,6 +102,7 @@ export async function createRechargeOrder(input) {
       paymentMethod,
       String(input.piPaymentId || "").slice(0, 120),
       String(input.piTxid || "").slice(0, 120),
+      customerEmail,
     ],
   );
   const order = mapRow(rows[0], { includeAdmin: true });
@@ -136,7 +146,7 @@ export async function getRechargeOrderPublic(orderNo) {
   }
   const rows = await sql(
     `select id, order_no, mobile, company, amount_inr, payment_method, status,
-            transaction_id, created_at, updated_at, completed_at
+            transaction_id, customer_email, created_at, updated_at, completed_at
      from recharge_orders where order_no = $1 limit 1`,
     [no],
   );
@@ -151,7 +161,7 @@ export async function getRechargeOrderPublic(orderNo) {
 export async function listRechargeOrdersAdmin() {
   const rows = await sql(
     `select id, order_no, mobile, company, amount_inr, payment_method, status,
-            transaction_id, created_at, updated_at, completed_at, is_new,
+            transaction_id, customer_email, created_at, updated_at, completed_at, is_new,
             pi_payment_id, pi_txid, notify_email_sent, notify_whatsapp_sent, notify_error,
             (screenshot is not null) as has_screenshot, screenshot_filename
      from recharge_orders
@@ -235,7 +245,7 @@ export async function completeRechargeOrderAdmin(input) {
          completed_at = now()
      where order_no = $1
      returning id, order_no, mobile, company, amount_inr, payment_method, status,
-               transaction_id, created_at, updated_at, completed_at, is_new,
+               transaction_id, customer_email, created_at, updated_at, completed_at, is_new,
                pi_payment_id, pi_txid, notify_email_sent, notify_whatsapp_sent, notify_error,
                (screenshot is not null) as has_screenshot, screenshot_filename`,
     [
@@ -247,5 +257,14 @@ export async function completeRechargeOrderAdmin(input) {
       screenshotType,
     ],
   );
-  return mapRow(rows[0], { includeAdmin: true });
+  const order = mapRow(rows[0], { includeAdmin: true });
+
+  // Fail-soft status mail to admin + customer
+  try {
+    await notifyRechargeStatus(order);
+  } catch {
+    /* ignore */
+  }
+
+  return order;
 }
