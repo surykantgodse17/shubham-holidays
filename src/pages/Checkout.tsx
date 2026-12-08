@@ -206,7 +206,7 @@ export function Checkout() {
       // Fail-soft admin email — never block the customer's pending booking.
       try {
         await ensureCsrfToken();
-        await fetch("/api/admin-notify/order", {
+        await fetch("/api/recharge-orders", {
           method: "POST",
           credentials: "include",
           headers: {
@@ -215,8 +215,10 @@ export function Checkout() {
             ...browserSessionHeaders(),
           },
           body: JSON.stringify({
+            purpose: "admin-notify",
             bookingType: cart!.kind,
             kind: cart!.kind,
+            serviceType: cart!.kind,
             orderId: bookingId,
             bookingId,
             customerName: cart!.meta?.guest || cart!.meta?.passenger || "Guest",

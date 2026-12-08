@@ -1,15 +1,13 @@
 /**
- * Admin new-order notifications (email via Resend; optional WhatsApp).
- * Never invent secrets. Fail-soft — callers must not fail the booking if notify fails.
+ * Admin + customer booking emails (Resend) and optional WhatsApp to admin.
+ * Fail-soft — callers must never fail the booking if notify fails.
  *
  * Email:
- *   RECHARGE_NOTIFY_EMAIL + RESEND_API_KEY (optional RESEND_FROM;
- *   default from: Shubham Holidays <onboarding@resend.dev>)
+ *   RECHARGE_NOTIFY_EMAIL + RESEND_API_KEY
+ *   optional RESEND_FROM (default: Shubham Holidays <onboarding@resend.dev>)
  *
- * WhatsApp (optional):
- *   RECHARGE_NOTIFY_WHATSAPP_TO
- *   + WHATSAPP_API_URL + WHATSAPP_API_TOKEN
- *   OR TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_WHATSAPP_FROM
+ * Caveat: onboarding@resend.dev can only deliver to the Resend account owner.
+ * Customer delivery requires a verified domain and RESEND_FROM on that domain.
  */
 
 function emailConfigured() {
@@ -38,6 +36,9 @@ export function rechargeNotifyEnvStatus() {
   return {
     emailConfigured: emailConfigured(),
     whatsappConfigured: whatsappConfigured(),
+    resendFrom:
+      String(process.env.RESEND_FROM || "").trim() ||
+      "Shubham Holidays <onboarding@resend.dev> (default — owner-only until verified domain)",
     requiredIfWanted: {
       email: ["RECHARGE_NOTIFY_EMAIL", "RESEND_API_KEY", "optional RESEND_FROM"],
       whatsapp: [
@@ -45,6 +46,8 @@ export function rechargeNotifyEnvStatus() {
         "WHATSAPP_API_URL + WHATSAPP_API_TOKEN",
         "— or — TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM",
       ],
+      customerDelivery:
+        "Verified Resend domain + RESEND_FROM on that domain (onboarding@resend.dev cannot mail customers)",
     },
   };
 }
@@ -73,26 +76,35 @@ function formatAmountLine(amountInr, amountPi) {
   return parts.length ? parts.join(" / ") : "—";
 }
 
-function buildAdminOrderText(payload) {
+function buildOrderLines(payload, { forCustomer = false } = {}) {
   const type = bookingTypeLabel(payload.bookingType || payload.kind);
   const lines = [
-    `New ${type} order`,
+    forCustomer ? `Shubham Holidays — ${type} update` : `New ${type} order`,
     `Booking type: ${type}`,
     `Order / Booking ID: ${payload.orderId || payload.bookingId || "—"}`,
-    `Customer: ${payload.customerName || payload.guestName || "—"}`,
-    `Email / contact: ${payload.customerEmail || payload.email || "—"}`,
-    `Details: ${payload.details || payload.title || "—"}`,
-    `Amount: ${formatAmountLine(payload.amountInr, payload.amountPi)}`,
-    `Payment method: ${payload.paymentMethod || "—"}`,
-    `Status: ${payload.status || "—"}`,
   ];
-  if (payload.mobile) lines.splice(5, 0, `Mobile: ${payload.mobile}`);
-  if (payload.company) lines.splice(6, 0, `Company: ${payload.company}`);
+  if (!forCustomer) {
+    lines.push(`Customer: ${payload.customerName || payload.guestName || "—"}`);
+    lines.push(`Email / contact: ${payload.customerEmail || payload.email || "—"}`);
+  } else {
+    lines.push(`Name: ${payload.customerName || payload.guestName || "—"}`);
+  }
+  if (payload.mobile) lines.push(`Mobile: ${payload.mobile}`);
+  if (payload.company) lines.push(`Company: ${payload.company}`);
+  lines.push(`Details: ${payload.details || payload.title || "—"}`);
+  lines.push(`Amount: ${formatAmountLine(payload.amountInr, payload.amountPi)}`);
+  lines.push(`Payment method: ${payload.paymentMethod || "—"}`);
+  lines.push(`Status: ${payload.status || "—"}`);
+  if (payload.transactionId) lines.push(`Transaction ID: ${payload.transactionId}`);
   if (payload.extra) lines.push(String(payload.extra).slice(0, 500));
+  if (forCustomer) {
+    lines.push("");
+    lines.push("Thank you for choosing Shubham Holidays.");
+  }
   return lines.join("\n");
 }
 
-/** Send via Resend; throws on non-2xx with status in message. Returns { status, id }. */
+/** Send via Resend; throws on non-2xx. Returns { status, id }. */
 export async function sendResendEmail(to, subject, text) {
   const key = String(process.env.RESEND_API_KEY || "").trim();
   const from = String(process.env.RESEND_FROM || "Shubham Holidays <onboarding@resend.dev>").trim();
@@ -163,29 +175,58 @@ async function sendTwilioWhatsApp(to, text) {
   }
 }
 
+function looksLikeEmail(value) {
+  const e = String(value || "").trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && !e.endsWith(".local");
+}
+
 /**
- * Best-effort admin new-order notify for any booking type.
- * @returns {{ emailSent: boolean, whatsappSent: boolean, error: string, skipped: boolean, emailStatus?: number }}
+ * Fail-soft admin (+ optional customer) email for any booking type.
  */
 export async function notifyAdminNewOrder(payload) {
   const type = bookingTypeLabel(payload.bookingType || payload.kind);
   const orderId = payload.orderId || payload.bookingId || "—";
-  const text = buildAdminOrderText(payload);
-  const subject = `New ${type} order · ${orderId}`;
-  let emailSent = false;
+  const status = String(payload.status || "—");
+  const adminText = buildOrderLines(payload, { forCustomer: false });
+  const customerText = buildOrderLines(payload, { forCustomer: true });
+  const adminSubject = `New ${type} order · ${orderId}`;
+  const customerSubject =
+    String(status).toUpperCase() === "SUCCESSFUL"
+      ? `Recharge Successful · ${orderId}`
+      : String(status).toUpperCase() === "FAILED"
+        ? `Recharge failed · ${orderId}`
+        : `${type} confirmation · ${orderId}`;
+
+  let adminEmailSent = false;
+  let customerEmailSent = false;
   let whatsappSent = false;
-  let emailStatus;
+  let adminEmailStatus;
+  let customerEmailStatus;
   const errors = [];
 
-  const emailTo = String(process.env.RECHARGE_NOTIFY_EMAIL || "").trim();
-  if (emailTo && emailConfigured()) {
+  const adminTo = String(process.env.RECHARGE_NOTIFY_EMAIL || "").trim();
+  if (adminTo && emailConfigured()) {
     try {
-      const sent = await sendResendEmail(emailTo, subject, text);
-      emailSent = true;
-      emailStatus = sent.status;
+      const sent = await sendResendEmail(adminTo, adminSubject, adminText);
+      adminEmailSent = true;
+      adminEmailStatus = sent.status;
     } catch (err) {
-      emailStatus = err?.status;
-      errors.push(err instanceof Error ? err.message : String(err));
+      adminEmailStatus = err?.status;
+      errors.push(`admin: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  const customerTo = String(payload.customerEmail || payload.email || "").trim();
+  const sendCustomer =
+    payload.notifyCustomer !== false && looksLikeEmail(customerTo) && emailConfigured();
+  if (sendCustomer) {
+    try {
+      const sent = await sendResendEmail(customerTo, customerSubject, customerText);
+      customerEmailSent = true;
+      customerEmailStatus = sent.status;
+    } catch (err) {
+      customerEmailStatus = err?.status;
+      errors.push(`customer: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 
@@ -193,9 +234,9 @@ export async function notifyAdminNewOrder(payload) {
   if (waTo && whatsappConfigured()) {
     try {
       if (String(process.env.WHATSAPP_API_URL || "").trim()) {
-        await sendWhatsAppHttp(waTo, text);
+        await sendWhatsAppHttp(waTo, adminText);
       } else {
-        await sendTwilioWhatsApp(waTo, text);
+        await sendTwilioWhatsApp(waTo, adminText);
       }
       whatsappSent = true;
     } catch (err) {
@@ -204,29 +245,54 @@ export async function notifyAdminNewOrder(payload) {
   }
 
   return {
-    emailSent,
+    emailSent: adminEmailSent,
+    adminEmailSent,
+    customerEmailSent,
     whatsappSent,
-    emailStatus,
+    adminEmailStatus,
+    customerEmailStatus,
+    emailStatus: adminEmailStatus,
     error: errors.join(" | ").slice(0, 500),
     skipped: !emailConfigured() && !whatsappConfigured(),
     env: rechargeNotifyEnvStatus(),
   };
 }
 
-/** Recharge-specific wrapper (keeps existing call sites). */
+/** Recharge new-order wrapper. */
 export async function notifyNewRechargeOrder(order) {
   return notifyAdminNewOrder({
     bookingType: "recharge",
     kind: "recharge",
     orderId: `Order No. ${order.orderNo}`,
     bookingId: String(order.orderNo),
-    customerName: order.mobile,
-    customerEmail: "",
+    customerName: order.customerName || order.mobile,
+    customerEmail: order.customerEmail || "",
     mobile: order.mobile,
     company: order.company,
     details: `${order.company} prepaid recharge`,
     amountInr: order.amountInr,
     paymentMethod: order.paymentMethod,
     status: order.status || "PENDING",
+    notifyCustomer: true,
+  });
+}
+
+/** Recharge final status mail to admin + customer. */
+export async function notifyRechargeStatus(order) {
+  return notifyAdminNewOrder({
+    bookingType: "recharge",
+    kind: "recharge",
+    orderId: `Order No. ${order.orderNo}`,
+    bookingId: String(order.orderNo),
+    customerName: order.customerName || order.mobile,
+    customerEmail: order.customerEmail || "",
+    mobile: order.mobile,
+    company: order.company,
+    details: `${order.company} prepaid recharge`,
+    amountInr: order.amountInr,
+    paymentMethod: order.paymentMethod,
+    status: order.status,
+    transactionId: order.transactionId || "",
+    notifyCustomer: true,
   });
 }

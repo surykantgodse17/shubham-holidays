@@ -387,6 +387,34 @@ async function createApp() {
 
   app.post("/api/recharge-orders", ...protectPay, async (req, res) => {
     try {
+      if (String(req.body?.purpose || "") === "admin-notify") {
+        const kind = String(req.body?.bookingType || req.body?.kind || req.body?.serviceType || "").trim();
+        const orderId = String(req.body?.orderId || req.body?.bookingId || "")
+          .trim()
+          .slice(0, 64);
+        if (!kind || !orderId) {
+          res.status(400).json({ ok: false, error: "Missing booking type or order ID." });
+          return;
+        }
+        const notify = await notifyAdminNewOrder({
+          bookingType: kind,
+          kind,
+          orderId,
+          bookingId: orderId,
+          customerName: String(req.body?.customerName || req.body?.guestName || "Guest").slice(0, 120),
+          customerEmail: String(req.body?.customerEmail || req.body?.email || "").slice(0, 160),
+          mobile: String(req.body?.mobile || req.body?.phone || "").slice(0, 20),
+          company: String(req.body?.company || "").slice(0, 80),
+          details: String(req.body?.details || req.body?.title || "").slice(0, 400),
+          amountInr: Number(req.body?.amountInr) || 0,
+          amountPi: Number(req.body?.amountPi) || 0,
+          paymentMethod: String(req.body?.paymentMethod || "UPI").slice(0, 80),
+          status: String(req.body?.status || "pending").slice(0, 40),
+          notifyCustomer: req.body?.notifyCustomer !== false,
+        });
+        res.json({ ok: true, ...notify });
+        return;
+      }
       const result = await createRechargeOrder({
         mobile: req.body?.mobile,
         company: req.body?.company,
@@ -394,6 +422,7 @@ async function createApp() {
         paymentMethod: req.body?.paymentMethod,
         piPaymentId: req.body?.piPaymentId,
         piTxid: req.body?.piTxid,
+        customerEmail: req.body?.customerEmail || req.body?.email,
       });
       res.json({ ok: true, ...result });
     } catch (err) {

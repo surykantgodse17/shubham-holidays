@@ -1,4 +1,10 @@
-import { createRechargeOrder, getRechargeOrderPublic, listRechargeOrdersAdmin, requireRechargeAdmin } from "../../server/rechargeOrders.js";
+import {
+  createRechargeOrder,
+  getRechargeOrderPublic,
+  listRechargeOrdersAdmin,
+  requireRechargeAdmin,
+} from "../../server/rechargeOrders.js";
+import { notifyAdminNewOrder, rechargeNotifyEnvStatus } from "../../server/rechargeNotify.js";
 import { readNodeBodyLimited, readWebBodyLimited } from "../../server/httpBody.js";
 import {
   paymentRateLimitWeb,
@@ -25,7 +31,7 @@ export async function GET(request) {
     try {
       requireRechargeAdmin(request.headers.get("x-admin-key") || request.headers.get("authorization"));
       const data = await listRechargeOrdersAdmin();
-      return Response.json({ ok: true, ...data });
+      return Response.json({ ok: true, ...data, env: rechargeNotifyEnvStatus() });
     } catch (err) {
       const status = err?.status || 500;
       const safe =
@@ -67,6 +73,30 @@ export async function POST(request) {
     const bodyRead = await readWebBodyLimited(request, BODY_MAX);
     if (!bodyRead.ok) return bodyRead.response;
     const body = bodyRead.text ? JSON.parse(bodyRead.text) : {};
+
+    // Folded former /api/admin-notify/order — stay within Vercel Hobby 12-function limit
+    if (body.purpose === "admin-notify") {
+      const kind = body.bookingType || body.kind || body.serviceType || "";
+      const result = await notifyAdminNewOrder({
+        bookingType: kind,
+        kind,
+        bookingId: body.bookingId,
+        orderId: body.orderId || body.bookingId,
+        customerName: body.customerName || body.guestName,
+        customerEmail: body.customerEmail || body.email,
+        paymentMethod: body.paymentMethod,
+        amountInr: body.amountInr ?? body.amount,
+        amountPi: body.amountPi,
+        amountUsd: body.amountUsd,
+        mobile: body.mobile || body.phone,
+        company: body.company,
+        details: body.details || body.title,
+        status: body.status || "pending",
+        notifyCustomer: body.notifyCustomer !== false,
+      });
+      return Response.json({ ok: true, ...result, env: rechargeNotifyEnvStatus() });
+    }
+
     const result = await createRechargeOrder({
       mobile: body.mobile,
       company: body.company,
@@ -74,6 +104,7 @@ export async function POST(request) {
       paymentMethod: body.paymentMethod,
       piPaymentId: body.piPaymentId,
       piTxid: body.piTxid,
+      customerEmail: body.customerEmail || body.email,
     });
     return Response.json({ ok: true, ...result });
   } catch (err) {
