@@ -34,7 +34,11 @@ export function HotelBook() {
     );
   }
 
-  const total = hotel.pricePerNight * Math.max(1, nights);
+  const total =
+    typeof (hotel as { totalInr?: number }).totalInr === "number" &&
+    Number((hotel as { totalInr?: number }).totalInr) > 0
+      ? Number((hotel as { totalInr?: number }).totalInr)
+      : hotel.pricePerNight * Math.max(1, nights);
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();

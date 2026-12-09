@@ -111,7 +111,7 @@ export async function createCheckoutSession({
 
   await purgeCheckoutSessions();
 
-  const priced = priceFromCatalog({ kind, productId, guests, nights });
+  const priced = await priceFromCatalog({ kind, productId, guests, nights });
   const amountUsd = priced.amountUsd;
   const amountPi = usdToPi(amountUsd);
   if (!(amountUsd > 0) || !(amountPi > 0)) {
@@ -205,8 +205,8 @@ export async function consumeCheckoutSession({ checkoutId, browserId, bookingId,
     throw err;
   }
 
-  // Re-price from catalog to ensure still matches locked amounts.
-  const priced = priceFromCatalog({
+  // Re-price from catalog / TBO offer to ensure still matches locked amounts.
+  const priced = await priceFromCatalog({
     kind: row.kind,
     productId: row.product_id,
     guests: row.guests,

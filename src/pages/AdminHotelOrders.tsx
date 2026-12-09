@@ -136,8 +136,16 @@ export function AdminHotelOrders({ adminKey: keyProp, embedded = false }: Props)
             <article key={b.bookingId} className="panel">
               <div className="summary-row">
                 <span>{b.bookingId}</span>
-                <span className={`badge ${b.status === "pending" ? "badge-amber" : "badge"}`}>
-                  {b.status}
+                <span
+                  className={`badge ${
+                    b.status === "pending"
+                      ? "badge-amber"
+                      : b.status === "failed"
+                        ? "badge-sample"
+                        : "badge"
+                  }`}
+                >
+                  {b.status === "failed" ? "failed — refund pending" : b.status}
                 </span>
               </div>
               <div className="summary-row">

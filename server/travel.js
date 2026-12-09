@@ -1,10 +1,18 @@
 /**
- * Travel search — flights use Amadeus when AMADEUS_CLIENT_ID/SECRET are set
- * (still behind browser-session, same-origin, and rate-limit guards on /api/*).
- * Hotels stay India sample data with a ₹1000 operator markup for display.
+ * Travel search — TBO (when TBO_* env set) → else Amadeus flights / India hotel sample.
+ * Still behind browser-session, same-origin, and rate-limit guards on /api/*.
  */
 
 import { SAMPLE_FLIGHT, getHotel } from "./catalog.js";
+import {
+  mapTboFlightResult,
+  mapTboHotelResult,
+  tboConfigured,
+  tboHotelMarkupInr,
+  tboSearchFlights,
+  tboSearchHotels,
+} from "./tbo.js";
+import { saveTboOffer } from "./tboOffers.js";
 
 const AMADEUS_HOST = String(process.env.AMADEUS_HOST || "https://test.api.amadeus.com").replace(
   /\/$/,
@@ -998,18 +1006,72 @@ function sampleFlightRow() {
   };
 }
 
+export function travelSearchMode() {
+  if (tboConfigured()) return "tbo";
+  if (hasAmadeus()) return "amadeus";
+  return "sample";
+}
+
 export async function searchFlights({ from, to, date, adults }) {
   const origin = normalizeAirport(from, "DEL");
   const dest = normalizeAirport(to, "GOI");
   const departDate = date || defaultDate(14);
   const pax = Math.min(6, Math.max(1, Number(adults) || 1));
 
+  if (tboConfigured()) {
+    try {
+      const { traceId, results } = await tboSearchFlights({
+        from: origin,
+        to: dest,
+        date: departDate,
+        adults: pax,
+      });
+      const flights = [];
+      for (let i = 0; i < Math.min(results.length, 20); i += 1) {
+        const mapped = mapTboFlightResult(results[i], i, {
+          from: origin,
+          to: dest,
+          adults: pax,
+          traceId,
+        });
+        if (!(mapped.amountInr > 0)) continue;
+        const offer = await saveTboOffer({
+          kind: "flight",
+          title: `${mapped.ui.airline} ${mapped.ui.flightNo}`,
+          subtitle: `${mapped.ui.from} → ${mapped.ui.to}`,
+          amountInr: mapped.amountInr,
+          netInr: mapped.netInr,
+          markupInr: mapped.markupInr,
+          guests: pax,
+          nights: 1,
+          payload: mapped.payload,
+        });
+        flights.push({ ...mapped.ui, id: offer.productId, price: mapped.amountInr });
+      }
+      return {
+        source: "live",
+        message: "Live results from TBO flight search (INR + admin markup).",
+        piRate: "1 Pi = $314159",
+        provider: "tbo",
+        flights,
+      };
+    } catch (err) {
+      return {
+        source: "error",
+        message: err instanceof Error ? err.message : "TBO flight search failed.",
+        piRate: "1 Pi = $314159",
+        provider: "tbo",
+        flights: [],
+      };
+    }
+  }
+
   if (!hasAmadeus()) {
     const flights = origin === SAMPLE_FLIGHT.from && dest === SAMPLE_FLIGHT.to ? [sampleFlightRow()] : [];
     return {
       source: "sample",
       message:
-        "Live flight search needs AMADEUS_CLIENT_ID and AMADEUS_CLIENT_SECRET. Showing sample data until those are set.",
+        "Live flight search needs TBO_* or AMADEUS_CLIENT_ID/SECRET. Showing sample data until those are set.",
       piRate: "1 Pi = $314159",
       flights,
     };
@@ -1038,12 +1100,71 @@ export async function searchFlights({ from, to, date, adults }) {
 
 export async function searchHotels({
   city,
-  checkin: _checkin,
-  nights: _nights,
-  adults: _adults,
-  children: _children,
+  checkin,
+  nights,
+  adults,
+  children,
 }) {
   const code = normalizeIndiaHotelCity(city, "BOM");
+
+  if (tboConfigured()) {
+    try {
+      const searched = await tboSearchHotels({
+        city: code,
+        checkin: checkin || defaultDate(7),
+        nights,
+        adults,
+        children,
+      });
+      const hotels = [];
+      for (let i = 0; i < Math.min(searched.hotels.length, 25); i += 1) {
+        const mapped = mapTboHotelResult(searched.hotels[i], i, {
+          city: code,
+          nights: searched.nights,
+          adults: searched.adults,
+          children: searched.children,
+          checkIn: searched.checkIn,
+          checkOut: searched.checkOut,
+        });
+        if (!(mapped.amountInr > 0) || !mapped.payload.bookingCode) continue;
+        const offer = await saveTboOffer({
+          kind: "hotel",
+          title: mapped.ui.name,
+          subtitle: `${mapped.ui.area} · ${searched.nights} night(s)`,
+          amountInr: mapped.amountInr,
+          netInr: mapped.netInr,
+          markupInr: mapped.markupInr,
+          guests: searched.adults,
+          nights: searched.nights,
+          payload: mapped.payload,
+        });
+        hotels.push({
+          ...mapped.ui,
+          id: offer.productId,
+          pricePerNight: mapped.ui.pricePerNight,
+          totalInr: mapped.amountInr,
+        });
+      }
+      return {
+        source: "live",
+        message: "Live hotel rates from TBO (INR + admin markup).",
+        piRate: "1 Pi = $314159",
+        provider: "tbo",
+        hotels,
+        markupInr: tboHotelMarkupInr(),
+      };
+    } catch (err) {
+      return {
+        source: "error",
+        message: err instanceof Error ? err.message : "TBO hotel search failed.",
+        piRate: "1 Pi = $314159",
+        provider: "tbo",
+        hotels: [],
+        markupInr: tboHotelMarkupInr(),
+      };
+    }
+  }
+
   const hotels = SAMPLE_HOTEL_ROWS.filter((h) => h.city === code);
   const priced = hotels.length
     ? hotels
@@ -1057,7 +1178,7 @@ export async function searchHotels({
   return {
     source: "sample",
     message:
-      "India hotel sample data. Live rates (when enabled) include ₹1000 operator markup before display.",
+      "India hotel sample data. Live rates (when TBO_* is set) include admin markup before display.",
     piRate: "1 Pi = $314159",
     hotels: withHotelMarkup(priced),
     markupInr: HOTEL_LIVE_RATE_MARKUP_INR,

@@ -117,7 +117,7 @@ export function Checkout() {
     bookingId: string,
     paymentMethod: string,
     amountPiPaid: number,
-    opts: { status: "confirmed" | "demo" | "pending"; paymentId?: string; txid?: string },
+    opts: { status: "confirmed" | "demo" | "pending" | "failed"; paymentId?: string; txid?: string },
   ) {
     const guestName = cart!.meta?.guest || cart!.meta?.passenger || "Guest";
     const email = cart!.meta?.email || "guest@example.com";
@@ -163,12 +163,20 @@ export function Checkout() {
         title: cart!.title,
         subtitle: cart!.subtitle,
         amountInr: cart!.amount,
+        meta: cart!.meta || {},
       });
+      const bookingStatus =
+        result.bookingStatus === "failed" ? "failed" : ("confirmed" as const);
       await finishBooking(bookingId, "Pi (Mainnet)", result.amountPi, {
-        status: "confirmed",
+        status: bookingStatus,
         paymentId: result.paymentId,
         txid: result.txid,
       });
+      if (bookingStatus === "failed") {
+        setError(
+          "Pi payment succeeded but the supplier booking failed. A refund has been marked pending — we emailed you and our team.",
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Pi payment failed.");
     } finally {

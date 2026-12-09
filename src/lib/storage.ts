@@ -15,8 +15,8 @@ export type BookingRecord = CartItem & {
   guestName: string;
   email: string;
   paymentMethod: string;
-  /** Pi confirmed; local demo; legacy pending review. */
-  status: "confirmed" | "demo" | "pending";
+  /** Pi confirmed; local demo; pending review; TBO failed → refund pending. */
+  status: "confirmed" | "demo" | "pending" | "failed";
 };
 
 const CART_KEY = "shubham-holidays-cart";

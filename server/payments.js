@@ -9,7 +9,16 @@
 import { verifyOrderTicket } from "./orders.js";
 import { piAmountsEqual } from "./pricing.js";
 import { sql } from "./db.js";
-import { saveConfirmedBooking } from "./bookings.js";
+import { saveConfirmedBooking, updateBookingStatus } from "./bookings.js";
+import {
+  assertTboPriceAcceptable,
+  tboBookFlight,
+  tboBookHotel,
+  tboConfigured,
+  tboFareQuote,
+  tboPreBookHotel,
+} from "./tbo.js";
+import { getTboOffer, isTboProductId } from "./tboOffers.js";
 
 /**
  * Platform API base. Staging vs Mainnet is the Server API key + SDK sandbox flag —
@@ -151,7 +160,7 @@ function paymentUserUid(payment) {
 async function assertPaymentMatchesOrder(payment, caller, orderTokenFromBody) {
   const meta = payment?.metadata || {};
   const orderToken = String(orderTokenFromBody || meta.orderToken || meta.order_token || "").trim();
-  const order = verifyOrderTicket(orderToken, caller.uid);
+  const order = await verifyOrderTicket(orderToken, caller.uid);
 
   const payUid = paymentUserUid(payment);
   if (!payUid || payUid !== caller.uid) {
@@ -285,6 +294,47 @@ export async function completePayment(
     host: requestHost,
   });
 
+  const baseMeta = {
+    ...(bookingDetails.meta && typeof bookingDetails.meta === "object" ? bookingDetails.meta : {}),
+    piUsername: caller.username || "",
+  };
+
+  // Pi is settled first. For TBO products, book supplier next; on failure mark refund_pending.
+  let status = "confirmed";
+  let meta = { ...baseMeta };
+  let tboResult = null;
+
+  if (tboConfigured() && isTboProductId(order.productId)) {
+    try {
+      tboResult = await fulfillTboAfterPi({
+        order,
+        guestName: bookingDetails.guestName,
+        email: bookingDetails.email,
+        phone: baseMeta.phone || baseMeta.mobile || "",
+        gender: baseMeta.gender || "",
+        bookingId: bookingDetails.bookingId || order.bookingId,
+      });
+      meta = {
+        ...meta,
+        provider: "tbo",
+        tboPnr: tboResult.pnr || "",
+        tboBookingId: tboResult.bookingId || "",
+        tboConfirmation: tboResult.confirmationNo || "",
+        tboStatus: String(tboResult.rawStatus || tboResult.status || "ok"),
+      };
+      status = "confirmed";
+    } catch (err) {
+      status = "failed";
+      meta = {
+        ...meta,
+        provider: "tbo",
+        refundStatus: "pending",
+        refundReason: err instanceof Error ? err.message.slice(0, 400) : "TBO booking failed",
+        tboError: err instanceof Error ? err.message.slice(0, 400) : "TBO booking failed",
+      };
+    }
+  }
+
   const booking = await saveConfirmedBooking({
     bookingId: bookingDetails.bookingId || order.bookingId,
     paymentId: id,
@@ -295,11 +345,67 @@ export async function completePayment(
     email: bookingDetails.email,
     title: order.title,
     subtitle: bookingDetails.subtitle,
-    meta: {
-      ...(bookingDetails.meta && typeof bookingDetails.meta === "object" ? bookingDetails.meta : {}),
-      piUsername: caller.username || "",
-    },
+    meta,
+    status,
   });
 
-  return { ...piResult, booking };
+  return { ...piResult, booking, tbo: tboResult || null };
+}
+
+/**
+ * Re-quote then book with TBO after Pi payment is verified.
+ */
+async function fulfillTboAfterPi({ order, guestName, email, phone, gender, bookingId }) {
+  const offer = await getTboOffer(order.productId);
+  if (!offer) {
+    const err = new Error("TBO offer expired after payment. Refund will be arranged.");
+    err.status = 409;
+    throw err;
+  }
+  const lockedInr = Number(order.amountInr) || offer.amountInr;
+
+  if (offer.kind === "flight") {
+    const quote = await tboFareQuote({
+      traceId: offer.payload.traceId,
+      resultIndex: offer.payload.resultIndex,
+    });
+    assertTboPriceAcceptable(lockedInr, quote.priced.amountInr);
+    return tboBookFlight({
+      traceId: quote.traceId,
+      resultIndex: quote.resultIndex,
+      isLcc: offer.payload.isLcc || quote.isLcc,
+      guestName,
+      email,
+      phone,
+      gender,
+      adults: offer.payload.adults || offer.guests || 1,
+    });
+  }
+
+  if (offer.kind === "hotel") {
+    const pre = await tboPreBookHotel(offer.payload.bookingCode);
+    assertTboPriceAcceptable(lockedInr, pre.priced.amountInr);
+    return tboBookHotel({
+      bookingCode: pre.bookingCode,
+      guestName,
+      email,
+      phone,
+      netAmount: pre.netInr,
+      clientReferenceId: bookingId,
+      skipPreBook: true,
+      preBooked: pre,
+    });
+  }
+
+  const err = new Error("Unsupported TBO offer kind.");
+  err.status = 400;
+  throw err;
+}
+
+/** Exported for admin/tools — record manual refund progress on a failed TBO order. */
+export async function markPiRefundProgress(paymentId, refundStatus = "pending") {
+  return updateBookingStatus(paymentId, {
+    status: "failed",
+    metaPatch: { refundStatus: String(refundStatus || "pending").slice(0, 40) },
+  });
 }
