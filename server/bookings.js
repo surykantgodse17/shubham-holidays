@@ -55,6 +55,7 @@ export async function saveConfirmedBooking({
   title,
   subtitle,
   meta,
+  status = "confirmed",
 }) {
   const id = crypto.randomBytes(16).toString("hex");
   const bid = String(bookingId || order?.bookingId || "").trim().slice(0, 64);
@@ -72,6 +73,7 @@ export async function saveConfirmedBooking({
   }
 
   const safeMeta = sanitizeBookingMeta(meta);
+  const st = String(status || "confirmed").slice(0, 40) || "confirmed";
 
   const kind = String(order?.kind || "");
   const amountInr = Number(order?.amountInr || 0) || 0;
@@ -87,7 +89,7 @@ export async function saveConfirmedBooking({
        guest_name, email, amount_inr, amount_usd, amount_pi, guests, nights, memo,
        payment_method, status, meta)
      values
-      ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'confirmed',$19::jsonb)`,
+      ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb)`,
     [
       id,
       bid,
@@ -108,6 +110,7 @@ export async function saveConfirmedBooking({
       Number(order?.nights || 1) || 1,
       String(order?.memo || "").slice(0, 120),
       "Pi",
+      st,
       JSON.stringify(safeMeta),
     ],
   );
@@ -122,17 +125,49 @@ export async function saveConfirmedBooking({
       customerName: guest,
       customerEmail: mail,
       mobile: String(safeMeta.phone || safeMeta.mobile || "").slice(0, 20),
-      details: [bookTitle, bookSubtitle].filter(Boolean).join(" · "),
+      details: [
+        bookTitle,
+        bookSubtitle,
+        st === "failed" ? `refund_pending: ${safeMeta.tboError || safeMeta.refundReason || ""}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
       amountInr,
       amountPi,
       paymentMethod: "Pi",
-      status: "confirmed",
+      status: st,
     });
   } catch {
     /* ignore */
   }
 
-  return { id, bookingId: bid, paymentId: payId, txid: tx, duplicate: false };
+  return { id, bookingId: bid, paymentId: payId, txid: tx, status: st, duplicate: false };
+}
+
+/** Merge meta + status after TBO fulfill / refund path. */
+export async function updateBookingStatus(paymentId, { status, metaPatch }) {
+  const payId = String(paymentId || "").trim();
+  if (!payId) return null;
+  const rows = await sql(`select id, meta, status from bookings where payment_id = $1 limit 1`, [payId]);
+  const row = rows[0];
+  if (!row) return null;
+  let meta = row.meta;
+  if (typeof meta === "string") {
+    try {
+      meta = JSON.parse(meta);
+    } catch {
+      meta = {};
+    }
+  }
+  if (!meta || typeof meta !== "object") meta = {};
+  const merged = sanitizeBookingMeta({ ...meta, ...(metaPatch || {}) });
+  const st = String(status || row.status || "confirmed").slice(0, 40);
+  await sql(`update bookings set status = $2, meta = $3::jsonb where id = $1`, [
+    row.id,
+    st,
+    JSON.stringify(merged),
+  ]);
+  return { id: row.id, status: st, meta: merged };
 }
 
 /**
@@ -268,6 +303,10 @@ export async function listBookingsAdmin({ kind = "hotel", limit = 100 } = {}) {
         status: row.status || "",
         phone: meta.phone || meta.mobile || "",
         details: meta.details || "",
+        refundStatus: meta.refundStatus || "",
+        tboPnr: meta.tboPnr || "",
+        tboConfirmation: meta.tboConfirmation || "",
+        tboError: meta.tboError || "",
         createdAt: row.created_at,
       };
     }),

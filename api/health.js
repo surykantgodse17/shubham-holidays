@@ -1,7 +1,11 @@
+import { travelSearchMode } from "../server/travel.js";
+
 export async function GET() {
+  const mode = travelSearchMode();
   return Response.json({
     ok: true,
-    searchMode: "sample",
+    searchMode: mode === "tbo" || mode === "amadeus" ? "live" : "sample",
+    provider: mode,
     piRate: "1 Pi = $314159",
   });
 }

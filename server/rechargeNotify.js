@@ -190,11 +190,14 @@ export async function notifyAdminNewOrder(payload) {
   const adminText = buildOrderLines(payload, { forCustomer: false });
   const customerText = buildOrderLines(payload, { forCustomer: true });
   const adminSubject = `New ${type} order · ${orderId}`;
+  const statusUp = String(status || "").toUpperCase();
   const customerSubject =
-    String(status).toUpperCase() === "SUCCESSFUL"
+    statusUp === "SUCCESSFUL"
       ? `Recharge Successful · ${orderId}`
-      : String(status).toUpperCase() === "FAILED"
-        ? `Recharge failed · ${orderId}`
+      : statusUp === "FAILED" || statusUp.includes("FAILED")
+        ? type.toLowerCase().includes("recharge")
+          ? `Recharge failed · ${orderId}`
+          : `${type} failed — refund pending · ${orderId}`
         : `${type} confirmation · ${orderId}`;
 
   let adminEmailSent = false;

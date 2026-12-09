@@ -18,6 +18,7 @@ export const PI_SDK_URL = "https://sdk.minepi.com/pi-sdk.js";
  */
 
 export type PiPaymentResult = {
+  bookingStatus?: string;
   mode: "pi" | "sandbox-demo";
   paymentId?: string;
   txid?: string;
@@ -457,6 +458,8 @@ async function postBridgeOnce(
     orderToken?: string;
     memo?: string;
     checkoutId?: string;
+    data?: { booking?: { status?: string }; tbo?: unknown };
+    ok?: boolean;
   } = {};
   try {
     data = text ? (JSON.parse(text) as typeof data) : {};
@@ -669,12 +672,16 @@ export async function payWithPi(opts: {
                 amountInr: opts.amountInr ?? 0,
                 meta: opts.meta || {},
               })
-                .then(() =>
+                .then((completeData) =>
                   finish(true, {
                     mode: "pi",
                     paymentId,
                     txid,
                     amountPi,
+                    bookingStatus: String(
+                      (completeData as { data?: { booking?: { status?: string } } })?.data?.booking
+                        ?.status || "confirmed",
+                    ),
                   }),
                 )
                 .catch((err: Error) =>

@@ -5,6 +5,7 @@
  */
 
 import { catalogInrToUsd, CATALOG_INR_PER_USD } from "./pricing.js";
+import { getTboOffer, isTboProductId } from "./tboOffers.js";
 
 /**
  * Custom Pi flight booking amounts (customer-entered fare).
@@ -188,7 +189,7 @@ function withUsd(row) {
 /**
  * @param {{ kind: string, productId: string, guests?: number, nights?: number }} input
  */
-export function priceFromCatalog(input) {
+export async function priceFromCatalog(input) {
   const kind = String(input.kind || "").trim().toLowerCase();
   const productId = String(input.productId || input.id || "").trim();
   const guests = Math.min(6, Math.max(1, Number(input.guests) || 1));
@@ -198,6 +199,25 @@ export function priceFromCatalog(input) {
     const err = new Error("Missing product id.");
     err.status = 400;
     throw err;
+  }
+
+  // TBO live offers — amount already includes server markup; do not trust client.
+  if (isTboProductId(productId)) {
+    const offer = await getTboOffer(productId);
+    if (!offer || offer.kind !== kind) {
+      const err = new Error("TBO offer expired or unknown. Search again.");
+      err.status = 404;
+      throw err;
+    }
+    return withUsd({
+      kind: offer.kind,
+      productId: offer.productId,
+      title: offer.title,
+      amountInr: offer.amountInr,
+      guests: offer.guests || guests,
+      nights: offer.nights || nights,
+      tboOfferId: offer.id,
+    });
   }
 
   if (kind === "flight") {

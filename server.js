@@ -131,10 +131,13 @@ async function createApp() {
     next();
   });
 
-  app.get("/api/health", (_req, res) => {
+  app.get("/api/health", async (_req, res) => {
+    const { travelSearchMode } = await import("./server/travel.js");
+    const mode = travelSearchMode();
     res.json({
       ok: true,
-      searchMode: "sample",
+      searchMode: mode === "tbo" || mode === "amadeus" ? "live" : "sample",
+      provider: mode,
       piRate: "1 Pi = $314159",
     });
   });
@@ -229,7 +232,7 @@ async function createApp() {
         bookingId: req.body?.bookingId,
         memo: req.body?.memo,
       });
-      const order = createOrderTicket({
+      const order = await createOrderTicket({
         uid: caller.uid,
         bookingId: locked.bookingId || req.body?.bookingId,
         kind: locked.kind,

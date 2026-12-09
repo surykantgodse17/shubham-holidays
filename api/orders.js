@@ -43,7 +43,7 @@ export async function POST(request) {
       memo: body.memo,
     });
 
-    const order = createOrderTicket({
+    const order = await createOrderTicket({
       uid: caller.uid,
       bookingId: locked.bookingId || body.bookingId,
       kind: locked.kind,

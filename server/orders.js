@@ -33,7 +33,7 @@ function fromB64url(str) {
   return Buffer.from(b64, "base64");
 }
 
-export function createOrderTicket({ uid, bookingId, kind, productId, guests, nights, memo }) {
+export async function createOrderTicket({ uid, bookingId, kind, productId, guests, nights, memo }) {
   const key = signingKey();
   if (!key) {
     const err = new Error(
@@ -50,8 +50,8 @@ export function createOrderTicket({ uid, bookingId, kind, productId, guests, nig
     throw err;
   }
 
-  // Catalog → USD → GCV π (never client amountInr / market Pi).
-  const priced = priceFromCatalog({ kind, productId, guests, nights });
+  // Catalog / TBO offer → USD → GCV π (never client amountInr / market Pi).
+  const priced = await priceFromCatalog({ kind, productId, guests, nights });
   const amountUsd = priced.amountUsd;
   const amountPi = usdToPi(amountUsd);
   if (!(amountUsd > 0) || !(amountPi > 0)) {
@@ -95,7 +95,7 @@ export function createOrderTicket({ uid, bookingId, kind, productId, guests, nig
   };
 }
 
-export function verifyOrderTicket(orderToken, expectedUid) {
+export async function verifyOrderTicket(orderToken, expectedUid) {
   const key = signingKey();
   if (!key) {
     const err = new Error("Pi payments are not configured on the server yet.");
@@ -152,7 +152,7 @@ export function verifyOrderTicket(orderToken, expectedUid) {
     throw err;
   }
 
-  const priced = priceFromCatalog({
+  const priced = await priceFromCatalog({
     kind: payload.kind,
     productId: payload.productId,
     guests: payload.guests,
