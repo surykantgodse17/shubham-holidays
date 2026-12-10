@@ -7,9 +7,11 @@ type AdminOrder = {
   orderNo: number;
   mobile: string;
   company: string;
+  circle?: string;
   amountInr: number;
   paymentMethod: string;
   status: string;
+  refundPending?: boolean;
   transactionId: string;
   isNew: boolean;
   hasScreenshot: boolean;
@@ -18,6 +20,10 @@ type AdminOrder = {
   notifyEmailSent?: boolean;
   notifyWhatsappSent?: boolean;
   notifyError?: string;
+  pay2allClientId?: string;
+  pay2allTxnId?: string;
+  pay2allUtr?: string;
+  pay2allLastMessage?: string;
 };
 
 type Draft = {
@@ -33,9 +39,24 @@ type Props = {
   embedded?: boolean;
 };
 
+function statusBadgeClass(status: string, refundPending?: boolean) {
+  const s = status.toUpperCase();
+  if (s === "PENDING" || s === "PROVIDER_PENDING") return "badge badge-amber";
+  if (s === "FAILED" || s === "REFUND_PENDING" || refundPending) return "badge badge-sample";
+  return "badge";
+}
+
+function statusLabel(status: string, refundPending?: boolean) {
+  if (status === "PROVIDER_PENDING") return "PROVIDER PENDING";
+  if (status === "REFUND_PENDING") return "REFUND PENDING";
+  if (status === "FAILED" && refundPending) return "FAILED · REFUND PENDING";
+  return status;
+}
+
 /**
- * Admin: process PENDING recharge orders.
- * Auth: X-Admin-Key = FLIGHT_TICKET_ADMIN_KEY (same as flight tickets).
+ * Admin hub Mobile Recharge tab: process PENDING recharge orders.
+ * With Pay2All: Approve & Recharge / Check status / Mark refunded.
+ * Without: Mark Successful / Failed (manual txn id) — unchanged.
  */
 export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Props) {
   const [adminKey, setAdminKey] = useState(() => {
@@ -47,6 +68,8 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
     }
   });
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [pay2allConfigured, setPay2allConfigured] = useState(false);
+  const [pay2allMode, setPay2allMode] = useState("");
   const [notifyEnv, setNotifyEnv] = useState<{
     emailConfigured?: boolean;
     whatsappConfigured?: boolean;
@@ -84,6 +107,8 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
       ok?: boolean;
       error?: string;
       orders?: AdminOrder[];
+      pay2allConfigured?: boolean;
+      pay2allMode?: string;
       notifyEnv?: { emailConfigured?: boolean; whatsappConfigured?: boolean };
       env?: { emailConfigured?: boolean; whatsappConfigured?: boolean };
     };
@@ -92,6 +117,8 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
       return;
     }
     setOrders(data.orders || []);
+    setPay2allConfigured(Boolean(data.pay2allConfigured));
+    setPay2allMode(String(data.pay2allMode || ""));
     setNotifyEnv(data.notifyEnv || data.env || null);
   }, [adminKey, keyProp]);
 
@@ -128,21 +155,17 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
     return btoa(binary);
   }
 
-  async function complete(orderNo: number, status: "SUCCESSFUL" | "FAILED") {
+  async function postComplete(orderNo: number, body: Record<string, unknown>) {
     const d = draftFor(orderNo);
     const key = (keyProp || adminKey).trim();
     patchDraft(orderNo, { busy: true, error: "", status: "" });
     try {
       await ensureCsrfToken();
-      const body: Record<string, unknown> = {
-        orderNo,
-        status,
-        transactionId: d.transactionId.trim(),
-      };
+      const payload: Record<string, unknown> = { orderNo, ...body };
       if (d.file) {
-        body.screenshotBase64 = await fileToBase64(d.file);
-        body.screenshotFilename = d.file.name;
-        body.screenshotContentType = d.file.type || "image/jpeg";
+        payload.screenshotBase64 = await fileToBase64(d.file);
+        payload.screenshotFilename = d.file.name;
+        payload.screenshotContentType = d.file.type || "image/jpeg";
       }
       const res = await fetch("/api/recharge-orders/complete", {
         method: "POST",
@@ -153,15 +176,17 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
           "X-Admin-Key": key,
           ...browserSessionHeaders(),
         },
-        body: JSON.stringify(body),
+        body: JSON.stringify(payload),
       });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
+      const data = (await res.json()) as { ok?: boolean; error?: string; order?: AdminOrder };
       if (!res.ok || !data.ok) {
         throw new Error(data.error || "Update failed.");
       }
+      const st = data.order?.status || "";
+      const refund = data.order?.refundPending ? " · refund pending" : "";
       patchDraft(orderNo, {
         busy: false,
-        status: `Marked ${status}.`,
+        status: st ? `Updated → ${st}${refund}.` : "Updated.",
         transactionId: "",
         file: null,
       });
@@ -186,8 +211,9 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
           <span className="eyebrow">Admin</span>
           <h1>Recharge orders</h1>
           <p>
-            Enter Transaction ID, upload a screenshot, then mark Successful or Failed. Uses the same
-            admin key as flight tickets (FLIGHT_TICKET_ADMIN_KEY).
+            {pay2allConfigured
+              ? "Verify Pi payment, then Approve & Recharge to submit once to Pay2All (idempotent). Check status while provider-pending; mark refunded after a failed recharge."
+              : "Enter Transaction ID, upload a screenshot, then mark Successful or Failed. Uses the same admin key as flight tickets (FLIGHT_TICKET_ADMIN_KEY)."}
           </p>
         </div>
       )}
@@ -215,6 +241,7 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
                 Notifications: email {notifyEnv.emailConfigured ? "configured" : "not configured"};
                 WhatsApp {notifyEnv.whatsappConfigured ? "configured" : "not configured"}. Orders
                 still appear here with a New badge when PENDING.
+                {pay2allConfigured ? ` Pay2All: on (${pay2allMode || "LIVE"}).` : " Pay2All: off."}
               </p>
             )}
           </form>
@@ -228,6 +255,7 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
               <p className="pay-note">
                 Notifications: email {notifyEnv.emailConfigured ? "configured" : "not configured"};
                 WhatsApp {notifyEnv.whatsappConfigured ? "configured" : "not configured"}.
+                {pay2allConfigured ? ` Pay2All: on (${pay2allMode || "LIVE"}).` : " Pay2All: off."}
               </p>
             )}
           </>
@@ -236,6 +264,10 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
         <div className={`listing-grid${embedded ? " mt-1" : " mt-125"}`}>
           {orders.map((o) => {
             const d = draftFor(o.orderNo);
+            const showRefundActions =
+              o.status === "REFUND_PENDING" ||
+              o.status === "FAILED" ||
+              Boolean(o.refundPending);
             return (
               <article key={o.orderNo} className="panel">
                 <div className="summary-row">
@@ -244,8 +276,8 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
                     {o.isNew && o.status === "PENDING" ? (
                       <span className="badge badge-amber">New</span>
                     ) : null}{" "}
-                    <span className={`badge ${o.status === "PENDING" ? "badge-amber" : "badge"}`}>
-                      {o.status}
+                    <span className={statusBadgeClass(o.status, o.refundPending)}>
+                      {statusLabel(o.status, o.refundPending)}
                     </span>
                   </span>
                 </div>
@@ -257,6 +289,12 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
                   <span>Company</span>
                   <span>{o.company}</span>
                 </div>
+                {o.circle ? (
+                  <div className="summary-row">
+                    <span>Circle</span>
+                    <span>{o.circle}</span>
+                  </div>
+                ) : null}
                 <div className="summary-row summary-row-stack">
                   <span>Amount</span>
                   <TriplePrice inr={o.amountInr} className="triple-price triple-price--end" />
@@ -271,18 +309,29 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
                     <span>{o.transactionId}</span>
                   </div>
                 ) : null}
+                {o.pay2allClientId ? (
+                  <div className="summary-row">
+                    <span>Pay2All ref</span>
+                    <span>{o.pay2allClientId}</span>
+                  </div>
+                ) : null}
+                {o.pay2allLastMessage ? (
+                  <p className="pay-note mt-055">{o.pay2allLastMessage}</p>
+                ) : null}
 
                 {o.status === "PENDING" ? (
                   <div className="form-grid mt-1">
-                    <div className="field full">
-                      <label htmlFor={`txn-${o.orderNo}`}>Transaction ID</label>
-                      <input
-                        id={`txn-${o.orderNo}`}
-                        value={d.transactionId}
-                        onChange={(e) => patchDraft(o.orderNo, { transactionId: e.target.value })}
-                        placeholder="Operator / txn id"
-                      />
-                    </div>
+                    {!pay2allConfigured ? (
+                      <div className="field full">
+                        <label htmlFor={`txn-${o.orderNo}`}>Transaction ID</label>
+                        <input
+                          id={`txn-${o.orderNo}`}
+                          value={d.transactionId}
+                          onChange={(e) => patchDraft(o.orderNo, { transactionId: e.target.value })}
+                          placeholder="Operator / txn id"
+                        />
+                      </div>
+                    ) : null}
                     <div className="field full">
                       <label htmlFor={`shot-${o.orderNo}`}>Upload Screenshot</label>
                       <input
@@ -297,21 +346,84 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
                     {d.error && <p className="error-text">{d.error}</p>}
                     {d.status && <p className="pay-note">{d.status}</p>}
                     <div className="btn-row">
+                      {pay2allConfigured ? (
+                        <button
+                          type="button"
+                          className="btn btn-sea"
+                          disabled={d.busy}
+                          onClick={() =>
+                            void postComplete(o.orderNo, {
+                              action: "submit-pay2all",
+                              status: "SUCCESSFUL",
+                            })
+                          }
+                        >
+                          Approve &amp; Recharge
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-sea"
+                            disabled={d.busy}
+                            onClick={() =>
+                              void postComplete(o.orderNo, {
+                                status: "SUCCESSFUL",
+                                transactionId: d.transactionId.trim(),
+                              })
+                            }
+                          >
+                            Mark As Successful
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost"
+                            disabled={d.busy}
+                            onClick={() => void postComplete(o.orderNo, { status: "FAILED" })}
+                          >
+                            Mark As Failed
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ) : o.status === "PROVIDER_PENDING" ? (
+                  <div className="mt-1">
+                    {d.error && <p className="error-text">{d.error}</p>}
+                    {d.status && <p className="pay-note">{d.status}</p>}
+                    <div className="btn-row">
                       <button
                         type="button"
                         className="btn btn-sea"
                         disabled={d.busy}
-                        onClick={() => complete(o.orderNo, "SUCCESSFUL")}
+                        onClick={() => void postComplete(o.orderNo, { action: "check-status" })}
                       >
-                        Mark As Successful
+                        Check Pay2All status
                       </button>
+                    </div>
+                  </div>
+                ) : showRefundActions && o.status !== "REFUNDED" && o.status !== "SUCCESSFUL" ? (
+                  <div className="mt-1">
+                    {d.error && <p className="error-text">{d.error}</p>}
+                    {d.status && <p className="pay-note">{d.status}</p>}
+                    <div className="btn-row">
+                      {pay2allConfigured && o.pay2allClientId && o.status !== "REFUNDED" ? (
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          disabled={d.busy}
+                          onClick={() => void postComplete(o.orderNo, { action: "check-status" })}
+                        >
+                          Re-check Pay2All status
+                        </button>
+                      ) : null}
                       <button
                         type="button"
-                        className="btn btn-ghost"
+                        className="btn btn-sea"
                         disabled={d.busy}
-                        onClick={() => complete(o.orderNo, "FAILED")}
+                        onClick={() => void postComplete(o.orderNo, { action: "mark-refunded" })}
                       >
-                        Mark As Failed
+                        Mark refunded
                       </button>
                     </div>
                   </div>

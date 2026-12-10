@@ -31,6 +31,7 @@ export async function POST(request) {
     const order = await completeRechargeOrderAdmin({
       orderNo: body.orderNo ?? body.order_no ?? body.id,
       status: body.status,
+      action: body.action,
       transactionId: body.transactionId ?? body.txnId,
       screenshotBase64: body.screenshotBase64 || body.screenshot || body.data,
       screenshotFilename: body.screenshotFilename || body.filename,

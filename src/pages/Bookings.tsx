@@ -64,10 +64,16 @@ export function Bookings() {
                         {b.status === "demo"
                           ? "demo (local)"
                           : b.status === "pending"
-                            ? "pending review"
+                            ? b.kind === "recharge"
+                              ? "PENDING"
+                              : "pending review"
                             : b.status === "failed"
-                              ? "failed — refund pending"
-                              : b.status}
+                              ? b.kind === "recharge"
+                                ? "FAILED — refund pending"
+                                : "failed — refund pending"
+                              : b.status === "confirmed" && b.kind === "recharge"
+                                ? "SUCCESSFUL"
+                                : b.status}
                       </span>
                       <span className="badge badge-sample">{b.kind}</span>
                     </div>

@@ -104,8 +104,8 @@ const LISTINGS = [
   { id: "l6", title: "Mumbai Night Food Walk", type: "Partner", price: 2100 },
 ];
 
-/** Custom prepaid recharge: rc-{airtel|jio|vi}-{whole rupees}. Amount is the id, bounded here. */
-const RECHARGE_ID = /^rc-(airtel|jio|vi)-([1-9]\d*)$/;
+/** Custom prepaid recharge: rc-{airtel|jio|vi|bsnl}-{whole rupees}. Amount is the id, bounded here. */
+const RECHARGE_ID = /^rc-(airtel|jio|vi|bsnl)-([1-9]\d*)$/;
 const RECHARGE_MIN_INR = 10;
 const RECHARGE_MAX_INR = 10000;
 
@@ -117,7 +117,13 @@ function rechargeFromProductId(productId) {
     return null;
   }
   const operator =
-    match[1] === "airtel" ? "Airtel" : match[1] === "jio" ? "Jio" : "Vi (Vodafone)";
+    match[1] === "airtel"
+      ? "Airtel"
+      : match[1] === "jio"
+        ? "Jio"
+        : match[1] === "bsnl"
+          ? "BSNL"
+          : "Vi (Vodafone)";
   return { id: productId, operator, amount };
 }
 

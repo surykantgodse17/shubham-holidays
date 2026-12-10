@@ -95,6 +95,8 @@ function buildOrderLines(payload, { forCustomer = false } = {}) {
   lines.push(`Amount: ${formatAmountLine(payload.amountInr, payload.amountPi)}`);
   lines.push(`Payment method: ${payload.paymentMethod || "—"}`);
   lines.push(`Status: ${payload.status || "—"}`);
+  if (payload.circle) lines.push(`Circle: ${payload.circle}`);
+  if (payload.refundPending) lines.push("Refund: pending (admin action required)");
   if (payload.transactionId) lines.push(`Transaction ID: ${payload.transactionId}`);
   if (payload.extra) lines.push(String(payload.extra).slice(0, 500));
   if (forCustomer) {
@@ -191,14 +193,21 @@ export async function notifyAdminNewOrder(payload) {
   const customerText = buildOrderLines(payload, { forCustomer: true });
   const adminSubject = `New ${type} order · ${orderId}`;
   const statusUp = String(status || "").toUpperCase();
+  const refundPending = Boolean(payload.refundPending);
   const customerSubject =
     statusUp === "SUCCESSFUL"
       ? `Recharge Successful · ${orderId}`
-      : statusUp === "FAILED" || statusUp.includes("FAILED")
-        ? type.toLowerCase().includes("recharge")
-          ? `Recharge failed · ${orderId}`
-          : `${type} failed — refund pending · ${orderId}`
-        : `${type} confirmation · ${orderId}`;
+      : statusUp === "REFUND_PENDING" || (statusUp === "FAILED" && refundPending)
+        ? `Recharge failed — refund pending · ${orderId}`
+        : statusUp === "REFUNDED"
+          ? `Recharge refunded · ${orderId}`
+          : statusUp === "PROVIDER_PENDING"
+            ? `Recharge in progress · ${orderId}`
+            : statusUp === "FAILED" || statusUp.includes("FAILED")
+              ? type.toLowerCase().includes("recharge")
+                ? `Recharge failed · ${orderId}`
+                : `${type} failed — refund pending · ${orderId}`
+              : `${type} confirmation · ${orderId}`;
 
   let adminEmailSent = false;
   let customerEmailSent = false;
@@ -278,6 +287,7 @@ export async function notifyNewRechargeOrder(order) {
     customerEmail: order.customerEmail || "",
     mobile: order.mobile,
     company: order.company,
+    circle: order.circle || "",
     details: `${order.company} prepaid recharge`,
     amountInr: order.amountInr,
     paymentMethod: order.paymentMethod,
@@ -297,10 +307,12 @@ export async function notifyRechargeStatus(order) {
     customerEmail: order.customerEmail || "",
     mobile: order.mobile,
     company: order.company,
+    circle: order.circle || "",
     details: `${order.company} prepaid recharge`,
     amountInr: order.amountInr,
     paymentMethod: order.paymentMethod,
     status: order.status,
+    refundPending: Boolean(order.refundPending),
     transactionId: order.transactionId || "",
     notifyCustomer: true,
   });

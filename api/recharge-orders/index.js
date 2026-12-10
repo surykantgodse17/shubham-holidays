@@ -128,6 +128,7 @@ export async function POST(request) {
     const result = await createRechargeOrder({
       mobile: body.mobile,
       company: body.company,
+      circle: body.circle,
       amountInr: body.amountInr ?? body.amount,
       paymentMethod: body.paymentMethod,
       piPaymentId: body.piPaymentId,

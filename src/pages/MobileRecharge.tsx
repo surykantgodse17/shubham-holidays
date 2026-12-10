@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import {
+  rechargeCircles,
   rechargeOperators,
   type RechargeOperatorId,
 } from "../data/mock";
@@ -16,7 +17,7 @@ import {
   type PiConnectionState,
 } from "../lib/pi";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
-import { makeBookingId } from "../lib/storage";
+import { addBooking, makeBookingId, updateBooking } from "../lib/storage";
 import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
 
@@ -28,24 +29,29 @@ const OPERATOR_SLUG: Record<RechargeOperatorId, string> = {
   airtel: "airtel",
   vodafone: "vi",
   jio: "jio",
+  bsnl: "bsnl",
 };
 
-type Step = "form" | "pay" | "processing" | "successful" | "failed";
+/** Client-only until order is created after "I Have Paid". */
+type Step = "form" | "PENDING_PI_PAYMENT" | "processing" | "successful" | "failed";
 
 type RechargeOrder = {
   orderNo: number;
   mobile: string;
   company: string;
+  circle?: string;
   amountInr: number;
   paymentMethod: string;
   status: string;
+  refundPending?: boolean;
   transactionId?: string;
   createdAt?: string;
   completedAt?: string | null;
 };
 
 function companyName(id: RechargeOperatorId, name: string) {
-  return id === "vodafone" ? "Vi (Vodafone)" : name;
+  if (id === "vodafone") return "Vi (Vodafone)";
+  return name;
 }
 
 function parseAmount(raw: string) {
@@ -99,12 +105,14 @@ export function MobileRecharge() {
   const [step, setStep] = useState<Step>("form");
   const [operator, setOperator] = useState<RechargeOperatorId>("jio");
   const [mobile, setMobile] = useState("");
+  const [circle, setCircle] = useState<string>(rechargeCircles[0]);
   const [confirmEmail, setConfirmEmail] = useState("");
   const [amountInput, setAmountInput] = useState("200");
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
   const [processing, setProcessing] = useState(false);
   const [order, setOrder] = useState<RechargeOrder | null>(null);
+  const [localBookingId, setLocalBookingId] = useState("");
   const [conn, setConn] = useState<PiConnectionState>(() => initialPiConnectionState());
 
   const amount = useMemo(() => parseAmount(amountInput), [amountInput]);
@@ -119,7 +127,7 @@ export function MobileRecharge() {
   const isConnecting = conn.status === "connecting";
 
   useEffect(() => {
-    if (step !== "pay") return;
+    if (step !== "PENDING_PI_PAYMENT") return;
     let cancelled = false;
     (async () => {
       const next = await connectPiForCheckout((partial) => {
@@ -140,8 +148,32 @@ export function MobileRecharge() {
         const next = await pollOrder(order.orderNo);
         if (cancelled) return;
         setOrder(next);
-        if (next.status === "SUCCESSFUL") setStep("successful");
-        else if (next.status === "FAILED") setStep("failed");
+        if (next.status === "SUCCESSFUL") {
+          if (localBookingId) {
+            updateBooking(localBookingId, {
+              status: "confirmed",
+              subtitle: `${next.company} · ${next.mobile} · Order ${next.orderNo} · SUCCESSFUL`,
+            });
+          }
+          setStep("successful");
+        } else if (
+          next.status === "FAILED" ||
+          next.status === "REFUND_PENDING" ||
+          next.status === "REFUNDED"
+        ) {
+          if (localBookingId) {
+            updateBooking(localBookingId, {
+              status: "failed",
+              subtitle: `${next.company} · ${next.mobile} · Order ${next.orderNo} · ${
+                next.refundPending || next.status === "REFUND_PENDING"
+                  ? "FAILED — refund pending"
+                  : next.status
+              }`,
+            });
+          }
+          setStep("failed");
+        }
+        // PROVIDER_PENDING / PENDING — keep polling
       } catch {
         /* keep waiting */
       }
@@ -152,9 +184,9 @@ export function MobileRecharge() {
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [step, order?.orderNo]);
+  }, [step, order?.orderNo, localBookingId]);
 
-  function onContinueToPay(e: FormEvent) {
+  function onProceed(e: FormEvent) {
     e.preventDefault();
     const digits = mobile.replace(/\D/g, "");
     if (!MOBILE_RE.test(digits)) {
@@ -165,15 +197,41 @@ export function MobileRecharge() {
       setError(`Enter a recharge amount from ${AMOUNT_MIN} to ${AMOUNT_MAX}.`);
       return;
     }
+    if (!circle.trim()) {
+      setError("Select your circle.");
+      return;
+    }
     if (!confirmed) {
       setError("Tick “I have checked the plan and amount” before recharge.");
       return;
     }
     setError("");
-    setStep("pay");
+    setStep("PENDING_PI_PAYMENT");
   }
 
-  async function onPayPi(e: FormEvent) {
+  function rememberLocalBooking(created: RechargeOrder, bookingId: string, amountInr: number) {
+    addBooking({
+      kind: "recharge",
+      id: productId || `rc-${created.orderNo}`,
+      title: `${created.company} recharge`,
+      subtitle: `${created.company} · ${created.mobile} · Order ${created.orderNo} · PENDING`,
+      amount: amountInr,
+      bookingId,
+      createdAt: new Date().toISOString(),
+      guestName: created.mobile,
+      email: confirmEmail.trim(),
+      paymentMethod: "Pi",
+      status: "pending",
+      meta: {
+        orderNo: String(created.orderNo),
+        circle: created.circle || circle,
+        mobile: created.mobile,
+      },
+    });
+    setLocalBookingId(bookingId);
+  }
+
+  async function onIHavePaid(e: FormEvent) {
     e.preventDefault();
     if (amount == null || !productId) return;
     setError("");
@@ -184,6 +242,7 @@ export function MobileRecharge() {
     setProcessing(true);
     const bookingId = makeBookingId();
     try {
+      // Existing Pi merchant wallet / createPayment setup — no Pay2All here.
       const result = await payWithPi({
         kind: "recharge",
         productId,
@@ -194,18 +253,20 @@ export function MobileRecharge() {
         guestName: mobile.replace(/\D/g, ""),
         email: confirmEmail.trim() || "recharge@shubhamholidays.local",
         title: `${displayOp} prepaid`,
-        subtitle: `${mobile} · Custom amount`,
+        subtitle: `${mobile} · ${circle}`,
         amountInr: amount,
       });
       const created = await createOrder({
         mobile: mobile.replace(/\D/g, ""),
         company: displayOp,
+        circle,
         amountInr: amount,
         paymentMethod: "Pi",
         piPaymentId: result.paymentId || "",
         piTxid: result.txid || "",
         customerEmail: confirmEmail.trim(),
       });
+      rememberLocalBooking(created, bookingId, amount);
       setOrder(created);
       setStep("processing");
     } catch (err) {
@@ -225,12 +286,14 @@ export function MobileRecharge() {
       const created = await createOrder({
         mobile: mobile.replace(/\D/g, ""),
         company: displayOp,
+        circle,
         amountInr: amount,
         paymentMethod: "Pi",
         piPaymentId: result.paymentId || "",
         piTxid: "",
         customerEmail: confirmEmail.trim(),
       });
+      rememberLocalBooking(created, bookingId, amount);
       setOrder(created);
       setStep("processing");
     } catch (err) {
@@ -254,10 +317,8 @@ export function MobileRecharge() {
       <div className="page">
         <div className="shell page-hero">
           <span className="eyebrow">Mobile Recharge</span>
-          <h1>Payment Received - Recharge In Process</h1>
-          <p>
-            Order No. <strong>{order.orderNo}</strong>. Please wait while we process your recharge.
-          </p>
+          <h1>Payment verification</h1>
+          <p>Your payment is being verified. You will get recharge in 2-5 minutes.</p>
           <Steps
             items={[
               { label: "Company", state: "done" },
@@ -281,6 +342,12 @@ export function MobileRecharge() {
               <span>Company</span>
               <span>{order.company}</span>
             </div>
+            {(order.circle || circle) && (
+              <div className="summary-row">
+                <span>Circle</span>
+                <span>{order.circle || circle}</span>
+              </div>
+            )}
             <div className="summary-row summary-row-stack">
               <span>Amount</span>
               <TriplePrice inr={order.amountInr} className="triple-price triple-price--end" />
@@ -293,7 +360,10 @@ export function MobileRecharge() {
               <span>Status</span>
               <span>PENDING</span>
             </div>
-            <p className="pay-note mt-085">This page updates automatically when the recharge finishes.</p>
+            <p className="pay-note mt-085">
+              Your payment is being verified. You will get recharge in 2-5 minutes. This page updates
+              when the recharge finishes.
+            </p>
             {policyBlock}
           </div>
         </div>
@@ -348,11 +418,19 @@ export function MobileRecharge() {
       <div className="page">
         <div className="shell page-hero">
           <span className="eyebrow">Mobile Recharge</span>
-          <h1>Recharge failed - refund process initiated.</h1>
+          <h1>
+            {order.refundPending || order.status === "REFUND_PENDING"
+              ? "Recharge failed - refund process initiated."
+              : "Recharge failed"}
+          </h1>
           <p>Order No. {order.orderNo}</p>
         </div>
         <div className="shell">
           <div className="panel" style={{ maxWidth: 520 }}>
+            <div className="summary-row">
+              <span>Status</span>
+              <span>{order.status}</span>
+            </div>
             {policyBlock}
             <button type="button" className="btn btn-sea mt-115" onClick={() => window.location.reload()}>
               Try again
@@ -363,15 +441,17 @@ export function MobileRecharge() {
     );
   }
 
-  if (step === "pay" && amount != null) {
+  if (step === "PENDING_PI_PAYMENT" && amount != null) {
     return (
       <div className="page">
         <div className="shell page-hero">
           <span className="eyebrow">मोबाइल रिचार्ज · Prepaid</span>
-          <h1>Pay for recharge</h1>
+          <h1>
+            Pay {formatPi(amountPi)} for Rs. {amount} Recharge
+          </h1>
           <p>
-            {displayOp} · {mobile} · pay with {isPiSandbox() ? "Test Pi" : "Pi"} at GCV{" "}
-            {formatPiUsdRate()}.
+            {displayOp} · {mobile} · {circle}. Pay with {isPiSandbox() ? "Test Pi" : "Pi"} at GCV{" "}
+            {formatPiUsdRate()}. Status: PENDING_PI_PAYMENT.
           </p>
           <Steps
             items={[
@@ -393,6 +473,10 @@ export function MobileRecharge() {
               <span>Number</span>
               <span>{mobile}</span>
             </div>
+            <div className="summary-row">
+              <span>Circle</span>
+              <span>{circle}</span>
+            </div>
             <div className="summary-row summary-row-stack">
               <span>Amount</span>
               <TriplePrice inr={amount} className="triple-price triple-price--end" />
@@ -405,10 +489,15 @@ export function MobileRecharge() {
         </div>
 
         <div className="shell checkout-pay-grid">
-          <form className="panel checkout-pay-panel" onSubmit={onPayPi}>
+          <form className="panel checkout-pay-panel" onSubmit={onIHavePaid}>
             <h2>Pay by Pi</h2>
             <p className="pay-note">
-              Payable in Pi: <strong>{formatPi(amountPi)}</strong> · {formatPiUsdRate()}.
+              Pay <strong>{formatPi(amountPi)}</strong> for Rs. {amount} Recharge · {formatPiUsdRate()}.
+            </p>
+            <p className="pay-note mt-055">
+              Pi payment goes to Shubham Holidays&apos; existing merchant wallet via the Pi Network
+              payment screen (same setup used for other bookings). No wallet address is requested from
+              you — approve the Pi payment, then tap I Have Paid.
             </p>
             {error && <p className="error-text">{error}</p>}
             <button
@@ -421,13 +510,14 @@ export function MobileRecharge() {
                 : isConnecting
                   ? "Checking Pi Browser…"
                   : canPayWithPi
-                    ? `Pay by Pi (${formatPi(amountPi)})`
-                    : "Pay by Pi (open in Pi Browser)"}
+                    ? "I Have Paid"
+                    : "I Have Paid (open in Pi Browser)"}
             </button>
             {canSandboxDemo && (
               <div className="demo-pay-block">
                 <p className="demo-pay-warning">
-                  Local demo only — creates a PENDING recharge order in this environment. Not a real Pi payment.
+                  Local demo only — creates a PENDING recharge order in this environment. Not a real Pi
+                  payment. Does not call Pay2All.
                 </p>
                 <button
                   type="button"
@@ -451,8 +541,8 @@ export function MobileRecharge() {
         <span className="eyebrow">मोबाइल रिचार्ज · Prepaid</span>
         <h1>Mobile Recharge</h1>
         <p>
-          Choose the mobile company and enter the recharge amount. Check the plan and validity with
-          that company — plans keep changing. Pay with {isPiSandbox() ? "Test Pi" : "Pi"} at GCV{" "}
+          Enter mobile number, operator, amount, and circle. Check the plan and validity with that
+          company — plans keep changing. Pay with {isPiSandbox() ? "Test Pi" : "Pi"} at GCV{" "}
           {formatPiUsdRate()}.
         </p>
         <Steps
@@ -465,9 +555,29 @@ export function MobileRecharge() {
       </div>
 
       <div className="shell book-layout">
-        <form className="panel" onSubmit={onContinueToPay}>
-          <h2>Mobile company</h2>
-          <div className="search-tabs recharge-ops" role="tablist" aria-label="Mobile company">
+        <form className="panel" onSubmit={onProceed}>
+          <div className="form-grid">
+            <div className="field full">
+              <label htmlFor="mobile">Mobile Number</label>
+              <input
+                id="mobile"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                placeholder="10-digit prepaid number"
+                maxLength={10}
+                value={mobile}
+                onChange={(e) => {
+                  setMobile(e.target.value.replace(/\D/g, "").slice(0, 10));
+                  setError("");
+                }}
+                required
+              />
+            </div>
+          </div>
+
+          <h2 className="mt-125">Operator</h2>
+          <div className="search-tabs recharge-ops" role="tablist" aria-label="Operator">
             {rechargeOperators.map((op) => (
               <button
                 key={op.id}
@@ -488,41 +598,7 @@ export function MobileRecharge() {
 
           <div className="form-grid mt-125">
             <div className="field full">
-              <label htmlFor="mobile">Mobile number</label>
-              <input
-                id="mobile"
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel-national"
-                placeholder="10-digit prepaid number"
-                maxLength={10}
-                value={mobile}
-                onChange={(e) => {
-                  setMobile(e.target.value.replace(/\D/g, "").slice(0, 10));
-                  setError("");
-                }}
-                required
-              />
-            </div>
-            <div className="field full">
-              <label htmlFor="confirmEmail">Email (for confirmation)</label>
-              <input
-                id="confirmEmail"
-                type="email"
-                autoComplete="email"
-                placeholder="Optional"
-                value={confirmEmail}
-                onChange={(e) => {
-                  setConfirmEmail(e.target.value);
-                  setError("");
-                }}
-              />
-            </div>
-          </div>
-
-          <div className="form-grid mt-125">
-            <div className="field full">
-              <label htmlFor="amount">Custom amount</label>
+              <label htmlFor="amount">Custom Amount</label>
               <input
                 id="amount"
                 type="text"
@@ -541,6 +617,38 @@ export function MobileRecharge() {
                 No plan list — enter a custom amount. Check plan/validity with {displayOp}. Range{" "}
                 {AMOUNT_MIN}–{AMOUNT_MAX}.
               </p>
+            </div>
+            <div className="field full">
+              <label htmlFor="circle">Circle</label>
+              <select
+                id="circle"
+                value={circle}
+                onChange={(e) => {
+                  setCircle(e.target.value);
+                  setError("");
+                }}
+                required
+              >
+                {rechargeCircles.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field full">
+              <label htmlFor="confirmEmail">Email (for confirmation)</label>
+              <input
+                id="confirmEmail"
+                type="email"
+                autoComplete="email"
+                placeholder="Optional"
+                value={confirmEmail}
+                onChange={(e) => {
+                  setConfirmEmail(e.target.value);
+                  setError("");
+                }}
+              />
             </div>
           </div>
 
@@ -567,7 +675,7 @@ export function MobileRecharge() {
 
           <div className="btn-row mt-125">
             <button type="submit" className="btn btn-primary" disabled={!confirmed}>
-              Continue to payment
+              Proceed
             </button>
           </div>
         </form>
@@ -581,6 +689,10 @@ export function MobileRecharge() {
           <div className="summary-row">
             <span>Number</span>
             <span>{mobile.length === 10 ? mobile : "—"}</span>
+          </div>
+          <div className="summary-row">
+            <span>Circle</span>
+            <span>{circle || "—"}</span>
           </div>
           <div className="summary-row summary-row-stack">
             <span>Amount</span>

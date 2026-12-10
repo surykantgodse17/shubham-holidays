@@ -1,5 +1,8 @@
 /**
- * Mobile recharge orders — PENDING until admin marks SUCCESSFUL / FAILED.
+ * Mobile recharge orders — PENDING until admin verifies Pi payment.
+ * With PAY2ALL_API_TOKEN: admin "Approve & Recharge" → Pay2All once (idempotent client_id).
+ * Without token: manual SUCCESSFUL / FAILED (unchanged).
+ * Pay2All failure → status FAILED + refund_pending flag (no auto retry).
  */
 
 import crypto from "node:crypto";
@@ -10,13 +13,23 @@ import {
   notifyRechargeStatus,
   rechargeNotifyEnvStatus,
 } from "./rechargeNotify.js";
+import {
+  mapPay2allResult,
+  pay2allCheckStatus,
+  pay2allClientIdForOrder,
+  pay2allConfigured,
+  pay2allMode,
+  pay2allSubmitRecharge,
+  providerIdForCompany,
+} from "./pay2all.js";
 
 export const RECHARGE_SCREENSHOT_MAX_BYTES = 1_800_000;
 
 const MOBILE_RE = /^[6-9]\d{9}$/;
 const AMOUNT_MIN = 10;
 const AMOUNT_MAX = 10000;
-const COMPANIES = new Set(["Airtel", "Jio", "Vi (Vodafone)"]);
+const COMPANIES = new Set(["Airtel", "Jio", "Vi (Vodafone)", "BSNL"]);
+const CIRCLE_MAX = 80;
 
 export { requireFlightTicketAdmin as requireRechargeAdmin };
 
@@ -31,9 +44,11 @@ function mapRow(row, { includeAdmin = false } = {}) {
     orderNo: Number(row.order_no),
     mobile: row.mobile,
     company: row.company,
+    circle: row.circle || "",
     amountInr: Number(row.amount_inr) || 0,
     paymentMethod: row.payment_method,
     status: row.status,
+    refundPending: Boolean(row.refund_pending),
     transactionId: row.transaction_id || "",
     customerEmail: row.customer_email || "",
     createdAt: row.created_at,
@@ -51,8 +66,25 @@ function mapRow(row, { includeAdmin = false } = {}) {
     notifyEmailSent: Boolean(row.notify_email_sent),
     notifyWhatsappSent: Boolean(row.notify_whatsapp_sent),
     notifyError: row.notify_error || "",
+    pay2allClientId: row.pay2all_client_id || "",
+    pay2allTxnId: row.pay2all_txn_id || "",
+    pay2allOrderId: row.pay2all_order_id || "",
+    pay2allUtr: row.pay2all_utr || "",
+    pay2allProviderId: row.pay2all_provider_id ?? null,
+    pay2allLastStatusId: row.pay2all_last_status_id ?? null,
+    pay2allLastMessage: row.pay2all_last_message || "",
+    pay2allSubmittedAt: row.pay2all_submitted_at || null,
+    refundMarkedAt: row.refund_marked_at || null,
   };
 }
+
+const ADMIN_SELECT = `id, order_no, mobile, company, circle, amount_inr, payment_method, status,
+            refund_pending, transaction_id, customer_email, created_at, updated_at, completed_at, is_new,
+            pi_payment_id, pi_txid, notify_email_sent, notify_whatsapp_sent, notify_error,
+            (screenshot is not null) as has_screenshot, screenshot_filename,
+            pay2all_client_id, pay2all_txn_id, pay2all_order_id, pay2all_utr,
+            pay2all_provider_id, pay2all_last_status_id, pay2all_last_message,
+            pay2all_submitted_at, refund_marked_at`;
 
 export async function createRechargeOrder(input) {
   const mobile = String(input.mobile || "").replace(/\D/g, "");
@@ -63,7 +95,7 @@ export async function createRechargeOrder(input) {
   }
   const company = String(input.company || "").trim();
   if (!COMPANIES.has(company)) {
-    const err = new Error("Choose Airtel, Jio, or Vi (Vodafone).");
+    const err = new Error("Choose Jio, Airtel, Vi, or BSNL.");
     err.status = 400;
     throw err;
   }
@@ -79,6 +111,9 @@ export async function createRechargeOrder(input) {
     err.status = 400;
     throw err;
   }
+  const circle = String(input.circle || "")
+    .trim()
+    .slice(0, CIRCLE_MAX);
 
   const customerEmail = String(input.customerEmail || input.email || "")
     .trim()
@@ -87,17 +122,15 @@ export async function createRechargeOrder(input) {
   const id = newId();
   const rows = await sql(
     `insert into recharge_orders (
-       id, mobile, company, amount_inr, payment_method, status,
+       id, mobile, company, circle, amount_inr, payment_method, status,
        pi_payment_id, pi_txid, customer_email, is_new
-     ) values ($1,$2,$3,$4,$5,'PENDING',$6,$7,$8,true)
-     returning id, order_no, mobile, company, amount_inr, payment_method, status,
-               transaction_id, customer_email, created_at, updated_at, completed_at, is_new,
-               pi_payment_id, pi_txid, notify_email_sent, notify_whatsapp_sent, notify_error,
-               (screenshot is not null) as has_screenshot, screenshot_filename`,
+     ) values ($1,$2,$3,$4,$5,$6,'PENDING',$7,$8,$9,true)
+     returning ${ADMIN_SELECT}`,
     [
       id,
       mobile,
       company,
+      circle,
       amountInr,
       paymentMethod,
       String(input.piPaymentId || "").slice(0, 120),
@@ -125,12 +158,9 @@ export async function createRechargeOrder(input) {
 
   return {
     order: mapRow(
-      {
-        ...rows[0],
-        notify_email_sent: order.notifyEmailSent,
-        notify_whatsapp_sent: order.notifyWhatsappSent,
-        notify_error: order.notifyError,
-      },
+      (
+        await sql(`select ${ADMIN_SELECT} from recharge_orders where id = $1`, [id])
+      )[0],
       { includeAdmin: false },
     ),
     notify: { ...notify, env: rechargeNotifyEnvStatus() },
@@ -145,8 +175,8 @@ export async function getRechargeOrderPublic(orderNo) {
     throw err;
   }
   const rows = await sql(
-    `select id, order_no, mobile, company, amount_inr, payment_method, status,
-            transaction_id, customer_email, created_at, updated_at, completed_at
+    `select id, order_no, mobile, company, circle, amount_inr, payment_method, status,
+            refund_pending, transaction_id, customer_email, created_at, updated_at, completed_at
      from recharge_orders where order_no = $1 limit 1`,
     [no],
   );
@@ -160,10 +190,7 @@ export async function getRechargeOrderPublic(orderNo) {
 
 export async function listRechargeOrdersAdmin() {
   const rows = await sql(
-    `select id, order_no, mobile, company, amount_inr, payment_method, status,
-            transaction_id, customer_email, created_at, updated_at, completed_at, is_new,
-            pi_payment_id, pi_txid, notify_email_sent, notify_whatsapp_sent, notify_error,
-            (screenshot is not null) as has_screenshot, screenshot_filename
+    `select ${ADMIN_SELECT}
      from recharge_orders
      order by created_at desc
      limit 200`,
@@ -171,17 +198,256 @@ export async function listRechargeOrdersAdmin() {
   return {
     orders: rows.map((r) => mapRow(r, { includeAdmin: true })),
     notifyEnv: rechargeNotifyEnvStatus(),
+    pay2allConfigured: pay2allConfigured(),
+    pay2allMode: pay2allConfigured() ? pay2allMode() : "",
   };
 }
 
-export async function completeRechargeOrderAdmin(input) {
+async function loadOrderByNo(orderNo) {
+  const rows = await sql(`select ${ADMIN_SELECT} from recharge_orders where order_no = $1 limit 1`, [
+    orderNo,
+  ]);
+  if (!rows[0]) {
+    const err = new Error("Order not found.");
+    err.status = 404;
+    throw err;
+  }
+  return rows[0];
+}
+
+async function applyPay2allMapped(orderNo, mapped) {
+  const terminal = mapped.ourStatus === "SUCCESSFUL" || mapped.ourStatus === "FAILED";
+  const rows = await sql(
+    `update recharge_orders
+     set status = $2,
+         refund_pending = case when $3 then true else refund_pending end,
+         transaction_id = case when $4 = '' then transaction_id else $4 end,
+         pay2all_txn_id = case when $5 = '' then pay2all_txn_id else $5 end,
+         pay2all_order_id = case when $6 = '' then pay2all_order_id else $6 end,
+         pay2all_utr = case when $7 = '' then pay2all_utr else $7 end,
+         pay2all_last_status_id = $8,
+         pay2all_last_message = $9,
+         is_new = false,
+         updated_at = now(),
+         completed_at = case when $10 then coalesce(completed_at, now()) else completed_at end
+     where order_no = $1
+     returning ${ADMIN_SELECT}`,
+    [
+      orderNo,
+      mapped.ourStatus,
+      Boolean(mapped.refundPending),
+      mapped.transactionId || "",
+      mapped.txnId || "",
+      mapped.orderId || "",
+      mapped.utr || "",
+      mapped.statusId || null,
+      mapped.message || "",
+      terminal,
+    ],
+  );
+  const order = mapRow(rows[0], { includeAdmin: true });
+  if (terminal) {
+    try {
+      await notifyRechargeStatus(order);
+    } catch {
+      /* ignore */
+    }
+  }
+  return order;
+}
+
+/**
+ * Submit to Pay2All once per order (idempotent client_id = SH-RC-{orderNo}).
+ * Never called before admin approve. Safe to call again — skips terminal; Pay2All
+ * also keys on client_id.
+ */
+export async function submitPay2allForOrder(orderNo, { fetchImpl } = {}) {
+  if (!pay2allConfigured()) {
+    const err = new Error("Pay2All is not configured (missing PAY2ALL_API_TOKEN).");
+    err.status = 503;
+    throw err;
+  }
+  const row = await loadOrderByNo(orderNo);
+  if (row.status === "SUCCESSFUL" || row.status === "REFUNDED") {
+    return mapRow(row, { includeAdmin: true });
+  }
+  // Already failed after a Pay2All attempt — do not submit again
+  if (row.status === "FAILED" && row.pay2all_client_id) {
+    return mapRow(row, { includeAdmin: true });
+  }
+  if (row.status === "PROVIDER_PENDING" && row.pay2all_client_id) {
+    return checkPay2allStatusForOrder(orderNo, { fetchImpl });
+  }
+
+  const providerId = providerIdForCompany(row.company);
+  if (!providerId) {
+    const err = new Error(`No Pay2All provider_id mapped for ${row.company}.`);
+    err.status = 400;
+    throw err;
+  }
+
+  const clientId = row.pay2all_client_id || pay2allClientIdForOrder(row.order_no);
+
+  // Claim submit slot once — prevents double-click parallel submits before client_id is stored.
+  if (!row.pay2all_client_id) {
+    await sql(
+      `update recharge_orders
+       set pay2all_client_id = $2,
+           pay2all_provider_id = $3,
+           pay2all_submitted_at = coalesce(pay2all_submitted_at, now()),
+           updated_at = now()
+       where order_no = $1
+         and (pay2all_client_id is null or pay2all_client_id = '')
+         and status in ('PENDING', 'PROVIDER_PENDING')
+       returning order_no`,
+      [orderNo, clientId, providerId],
+    );
+  }
+
+  const fresh = await loadOrderByNo(orderNo);
+  if (fresh.status === "SUCCESSFUL" || fresh.status === "REFUNDED") {
+    return mapRow(fresh, { includeAdmin: true });
+  }
+  if (fresh.status === "FAILED" && fresh.pay2all_client_id) {
+    return mapRow(fresh, { includeAdmin: true });
+  }
+  const useClientId = fresh.pay2all_client_id || clientId;
+
+  let envelope;
+  try {
+    envelope = await pay2allSubmitRecharge(
+      {
+        clientId: useClientId,
+        providerId,
+        number: fresh.mobile,
+        amount: Number(fresh.amount_inr),
+      },
+      { fetchImpl },
+    );
+  } catch (err) {
+    await sql(
+      `update recharge_orders
+       set status = 'FAILED',
+           refund_pending = true,
+           pay2all_last_message = $2,
+           is_new = false,
+           updated_at = now(),
+           completed_at = coalesce(completed_at, now())
+       where order_no = $1`,
+      [orderNo, (err instanceof Error ? err.message : String(err)).slice(0, 400)],
+    );
+    const failed = mapRow(await loadOrderByNo(orderNo), { includeAdmin: true });
+    try {
+      await notifyRechargeStatus(failed);
+    } catch {
+      /* ignore */
+    }
+    throw err;
+  }
+
+  const mapped = mapPay2allResult(envelope);
+  return applyPay2allMapped(orderNo, mapped);
+}
+
+export async function checkPay2allStatusForOrder(orderNo, { fetchImpl } = {}) {
+  if (!pay2allConfigured()) {
+    const err = new Error("Pay2All is not configured (missing PAY2ALL_API_TOKEN).");
+    err.status = 503;
+    throw err;
+  }
+  const row = await loadOrderByNo(orderNo);
+  const clientId = row.pay2all_client_id || pay2allClientIdForOrder(row.order_no);
+  if (!row.pay2all_client_id) {
+    await sql(
+      `update recharge_orders set pay2all_client_id = $2, updated_at = now() where order_no = $1`,
+      [orderNo, clientId],
+    );
+  }
+  const envelope = await pay2allCheckStatus(
+    { clientId, txnId: row.pay2all_txn_id || undefined },
+    { fetchImpl },
+  );
+  const mapped = mapPay2allResult(envelope);
+  return applyPay2allMapped(orderNo, mapped);
+}
+
+export async function markRechargeRefunded(orderNo) {
+  const row = await loadOrderByNo(orderNo);
+  const canMark =
+    row.status === "FAILED" ||
+    row.status === "REFUND_PENDING" ||
+    Boolean(row.refund_pending);
+  if (!canMark || row.status === "REFUNDED" || row.status === "SUCCESSFUL") {
+    if (row.status === "REFUNDED") return mapRow(row, { includeAdmin: true });
+    const err = new Error(`Order status ${row.status} cannot be marked refunded.`);
+    err.status = 409;
+    throw err;
+  }
+  const rows = await sql(
+    `update recharge_orders
+     set status = 'REFUNDED',
+         refund_pending = false,
+         refund_marked_at = now(),
+         is_new = false,
+         updated_at = now(),
+         completed_at = coalesce(completed_at, now())
+     where order_no = $1
+     returning ${ADMIN_SELECT}`,
+    [orderNo],
+  );
+  const order = mapRow(rows[0], { includeAdmin: true });
+  try {
+    await notifyRechargeStatus(order);
+  } catch {
+    /* ignore */
+  }
+  return order;
+}
+
+/**
+ * Admin complete / Pay2All actions.
+ * - Manual (no token): status SUCCESSFUL | FAILED (existing)
+ * - With token + approve: action submit-pay2all or status SUCCESSFUL → Pay2All submit
+ * - action check-status | mark-refunded
+ */
+export async function completeRechargeOrderAdmin(input, { fetchImpl } = {}) {
   const orderNo = Number(input.orderNo);
   if (!Number.isInteger(orderNo) || orderNo < 1001) {
     const err = new Error("Invalid Order No.");
     err.status = 400;
     throw err;
   }
+
+  const action = String(input.action || "").trim().toLowerCase();
+  if (action === "check-status") {
+    return checkPay2allStatusForOrder(orderNo, { fetchImpl });
+  }
+  if (action === "mark-refunded") {
+    return markRechargeRefunded(orderNo);
+  }
+  if (action === "submit-pay2all") {
+    return submitPay2allForOrder(orderNo, { fetchImpl });
+  }
+
   const status = String(input.status || "").toUpperCase();
+
+  // With Pay2All: "SUCCESSFUL" / APPROVE from admin means "Pi verified — submit to provider"
+  if (pay2allConfigured() && (status === "SUCCESSFUL" || status === "APPROVE")) {
+    const row = await loadOrderByNo(orderNo);
+    if (row.status !== "PENDING" && row.status !== "PROVIDER_PENDING") {
+      if (row.status === "SUCCESSFUL" || row.status === "REFUNDED") {
+        return mapRow(row, { includeAdmin: true });
+      }
+      if (row.status === "FAILED" && row.pay2all_client_id) {
+        const err = new Error("Order already FAILED after Pay2All. Mark refunded after refunding Pi.");
+        err.status = 409;
+        throw err;
+      }
+    }
+    await maybeStoreScreenshot(orderNo, input);
+    return submitPay2allForOrder(orderNo, { fetchImpl });
+  }
+
   if (status !== "SUCCESSFUL" && status !== "FAILED") {
     const err = new Error("Status must be SUCCESSFUL or FAILED.");
     err.status = 400;
@@ -192,31 +458,6 @@ export async function completeRechargeOrderAdmin(input) {
     const err = new Error("Enter Transaction ID for a successful recharge.");
     err.status = 400;
     throw err;
-  }
-
-  let screenshotBuf = null;
-  let screenshotFilename = "";
-  let screenshotType = "";
-  const b64 = String(input.screenshotBase64 || "").replace(/^data:[^;]+;base64,/i, "").trim();
-  if (b64) {
-    try {
-      screenshotBuf = Buffer.from(b64, "base64");
-    } catch {
-      const err = new Error("Invalid screenshot encoding.");
-      err.status = 400;
-      throw err;
-    }
-    if (!screenshotBuf.length || screenshotBuf.length > RECHARGE_SCREENSHOT_MAX_BYTES) {
-      const err = new Error(
-        `Screenshot must be between 1 byte and ${Math.floor(RECHARGE_SCREENSHOT_MAX_BYTES / 1024)} KB.`,
-      );
-      err.status = 413;
-      throw err;
-    }
-    screenshotFilename = String(input.screenshotFilename || "screenshot.jpg")
-      .replace(/[^\w.\-()+ ]+/g, "_")
-      .slice(0, 120);
-    screenshotType = String(input.screenshotContentType || "image/jpeg").slice(0, 80);
   }
 
   const existing = await sql(`select id, status from recharge_orders where order_no = $1 limit 1`, [
@@ -233,9 +474,20 @@ export async function completeRechargeOrderAdmin(input) {
     throw err;
   }
 
+  let screenshotBuf = null;
+  let screenshotFilename = "";
+  let screenshotType = "";
+  const parsed = parseScreenshot(input);
+  if (parsed) {
+    screenshotBuf = parsed.buf;
+    screenshotFilename = parsed.filename;
+    screenshotType = parsed.type;
+  }
+
   const rows = await sql(
     `update recharge_orders
      set status = $2,
+         refund_pending = case when $2 = 'FAILED' then true else refund_pending end,
          transaction_id = $3,
          screenshot = coalesce($4, screenshot),
          screenshot_filename = case when $4 is null then screenshot_filename else $5 end,
@@ -244,22 +496,11 @@ export async function completeRechargeOrderAdmin(input) {
          updated_at = now(),
          completed_at = now()
      where order_no = $1
-     returning id, order_no, mobile, company, amount_inr, payment_method, status,
-               transaction_id, customer_email, created_at, updated_at, completed_at, is_new,
-               pi_payment_id, pi_txid, notify_email_sent, notify_whatsapp_sent, notify_error,
-               (screenshot is not null) as has_screenshot, screenshot_filename`,
-    [
-      orderNo,
-      status,
-      transactionId,
-      screenshotBuf,
-      screenshotFilename,
-      screenshotType,
-    ],
+     returning ${ADMIN_SELECT}`,
+    [orderNo, status, transactionId, screenshotBuf, screenshotFilename, screenshotType],
   );
   const order = mapRow(rows[0], { includeAdmin: true });
 
-  // Fail-soft status mail to admin + customer
   try {
     await notifyRechargeStatus(order);
   } catch {
@@ -267,4 +508,45 @@ export async function completeRechargeOrderAdmin(input) {
   }
 
   return order;
+}
+
+function parseScreenshot(input) {
+  const b64 = String(input.screenshotBase64 || "").replace(/^data:[^;]+;base64,/i, "").trim();
+  if (!b64) return null;
+  let buf;
+  try {
+    buf = Buffer.from(b64, "base64");
+  } catch {
+    const err = new Error("Invalid screenshot encoding.");
+    err.status = 400;
+    throw err;
+  }
+  if (!buf.length || buf.length > RECHARGE_SCREENSHOT_MAX_BYTES) {
+    const err = new Error(
+      `Screenshot must be between 1 byte and ${Math.floor(RECHARGE_SCREENSHOT_MAX_BYTES / 1024)} KB.`,
+    );
+    err.status = 413;
+    throw err;
+  }
+  return {
+    buf,
+    filename: String(input.screenshotFilename || "screenshot.jpg")
+      .replace(/[^\w.\-()+ ]+/g, "_")
+      .slice(0, 120),
+    type: String(input.screenshotContentType || "image/jpeg").slice(0, 80),
+  };
+}
+
+async function maybeStoreScreenshot(orderNo, input) {
+  const parsed = parseScreenshot(input);
+  if (!parsed) return;
+  await sql(
+    `update recharge_orders
+     set screenshot = $2,
+         screenshot_filename = $3,
+         screenshot_content_type = $4,
+         updated_at = now()
+     where order_no = $1`,
+    [orderNo, parsed.buf, parsed.filename, parsed.type],
+  );
 }
