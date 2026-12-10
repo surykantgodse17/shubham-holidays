@@ -273,6 +273,21 @@ export async function searchPay2allFlights(opts, { fetchImpl } = {}) {
         : Array.isArray(envelope?.results)
           ? envelope.results
           : [];
+    const providerMessage = String(envelope?.message || data?.message || "").slice(0, 240);
+    const statusId = Number(envelope?.status_id);
+    // Some Pay2All errors arrive as HTTP 200 with status_id != 1.
+    if (statusId === 2 || /subscription\s+required|not\s+subscribed|inactive\s+api\s+token/i.test(providerMessage)) {
+      return {
+        ...buildSampleFlightResults({ from, to, date: body.depart_date, cabinClass, adults }),
+        message:
+          /subscription/i.test(providerMessage)
+            ? "Sample fares (Pay2All FLIGHTS subscription not active yet). Live search will appear here once the subscription is enabled."
+            : `Sample fares (${providerMessage || "Pay2All search unavailable"}).`,
+        mode,
+        pay2allStatusId: Number.isFinite(statusId) ? statusId : undefined,
+      };
+    }
+
     const flights = rows
       .map((row, i) => mapPay2allFlightRow(row, i, { from, to, adults }))
       .filter((f) => f.from && f.to && f.price > 0)
@@ -282,18 +297,23 @@ export async function searchPay2allFlights(opts, { fetchImpl } = {}) {
       // Empty live set — still prefer sample so the page stays usable.
       return {
         ...buildSampleFlightResults({ from, to, date: body.depart_date, cabinClass, adults }),
-        message:
-          "No live fares returned. Showing labelled sample results until Pay2All returns offers.",
+        message: providerMessage
+          ? `Sample fares (${providerMessage}).`
+          : "No live fares returned. Showing labelled sample results until Pay2All returns offers.",
         mode,
+        subscriptionRequired: /subscription/i.test(providerMessage),
+        pay2allStatusId: Number.isFinite(statusId) ? statusId : undefined,
       };
     }
 
     return {
       source: "live",
-      message: String(envelope?.message || `${flights.length} flight(s) found.`).slice(0, 240),
+      message: providerMessage || `${flights.length} flight(s) found.`,
       piRate: "1 Pi = $314159",
       provider: "pay2all",
       mode,
+      subscriptionRequired: false,
+      pay2allStatusId: Number.isFinite(statusId) ? statusId : undefined,
       traceId: String(data.traceId || data.trace_id || "").slice(0, 80),
       flights,
     };
@@ -302,6 +322,7 @@ export async function searchPay2allFlights(opts, { fetchImpl } = {}) {
       return {
         ...buildSampleFlightResults({ from, to, date: body.depart_date, cabinClass, adults }),
         mode,
+        pay2allStatusId: Number(err?.httpStatus || err?.status) || undefined,
       };
     }
     // Friendly fallback — never raw Pay2All errors to the browser.
