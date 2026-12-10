@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { AdminFlightTickets } from "./AdminFlightTickets";
+import { AdminFlightOrders } from "./AdminFlightOrders";
 import { AdminHotelOrders } from "./AdminHotelOrders";
 import { AdminRechargeOrders } from "./AdminRechargeOrders";
 
@@ -95,7 +95,7 @@ export function AdminHub() {
             </div>
 
             <div className="mt-125" role="tabpanel">
-              {tab === "flights" ? <AdminFlightTickets embedded adminKey={key} /> : null}
+              {tab === "flights" ? <AdminFlightOrders embedded adminKey={key} /> : null}
               {tab === "hotels" ? <AdminHotelOrders embedded adminKey={key} /> : null}
               {tab === "recharge" ? <AdminRechargeOrders embedded adminKey={key} /> : null}
             </div>

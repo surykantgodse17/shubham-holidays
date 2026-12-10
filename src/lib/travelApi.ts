@@ -8,6 +8,10 @@ export type FlightSearchResponse = {
   source: TravelSource;
   message?: string;
   piRate?: string;
+  provider?: string;
+  mode?: string;
+  subscriptionRequired?: boolean;
+  traceId?: string;
   flights: Flight[];
 };
 
@@ -52,7 +56,7 @@ function sampleHotelResponse(city: string): HotelSearchResponse {
 }
 
 /** POST so browsers always send Origin (required by the API origin guard). */
-async function postJson<T>(url: string, body: Record<string, string | number>): Promise<T> {
+async function postJson<T>(url: string, body: Record<string, string | number | boolean>): Promise<T> {
   await ensureCsrfToken();
   const doFetch = () =>
     fetch(url, {
@@ -89,6 +93,11 @@ export async function fetchFlights(opts: {
   to: string;
   date: string;
   adults: string | number;
+  children?: string | number;
+  infants?: string | number;
+  returnDate?: string;
+  cabinClass?: string;
+  provider?: string;
 }): Promise<FlightSearchResponse> {
   try {
     return await postJson("/api/flights", {
@@ -96,6 +105,11 @@ export async function fetchFlights(opts: {
       to: opts.to,
       date: opts.date,
       adults: Number(opts.adults || 1),
+      children: Number(opts.children || 0),
+      infants: Number(opts.infants || 0),
+      returnDate: opts.returnDate || "",
+      cabinClass: opts.cabinClass || "Economy",
+      provider: opts.provider || "pay2all",
     });
   } catch {
     // Published static host may not mount Express — keep demo usable.

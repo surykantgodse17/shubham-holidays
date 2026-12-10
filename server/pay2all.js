@@ -15,6 +15,7 @@ export const PAY2ALL_ENDPOINTS = {
   RECHARGE_STATUS: "/recharge/status",
   PROVIDERS: "/providers",
   LOOKUP: "/lookup",
+  FLIGHTS_SEARCH: "/flights/search",
 };
 
 /** Public directory provider_id for prepaid mobile + DTH (docs /providers/public). */
@@ -37,6 +38,16 @@ export function pay2allConfigured() {
 export function pay2allMode() {
   const m = String(process.env.PAY2ALL_MODE || "LIVE").trim().toUpperCase();
   return m === "UAT" ? "UAT" : "LIVE";
+}
+
+/** Flight search defaults to UAT (sandbox). Override with PAY2ALL_FLIGHT_MODE or PAY2ALL_MODE. */
+export function pay2allFlightMode() {
+  const m = String(
+    process.env.PAY2ALL_FLIGHT_MODE || process.env.PAY2ALL_MODE || "UAT",
+  )
+    .trim()
+    .toUpperCase();
+  return m === "LIVE" ? "LIVE" : "UAT";
 }
 
 export function pay2allBaseUrl() {
@@ -74,7 +85,7 @@ export function pay2allClientIdForOrder(orderNo) {
 /**
  * @param {typeof fetch} [fetchImpl] — inject for unit tests
  */
-export async function pay2allRequest(path, { method = "GET", body, query, fetchImpl } = {}) {
+export async function pay2allRequest(path, { method = "GET", body, query, mode, fetchImpl } = {}) {
   const token = String(process.env.PAY2ALL_API_TOKEN || "").trim();
   if (!token) {
     const err = new Error("PAY2ALL_API_TOKEN is not configured.");
@@ -87,6 +98,7 @@ export async function pay2allRequest(path, { method = "GET", body, query, fetchI
       if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
     }
   }
+  const xMode = String(mode || pay2allMode()).trim().toUpperCase() === "UAT" ? "UAT" : "LIVE";
   const doFetch = fetchImpl || fetch;
   const res = await doFetch(url.toString(), {
     method,
@@ -94,7 +106,7 @@ export async function pay2allRequest(path, { method = "GET", body, query, fetchI
       Authorization: `Bearer ${token}`,
       Accept: "application/json",
       ...(body ? { "Content-Type": "application/json" } : {}),
-      "X-Mode": pay2allMode(),
+      "X-Mode": xMode,
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
@@ -106,8 +118,11 @@ export async function pay2allRequest(path, { method = "GET", body, query, fetchI
     data = { message: text.slice(0, 300) };
   }
   if (!res.ok && data.status_id == null) {
-    const err = new Error(`Pay2All HTTP ${res.status}: ${String(data.message || text).slice(0, 200)}`);
-    err.status = 502;
+    const msg = String(data.message || text).slice(0, 200);
+    const err = new Error(`Pay2All HTTP ${res.status}: ${msg}`);
+    // Preserve HTTP status (e.g. 403 subscription required) for callers.
+    err.status = res.status === 403 || res.status === 401 ? res.status : 502;
+    err.httpStatus = res.status;
     err.pay2all = data;
     throw err;
   }

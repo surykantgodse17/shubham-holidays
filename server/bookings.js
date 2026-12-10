@@ -170,6 +170,56 @@ export async function updateBookingStatus(paymentId, { status, metaPatch }) {
   return { id: row.id, status: st, meta: merged };
 }
 
+/** Admin confirm pending client booking by booking_id (no Pay2All book/ticket call). */
+export async function updateBookingByBookingId(bookingId, { status, metaPatch, subtitle }) {
+  const bid = String(bookingId || "")
+    .trim()
+    .toUpperCase()
+    .slice(0, 64);
+  if (!bid) {
+    const err = new Error("bookingId is required.");
+    err.status = 400;
+    throw err;
+  }
+  const rows = await sql(
+    `select id, booking_id, payment_id, meta, status, subtitle from bookings where booking_id = $1 limit 1`,
+    [bid],
+  );
+  const row = rows[0];
+  if (!row) {
+    const err = new Error("Booking not found.");
+    err.status = 404;
+    throw err;
+  }
+  let meta = row.meta;
+  if (typeof meta === "string") {
+    try {
+      meta = JSON.parse(meta);
+    } catch {
+      meta = {};
+    }
+  }
+  if (!meta || typeof meta !== "object") meta = {};
+  const merged = sanitizeBookingMeta({ ...meta, ...(metaPatch || {}) });
+  const st = String(status || row.status || "confirmed").slice(0, 40);
+  const nextSubtitle =
+    subtitle != null ? String(subtitle).slice(0, 300) : String(row.subtitle || "").slice(0, 300);
+  await sql(`update bookings set status = $2, meta = $3::jsonb, subtitle = $4, txid = $5 where id = $1`, [
+    row.id,
+    st,
+    JSON.stringify(merged),
+    nextSubtitle,
+    st === "confirmed" ? `client-${bid}` : `pending-${bid}`,
+  ]);
+  return {
+    id: row.id,
+    bookingId: row.booking_id,
+    paymentId: row.payment_id,
+    status: st,
+    meta: merged,
+  };
+}
+
 /**
  * Persist client pending bookings (hotel/flight) so admin can list them.
  * Fail-soft callers should wrap; unique on payment_id = client-<method>-<bookingId>.
