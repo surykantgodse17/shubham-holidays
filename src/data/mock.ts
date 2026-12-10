@@ -750,13 +750,41 @@ export function findBookablePackage(id: string): Listing | null {
   };
 }
 
-export type RechargeOperatorId = "airtel" | "vodafone" | "jio";
+export type RechargeOperatorId = "airtel" | "vodafone" | "jio" | "bsnl";
 
 export type RechargeOperator = {
   id: RechargeOperatorId;
   name: string;
   shortName: string;
 };
+
+/** Telecom circles for prepaid form (display / admin). */
+export const rechargeCircles = [
+  "Maharashtra & Goa",
+  "Delhi NCR",
+  "Mumbai",
+  "Kolkata",
+  "Chennai",
+  "Karnataka",
+  "Andhra Pradesh & Telangana",
+  "Gujarat",
+  "Rajasthan",
+  "Uttar Pradesh (East)",
+  "Uttar Pradesh (West)",
+  "Madhya Pradesh & Chhattisgarh",
+  "Bihar & Jharkhand",
+  "Punjab",
+  "Haryana",
+  "Kerala",
+  "Tamil Nadu",
+  "West Bengal",
+  "Assam",
+  "North East",
+  "Himachal Pradesh",
+  "Jammu & Kashmir",
+  "Orissa",
+  "All India / Other",
+] as const;
 
 export type RechargePlan = {
   id: string;
@@ -775,9 +803,10 @@ export type RechargePlan = {
 
 /** Prepaid operators shown on Mobile Recharge (Mainnet 02). */
 export const rechargeOperators: RechargeOperator[] = [
+  { id: "jio", name: "Jio", shortName: "Jio" },
   { id: "airtel", name: "Airtel", shortName: "Airtel" },
   { id: "vodafone", name: "Vodafone Idea", shortName: "Vi" },
-  { id: "jio", name: "Jio", shortName: "Jio" },
+  { id: "bsnl", name: "BSNL", shortName: "BSNL" },
 ];
 
 /**

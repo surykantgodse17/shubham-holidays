@@ -58,6 +58,16 @@ export function addBooking(record: BookingRecord) {
   return next;
 }
 
+/** Update a local booking by bookingId (e.g. recharge poll → SUCCESSFUL/FAILED). */
+export function updateBooking(
+  bookingId: string,
+  patch: Partial<Pick<BookingRecord, "status" | "subtitle" | "title"> & { meta?: CartItem["meta"] }>,
+) {
+  const next = getBookings().map((b) => (b.bookingId === bookingId ? { ...b, ...patch } : b));
+  write(BOOKINGS_KEY, next);
+  return next;
+}
+
 export function makeBookingId(): string {
   const stamp = Date.now().toString(36).toUpperCase();
   const rand = Math.random().toString(36).slice(2, 6).toUpperCase();

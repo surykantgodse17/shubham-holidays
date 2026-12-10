@@ -457,6 +457,7 @@ async function createApp() {
       const result = await createRechargeOrder({
         mobile: req.body?.mobile,
         company: req.body?.company,
+        circle: req.body?.circle,
         amountInr: req.body?.amountInr ?? req.body?.amount,
         paymentMethod: req.body?.paymentMethod,
         piPaymentId: req.body?.piPaymentId,
@@ -480,6 +481,7 @@ async function createApp() {
       const order = await completeRechargeOrderAdmin({
         orderNo: req.body?.orderNo ?? req.body?.order_no ?? req.body?.id,
         status: req.body?.status,
+        action: req.body?.action,
         transactionId: req.body?.transactionId ?? req.body?.txnId,
         screenshotBase64: req.body?.screenshotBase64 || req.body?.screenshot || req.body?.data,
         screenshotFilename: req.body?.screenshotFilename || req.body?.filename,
