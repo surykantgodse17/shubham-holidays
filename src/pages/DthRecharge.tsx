@@ -14,9 +14,11 @@ import {
   type PiConnectionState,
 } from "../lib/pi";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
+import { fetchRechargePlans, type Pay2allPlan } from "../lib/rechargePlansApi";
 import { addBooking, makeBookingId, updateBooking } from "../lib/storage";
 import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
+import { RechargePlanPicker } from "../components/RechargePlanPicker";
 
 const SUB_RE = /^\d{6,16}$/;
 const MOBILE_RE = /^[6-9]\d{9}$/;
@@ -101,6 +103,9 @@ export function DthRecharge() {
   const [order, setOrder] = useState<RechargeOrder | null>(null);
   const [localBookingId, setLocalBookingId] = useState("");
   const [conn, setConn] = useState<PiConnectionState>(() => initialPiConnectionState());
+  const [plans, setPlans] = useState<Pay2allPlan[]>([]);
+  const [planCategories, setPlanCategories] = useState<string[]>([]);
+  const [plansLoading, setPlansLoading] = useState(false);
 
   const amount = useMemo(() => parseAmount(amountInput), [amountInput]);
   const opMeta = dthOperators.find((o) => o.id === operator)!;
@@ -110,6 +115,31 @@ export function DthRecharge() {
   const canPayWithPi = conn.status === "ready" && conn.hasBridge;
   const canSandboxDemo = conn.status === "sandbox-fallback" || conn.status === "error";
   const isConnecting = conn.status === "connecting";
+
+  useEffect(() => {
+    if (!opMeta.providerId) {
+      setPlans([]);
+      setPlanCategories([]);
+      return;
+    }
+    let cancelled = false;
+    setPlansLoading(true);
+    (async () => {
+      const result = await fetchRechargePlans({ providerId: opMeta.providerId });
+      if (cancelled) return;
+      setPlansLoading(false);
+      if (!result.ok) {
+        setPlans([]);
+        setPlanCategories([]);
+        return;
+      }
+      setPlans(result.plans);
+      setPlanCategories(result.categories);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [opMeta.providerId]);
 
   useEffect(() => {
     if (step !== "PENDING_PI_PAYMENT") return;
@@ -517,8 +547,8 @@ export function DthRecharge() {
         <span className="eyebrow">DTH रिचार्ज</span>
         <h1>DTH Recharge</h1>
         <p>
-          Tata Play, Airtel Digital, Dish TV, d2h, Sun Direct. Enter subscriber / VC ID and amount.
-          Pay with {isPiSandbox() ? "Test Pi" : "Pi"} at GCV {formatPiUsdRate()}.{" "}
+          Tata Play, Airtel Digital, Dish TV, d2h, Sun Direct. Pick a live pack or enter a custom
+          amount. Pay with {isPiSandbox() ? "Test Pi" : "Pi"} at GCV {formatPiUsdRate()}.{" "}
           <Link to="/recharge">Mobile Recharge</Link>
         </p>
         <Steps
@@ -570,6 +600,20 @@ export function DthRecharge() {
                 required
               />
             </div>
+          </div>
+
+          <RechargePlanPicker
+            plans={plans}
+            categories={planCategories}
+            selectedAmount={amount}
+            loading={plansLoading}
+            onSelect={(plan) => {
+              setAmountInput(String(plan.amount));
+              setError("");
+            }}
+          />
+
+          <div className="form-grid mt-125">
             <div className="field full">
               <label htmlFor="dth-amount">Amount (₹)</label>
               <input
@@ -586,6 +630,12 @@ export function DthRecharge() {
                 }}
                 required
               />
+              <p className="recharge-hint">
+                {plans.length
+                  ? "Selected from a pack or typed manually. Confirm pack details with the operator."
+                  : "Enter a custom amount if packs are unavailable."}{" "}
+                Range {AMOUNT_MIN}–{AMOUNT_MAX}.
+              </p>
             </div>
             <div className="field full">
               <label htmlFor="dth-contact">Customer mobile (optional)</label>

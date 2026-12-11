@@ -2528,6 +2528,21 @@ p {
   line-height: 1.4;
 }
 
+.recharge-plan-cats {
+  margin-top: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.recharge-plan-cats button.is-active {
+  border-color: var(--sea);
+  background: rgba(15, 110, 117, 0.1);
+  color: var(--sea-deep);
+}
+
+.recharge-plan-picker {
+  margin-bottom: 0.25rem;
+}
+
 .recharge-plans {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
