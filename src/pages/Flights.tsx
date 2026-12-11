@@ -95,7 +95,7 @@ export function Flights() {
   const sampleBanner = useMemo(() => {
     if (!result) return "";
     if (result.source === "sample" || result.subscriptionRequired) {
-      return result.message || "Sample fares — labelled until Pay2All FLIGHTS subscription is active.";
+      return result.message || "Sample fares — Pay2All test/UAT flight search unavailable.";
     }
     return result.message || "";
   }, [result]);
@@ -391,8 +391,9 @@ export function Flights() {
         <span className="eyebrow">Flights</span>
         <h1>Search flights</h1>
         <p>
-          Pay2All fare search (mode {result?.mode || "UAT"}). Prices in INR and Pi — same live GCV
-          rate as Recharge ({formatPiUsdRate()}).
+          Pay2All fare search — Test mode (UAT sandbox) by default
+          {result?.mode ? ` · ${result.mode}` : ""}. Prices in INR and Pi — same live GCV rate as
+          Recharge ({formatPiUsdRate()}).
         </p>
       </div>
 
@@ -526,7 +527,13 @@ export function Flights() {
                 <span className="badge badge-sample">Sample</span> {sampleBanner}
               </p>
             ) : null}
-            {result.source === "live" ? (
+            {result.source === "test" || (result.source === "live" && result.mode === "UAT") ? (
+              <p className="pay-note">
+                <span className="badge badge-amber">Test mode</span>{" "}
+                {result.message || "Pay2All UAT sandbox fares (no wallet debit)."}
+              </p>
+            ) : null}
+            {result.source === "live" && result.mode !== "UAT" ? (
               <p className="pay-note">
                 <span className="badge">Live</span> {result.message || "Pay2All live fares."}
               </p>

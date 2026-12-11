@@ -3,9 +3,12 @@
  * Docs: https://pay2all.in/developers  · Base: https://pay2all.in/api/v1
  *
  * Env:
- *   PAY2ALL_API_TOKEN  — required to enable (Bearer)
- *   PAY2ALL_MODE       — UAT | LIVE (default LIVE)
- *   PAY2ALL_BASE_URL   — optional override
+ *   PAY2ALL_API_TOKEN     — required to enable (Bearer or x-api-token)
+ *   PAY2ALL_MODE          — UAT | LIVE for recharge (default LIVE)
+ *   PAY2ALL_FLIGHT_MODE   — UAT | LIVE for flights (default UAT = test/sandbox)
+ *   PAY2ALL_BASE_URL      — optional override (default https://pay2all.in/api/v1)
+ *
+ * Flights UAT + LIVE share the same base URL; mode is selected via body/query/X-Mode.
  */
 
 /** Endpoint constants — from Pay2All developer reference. */
