@@ -268,17 +268,22 @@ export function Home() {
           {tab === "recharge" && (
             <div className="search-grid search-grid-compact">
               <div className="field">
-                <label htmlFor="q">Prepaid mobile</label>
+                <label htmlFor="q">Recharge</label>
                 <input
                   id="q"
                   readOnly
-                  value="Airtel · Vi (Vodafone) · Jio"
-                  aria-label="Prepaid operators Airtel, Vi, and Jio"
+                  value="Mobile · DTH (Tata Play, Dish, d2h…)"
+                  aria-label="Mobile and DTH recharge"
                 />
               </div>
-              <button className="btn btn-primary" type="submit">
-                Open Mobile Recharge
-              </button>
+              <div className="btn-row">
+                <button className="btn btn-primary" type="submit">
+                  Mobile Recharge
+                </button>
+                <Link to="/recharge/dth" className="btn btn-ghost">
+                  DTH Recharge
+                </Link>
+              </div>
             </div>
           )}
 

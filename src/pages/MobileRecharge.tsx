@@ -543,7 +543,8 @@ export function MobileRecharge() {
         <p>
           Enter mobile number, operator, amount, and circle. Check the plan and validity with that
           company — plans keep changing. Pay with {isPiSandbox() ? "Test Pi" : "Pi"} at GCV{" "}
-          {formatPiUsdRate()}.
+          {formatPiUsdRate()}. Looking for TV?{" "}
+          <a href="#/recharge/dth">DTH Recharge</a>.
         </p>
         <Steps
           items={[

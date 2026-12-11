@@ -41,6 +41,9 @@ export function Bookings() {
                 <Link to="/recharge" className="btn btn-ghost">
                   Mobile Recharge
                 </Link>
+                <Link to="/recharge/dth" className="btn btn-ghost">
+                  DTH Recharge
+                </Link>
               </div>
             </div>
           ) : (

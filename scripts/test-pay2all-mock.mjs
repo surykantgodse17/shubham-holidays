@@ -27,7 +27,12 @@ assert.equal(providerIdForCompany("Jio"), 2);
 assert.equal(providerIdForCompany("Airtel"), 1);
 assert.equal(providerIdForCompany("Vi (Vodafone)"), 3);
 assert.equal(providerIdForCompany("BSNL"), 4);
-ok("provider map");
+assert.equal(providerIdForCompany("Tata Play"), 5);
+assert.equal(providerIdForCompany("Airtel Digital TV"), 6);
+assert.equal(providerIdForCompany("Dish TV"), 7);
+assert.equal(providerIdForCompany("d2h"), 8);
+assert.equal(providerIdForCompany("Sun Direct"), 9);
+ok("provider map (mobile + DTH)");
 
 assert.equal(pay2allClientIdForOrder(1001), "SH-RC-1001");
 ok("client_id");
@@ -71,5 +76,21 @@ ok("idempotent client_id (no double debit mock)");
 const status = await pay2allCheckStatus({ clientId: "SH-RC-MOCK-OK" }, { fetchImpl });
 assert.equal(status.status_id, 1);
 ok("status check");
+
+const dth = await pay2allSubmitRecharge(
+  {
+    clientId: "SH-RC-MOCK-DTH",
+    providerId: 5,
+    number: "02800129720",
+    amount: 350,
+    serviceType: "dth",
+    customerMobile: "9876543210",
+    mode: "UAT",
+  },
+  { fetchImpl },
+);
+assert.equal(dth.status_id, 1);
+assert.equal(mapPay2allResult(dth).ourStatus, "SUCCESSFUL");
+ok("DTH UAT mock submit (type DTH, no wallet)");
 
 console.log(`\n${passed} checks passed (mock only; Pay2All not called for real).`);

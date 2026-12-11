@@ -10,11 +10,11 @@ type Tab = "flights" | "hotels" | "recharge";
 const TABS: { id: Tab; label: string }[] = [
   { id: "flights", label: "Flights" },
   { id: "hotels", label: "Hotels" },
-  { id: "recharge", label: "Mobile Recharge" },
+  { id: "recharge", label: "Recharge" },
 ];
 
 /**
- * Combined admin: one key, exactly three options (Flights / Hotels / Mobile Recharge).
+ * Combined admin: one key, exactly three options (Flights / Hotels / Recharge).
  */
 export function AdminHub() {
   const [adminKey, setAdminKey] = useState(() => {
@@ -45,7 +45,7 @@ export function AdminHub() {
       <div className="shell page-hero">
         <span className="eyebrow">Admin</span>
         <h1>Operations</h1>
-        <p>One admin key for Flights, Hotels, and Mobile Recharge.</p>
+        <p>One admin key for Flights, Hotels, and Recharge (Mobile + DTH).</p>
       </div>
 
       <div className="shell">
