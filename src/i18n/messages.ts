@@ -11,6 +11,7 @@ export type MessageKey =
   | "nav.explore"
   | "nav.bookings"
   | "nav.contact"
+  | "nav.admin"
   | "nav.planTrip"
   | "nav.openMenu"
   | "nav.closeMenu"
@@ -94,6 +95,7 @@ const en: Dictionary = {
   "nav.explore": "Explore",
   "nav.bookings": "My bookings",
   "nav.contact": "Contact",
+  "nav.admin": "Admin",
   "nav.planTrip": "Plan a trip",
   "nav.openMenu": "Open menu",
   "nav.closeMenu": "Close menu",
@@ -178,6 +180,7 @@ const mr: Dictionary = {
   "nav.explore": "एक्सप्लोर",
   "nav.bookings": "माझ्या बुकिंग्ज",
   "nav.contact": "संपर्क",
+  "nav.admin": "Admin",
   "nav.planTrip": "ट्रिप प्लॅन करा",
   "nav.openMenu": "मेनू उघडा",
   "nav.closeMenu": "मेनू बंद करा",
@@ -262,6 +265,7 @@ const hi: Dictionary = {
   "nav.explore": "एक्सप्लोर",
   "nav.bookings": "मेरी बुकिंग",
   "nav.contact": "संपर्क",
+  "nav.admin": "Admin",
   "nav.planTrip": "ट्रिप प्लान करें",
   "nav.openMenu": "मेनू खोलें",
   "nav.closeMenu": "मेनू बंद करें",

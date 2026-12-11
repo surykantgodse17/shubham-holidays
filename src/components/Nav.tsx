@@ -113,13 +113,9 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           <NavLink to="/contact" className="nav-link nav-link-contact" onClick={closeAll}>
             {t("nav.contact")}
           </NavLink>
-          <Link
-            to="/flights"
-            className={`btn btn-primary nav-cta${overHero ? "" : " nav-cta-solid"}`}
-            onClick={closeAll}
-          >
-            {t("nav.planTrip")}
-          </Link>
+          <NavLink to="/admin" className="nav-link nav-link-admin" onClick={closeAll}>
+            {t("nav.admin")}
+          </NavLink>
           <LanguageSwitcher overHero={overHero} />
         </nav>
       </div>
