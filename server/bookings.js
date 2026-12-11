@@ -67,9 +67,36 @@ export async function saveConfirmedBooking({
     throw err;
   }
 
-  const existing = await sql(`select id from bookings where payment_id = $1`, [payId]);
+  const existing = await sql(
+    `select id, payment_id, meta from bookings where payment_id = $1 or booking_id = $2 limit 1`,
+    [payId, bid],
+  );
   if (existing[0]) {
-    return { id: existing[0].id, bookingId: bid, paymentId: payId, txid: tx, duplicate: true };
+    const safeMeta = sanitizeBookingMeta(meta);
+    const st = String(status || "confirmed").slice(0, 40) || "confirmed";
+    let prevMeta = existing[0].meta;
+    if (typeof prevMeta === "string") {
+      try {
+        prevMeta = JSON.parse(prevMeta);
+      } catch {
+        prevMeta = {};
+      }
+    }
+    if (!prevMeta || typeof prevMeta !== "object") prevMeta = {};
+    const merged = sanitizeBookingMeta({ ...prevMeta, ...safeMeta });
+    await sql(
+      `update bookings set payment_id = $2, txid = $3, pi_uid = $4, status = $5, meta = $6::jsonb
+       where id = $1`,
+      [existing[0].id, payId, tx, String(piUid || ""), st, JSON.stringify(merged)],
+    );
+    return {
+      id: existing[0].id,
+      bookingId: bid,
+      paymentId: payId,
+      txid: tx,
+      status: st,
+      duplicate: true,
+    };
   }
 
   const safeMeta = sanitizeBookingMeta(meta);
