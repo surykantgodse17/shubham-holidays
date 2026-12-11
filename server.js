@@ -639,6 +639,15 @@ async function createApp() {
     try {
       if (String(req.query?.admin || "") === "1") {
         requireRechargeAdmin(req.headers["x-admin-key"] || req.headers.authorization);
+        const adminPurpose = String(req.query?.purpose || "")
+          .trim()
+          .toLowerCase();
+        if (adminPurpose === "wallet") {
+          const { getAdminWalletDashboard } = await import("./server/rechargeOrders.js");
+          const data = await getAdminWalletDashboard();
+          res.json({ ok: true, ...data });
+          return;
+        }
         const data = await listRechargeOrdersAdmin();
         res.json({ ok: true, ...data });
         return;
@@ -646,6 +655,10 @@ async function createApp() {
       const purpose = String(req.query?.purpose || "")
         .trim()
         .toLowerCase();
+      if (purpose === "wallet") {
+        res.status(403).json({ ok: false, error: "Forbidden." });
+        return;
+      }
       if (purpose === "plans" || purpose === "circles") {
         const { pay2allConfigured, pay2allFetchCircles, pay2allFetchPlans } = await import(
           "./server/pay2all.js"

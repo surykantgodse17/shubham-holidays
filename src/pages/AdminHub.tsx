@@ -4,17 +4,19 @@ import { Link } from "react-router-dom";
 import { AdminFlightOrders } from "./AdminFlightOrders";
 import { AdminHotelOrders } from "./AdminHotelOrders";
 import { AdminRechargeOrders } from "./AdminRechargeOrders";
+import { AdminWallet } from "./AdminWallet";
 
-type Tab = "flights" | "hotels" | "recharge";
+type Tab = "flights" | "hotels" | "recharge" | "wallet";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "flights", label: "Flights" },
   { id: "hotels", label: "Hotels" },
   { id: "recharge", label: "Recharge" },
+  { id: "wallet", label: "Wallet" },
 ];
 
 /**
- * Combined admin: one key, exactly three options (Flights / Hotels / Recharge).
+ * Combined admin: one key for Flights / Hotels / Recharge / Wallet.
  */
 export function AdminHub() {
   const [adminKey, setAdminKey] = useState(() => {
@@ -46,8 +48,8 @@ export function AdminHub() {
         <span className="eyebrow">Admin</span>
         <h1>Operations</h1>
         <p>
-          One admin key for Flights, Hotels, and Recharge. Inside Recharge: Mobile Recharge and DTH
-          Recharge sub-sections.
+          One admin key for Flights, Hotels, Recharge, and Wallet. Inside Recharge: Mobile and DTH
+          sub-sections. Wallet shows Pay2All balance (admin-only).
         </p>
       </div>
 
@@ -98,6 +100,7 @@ export function AdminHub() {
               {tab === "flights" ? <AdminFlightOrders embedded adminKey={key} /> : null}
               {tab === "hotels" ? <AdminHotelOrders embedded adminKey={key} /> : null}
               {tab === "recharge" ? <AdminRechargeOrders embedded adminKey={key} /> : null}
+              {tab === "wallet" ? <AdminWallet embedded adminKey={key} /> : null}
             </div>
           </div>
         ) : null}
