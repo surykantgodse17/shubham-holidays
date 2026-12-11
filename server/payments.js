@@ -299,12 +299,16 @@ export async function completePayment(
     piUsername: caller.username || "",
   };
 
-  // Pi is settled first. For TBO products, book supplier next; on failure mark refund_pending.
-  let status = "confirmed";
+  // Pi is settled first. Hotels stay pending for admin confirm (like flights).
+  // Flights with TBO: book supplier next; on failure mark refund_pending.
+  const orderKind = String(order?.kind || "").toLowerCase();
+  let status = orderKind === "hotel" ? "pending" : "confirmed";
   let meta = { ...baseMeta };
   let tboResult = null;
 
-  if (tboConfigured() && isTboProductId(order.productId)) {
+  if (orderKind === "hotel") {
+    meta = { ...meta, awaitAdminConfirm: true };
+  } else if (tboConfigured() && isTboProductId(order.productId)) {
     try {
       tboResult = await fulfillTboAfterPi({
         order,

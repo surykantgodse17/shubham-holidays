@@ -16,6 +16,7 @@ import {
   payWithSandboxDemo,
   type PiConnectionState,
 } from "../lib/pi";
+import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
 import {
   addBooking,
   clearCart,
@@ -23,6 +24,26 @@ import {
   makeBookingId,
   type CartItem,
 } from "../lib/storage";
+
+/** Persist hotel as pending + send admin/customer email (mirrors flight pending-book). */
+async function submitPendingHotel(body: Record<string, unknown>) {
+  await ensureCsrfToken();
+  const res = await fetch("/api/hotels", {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...browserSessionHeaders(),
+    },
+    body: JSON.stringify({ purpose: "pending-book", ...body }),
+  });
+  const data = (await res.json()) as { ok?: boolean; error?: string };
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || "Could not save pending hotel booking.");
+  }
+  return data;
+}
 
 function statusLabel(state: PiConnectionState): string {
   switch (state.status) {
@@ -140,6 +161,37 @@ export function Checkout() {
     navigate(`/confirmation?id=${bookingId}`);
   }
 
+  async function persistHotelPending(
+    bookingId: string,
+    amountPiPaid: number,
+    opts: { paymentId?: string; txid?: string; paymentMethod?: string; status?: string },
+  ) {
+    if (cart!.kind !== "hotel") return;
+    await submitPendingHotel({
+      bookingId,
+      productId: cart!.id,
+      title: cart!.title,
+      subtitle: cart!.subtitle,
+      guestName: cart!.meta?.guest || cart!.meta?.passenger || "Guest",
+      email: cart!.meta?.email || "",
+      phone: cart!.meta?.phone || cart!.meta?.mobile || "",
+      amountInr: cart!.amount,
+      amountPi: amountPiPaid || inrToPi(cart!.amount),
+      guests: Number(cart!.meta?.guests || cart!.meta?.passengers || 1) || 1,
+      nights: Number(cart!.meta?.nights || 1) || 1,
+      adults: cart!.meta?.adults || "",
+      children: cart!.meta?.children || "",
+      checkin: cart!.meta?.checkin || "",
+      checkout: cart!.meta?.checkout || "",
+      requests: cart!.meta?.requests || "",
+      paymentMethod: opts.paymentMethod || "Pi",
+      status: opts.status || "pending",
+      piPaymentId: opts.paymentId || "",
+      piTxid: opts.txid || "",
+      details: cart!.subtitle || cart!.title,
+    });
+  }
+
   async function onPayPi(e: FormEvent) {
     e.preventDefault();
     setError("");
@@ -165,8 +217,30 @@ export function Checkout() {
         amountInr: cart!.amount,
         meta: cart!.meta || {},
       });
-      const bookingStatus =
-        result.bookingStatus === "failed" ? "failed" : ("confirmed" as const);
+      // Hotels: always Pending for admin approve (completePayment also stores pending).
+      // Flights/listings/recharge keep prior confirmed/failed from the payment bridge.
+      let bookingStatus: "confirmed" | "pending" | "failed" =
+        result.bookingStatus === "failed"
+          ? "failed"
+          : cart!.kind === "hotel"
+            ? "pending"
+            : result.bookingStatus === "pending"
+              ? "pending"
+              : "confirmed";
+      if (cart!.kind === "hotel" && bookingStatus !== "failed") {
+        try {
+          await persistHotelPending(bookingId, result.amountPi, {
+            paymentId: result.paymentId,
+            txid: result.txid,
+            paymentMethod: "Pi",
+            status: "pending",
+          });
+          bookingStatus = "pending";
+        } catch (persistErr) {
+          // Payment already settled — still finish locally; admin may see row from completePayment.
+          console.warn(persistErr);
+        }
+      }
       await finishBooking(bookingId, "Pi (Mainnet)", result.amountPi, {
         status: bookingStatus,
         paymentId: result.paymentId,
@@ -193,10 +267,22 @@ export function Checkout() {
         amountInr: cart!.amount,
         bookingId,
       });
-      await finishBooking(bookingId, "Local demo — not a Pi payment", result.amountPi, {
-        status: "demo",
-        paymentId: result.paymentId,
-      });
+      if (cart!.kind === "hotel") {
+        await persistHotelPending(bookingId, result.amountPi, {
+          paymentId: result.paymentId,
+          paymentMethod: "Local demo",
+          status: "pending",
+        });
+        await finishBooking(bookingId, "Local demo — not a Pi payment", result.amountPi, {
+          status: "pending",
+          paymentId: result.paymentId,
+        });
+      } else {
+        await finishBooking(bookingId, "Local demo — not a Pi payment", result.amountPi, {
+          status: "demo",
+          paymentId: result.paymentId,
+        });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Local demo failed.");
     } finally {

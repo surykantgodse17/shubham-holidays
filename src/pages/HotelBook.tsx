@@ -54,6 +54,7 @@ export function HotelBook() {
         adults,
         children,
         nights: String(nights),
+        checkin,
         checkout: checkOut,
         guest: name.trim(),
         email: email.trim(),

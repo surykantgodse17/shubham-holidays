@@ -81,6 +81,8 @@ export function AdminHotelOrders({ adminKey: keyProp, embedded = false }: Props)
   const [bookings, setBookings] = useState<HotelBooking[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [listError, setListError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [busyId, setBusyId] = useState("");
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -145,13 +147,59 @@ export function AdminHotelOrders({ adminKey: keyProp, embedded = false }: Props)
     );
   }, [bookings, statusFilter]);
 
+  async function confirmBooking(b: HotelBooking) {
+    setActionError("");
+    if (String(b.status || "").toLowerCase() !== "pending") {
+      setActionError("Only pending bookings can be confirmed.");
+      return;
+    }
+    const key = (keyProp || adminKey).trim();
+    if (!key) {
+      setActionError("Admin key required.");
+      return;
+    }
+    setBusyId(b.bookingId);
+    try {
+      await ensureCsrfToken();
+      const res = await fetch("/api/hotels", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-Admin-Key": key,
+          ...browserSessionHeaders(),
+        },
+        body: JSON.stringify({
+          purpose: "admin-confirm",
+          bookingId: b.bookingId,
+          guestName: b.guestName,
+          email: b.email,
+          amountInr: b.amountInr,
+          amountPi: b.amountPi,
+          subtitle: `${b.subtitle || b.title} · CONFIRMED`,
+          note: "Pi payment verified by admin",
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Confirm failed.");
+      }
+      await load();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Confirm failed.");
+    } finally {
+      setBusyId("");
+    }
+  }
+
   return (
     <div className={embedded ? undefined : "page"}>
       {!embedded && (
         <div className="shell page-hero">
           <span className="eyebrow">Admin</span>
           <h1>Hotel bookings</h1>
-          <p>History of hotel orders with status filters. Same admin key as flights.</p>
+          <p>History of Pi hotel orders. Confirm only pending payments. Same admin key as flights.</p>
         </div>
       )}
 
@@ -185,6 +233,7 @@ export function AdminHotelOrders({ adminKey: keyProp, embedded = false }: Props)
         )}
 
         {embedded && listError && <p className="error-text">{listError}</p>}
+        {actionError && <p className="error-text">{actionError}</p>}
 
         <div
           className={`search-tabs${embedded ? " mt-085" : " mt-125"}`}
@@ -286,6 +335,16 @@ export function AdminHotelOrders({ adminKey: keyProp, embedded = false }: Props)
                   </div>
                 ) : null}
                 {errMsg ? <p className="pay-note mt-055 error-text">{errMsg}</p> : null}
+                {String(b.status || "").toLowerCase() === "pending" ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary mt-1"
+                    disabled={busyId === b.bookingId}
+                    onClick={() => void confirmBooking(b)}
+                  >
+                    {busyId === b.bookingId ? "Confirming…" : "Confirm / Approve"}
+                  </button>
+                ) : null}
               </article>
             );
           })}
