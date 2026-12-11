@@ -166,14 +166,7 @@ export function Home() {
                 >
                   Search flights
                 </button>
-                <Link
-                  to={`/flights?from=${from}&to=${to}&date=${date}`}
-                  className="btn btn-primary flights-cta-btn flights-cta-btn-pay"
-                >
-                  {t("flights.payCta")}
-                </Link>
               </div>
-              <p className="recharge-hint">Search fares, then Book with Pi. Admin confirms payment.</p>
             </>
           )}
 
