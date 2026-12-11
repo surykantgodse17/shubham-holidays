@@ -6,8 +6,11 @@ import { TriplePrice } from "../components/TriplePrice";
 type AdminOrder = {
   orderNo: number;
   mobile: string;
+  subscriberId?: string;
   company: string;
   circle?: string;
+  serviceType?: string;
+  customerMobile?: string;
   amountInr: number;
   paymentMethod: string;
   status: string;
@@ -282,13 +285,23 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
                   </span>
                 </div>
                 <div className="summary-row">
-                  <span>Number</span>
+                  <span>Type</span>
+                  <span>{o.serviceType === "dth" ? "DTH" : "Mobile"}</span>
+                </div>
+                <div className="summary-row">
+                  <span>{o.serviceType === "dth" ? "VC / Subscriber" : "Number"}</span>
                   <span>{o.mobile}</span>
                 </div>
                 <div className="summary-row">
                   <span>Company</span>
                   <span>{o.company}</span>
                 </div>
+                {o.serviceType === "dth" && o.customerMobile ? (
+                  <div className="summary-row">
+                    <span>Customer mobile</span>
+                    <span>{o.customerMobile}</span>
+                  </div>
+                ) : null}
                 {o.circle ? (
                   <div className="summary-row">
                     <span>Circle</span>

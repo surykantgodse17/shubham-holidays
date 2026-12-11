@@ -17,12 +17,17 @@ export const PAY2ALL_ENDPOINTS = {
   LOOKUP: "/lookup",
 };
 
-/** Public directory provider_id for prepaid mobile (docs /providers/public). */
+/** Public directory provider_id for prepaid mobile + DTH (docs /providers/public). */
 export const PAY2ALL_PROVIDER_IDS = {
   Airtel: 1,
   Jio: 2,
   "Vi (Vodafone)": 3,
   BSNL: 4,
+  "Tata Play": 5,
+  "Airtel Digital TV": 6,
+  "Dish TV": 7,
+  d2h: 8,
+  "Sun Direct": 9,
 };
 
 export function pay2allConfigured() {
@@ -44,11 +49,21 @@ export function providerIdForCompany(company) {
   const name = String(company || "").trim();
   if (PAY2ALL_PROVIDER_IDS[name] != null) return PAY2ALL_PROVIDER_IDS[name];
   const lower = name.toLowerCase();
+  if (lower.includes("tata")) return 5;
+  if (lower.includes("dish")) return 7;
+  if (lower === "d2h" || lower.includes("videocon") || lower.includes("d2h")) return 8;
+  if (lower.includes("sun")) return 9;
+  if (lower.includes("airtel") && (lower.includes("digital") || lower.includes("dth"))) return 6;
   if (lower.includes("jio")) return 2;
   if (lower.includes("airtel")) return 1;
   if (lower.includes("vi") || lower.includes("vodafone")) return 3;
   if (lower.includes("bsnl")) return 4;
   return null;
+}
+
+/** Recharge service type for Pay2All body. */
+export function pay2allRechargeType(serviceType) {
+  return String(serviceType || "").trim().toLowerCase() === "dth" ? "DTH" : "MOBILE";
 }
 
 /** Stable idempotent client_id for an order (≤64 chars). */
@@ -104,20 +119,27 @@ export async function pay2allRequest(path, { method = "GET", body, query, fetchI
  * status_id: 1 success, 2 failed, 3 pending
  */
 export async function pay2allSubmitRecharge(
-  { clientId, providerId, number, amount, mode },
+  { clientId, providerId, number, amount, mode, serviceType, customerMobile },
   { fetchImpl } = {},
 ) {
+  const type = pay2allRechargeType(serviceType);
+  const digits = String(number || "").replace(/\D/g, "");
   const body = {
     client_id: String(clientId).slice(0, 64),
     provider_id: Number(providerId),
-    number: String(number).replace(/\D/g, "").slice(0, 15),
+    number: type === "DTH" ? digits.slice(0, 16) : digits.slice(0, 15),
     amount: Number(amount),
-    type: "MOBILE",
+    type,
     mode: mode || pay2allMode(),
   };
+  const contact = String(customerMobile || "").replace(/\D/g, "").slice(0, 15);
+  if (type === "DTH" && contact) {
+    body.customer_mobile = contact;
+  }
   return pay2allRequest(PAY2ALL_ENDPOINTS.RECHARGE, {
     method: "POST",
     body,
+    mode: body.mode,
     fetchImpl,
   });
 }

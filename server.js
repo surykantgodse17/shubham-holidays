@@ -455,9 +455,12 @@ async function createApp() {
         return;
       }
       const result = await createRechargeOrder({
+        serviceType: req.body?.serviceType || req.body?.type,
         mobile: req.body?.mobile,
+        subscriberId: req.body?.subscriberId || req.body?.number,
         company: req.body?.company,
         circle: req.body?.circle,
+        customerMobile: req.body?.customerMobile,
         amountInr: req.body?.amountInr ?? req.body?.amount,
         paymentMethod: req.body?.paymentMethod,
         piPaymentId: req.body?.piPaymentId,

@@ -106,10 +106,32 @@ const LISTINGS = [
 
 /** Custom prepaid recharge: rc-{airtel|jio|vi|bsnl}-{whole rupees}. Amount is the id, bounded here. */
 const RECHARGE_ID = /^rc-(airtel|jio|vi|bsnl)-([1-9]\d*)$/;
+/** DTH: rc-dth-{tataplay|airteldth|dishtv|d2h|sundirect}-{whole rupees}. */
+const DTH_RECHARGE_ID =
+  /^rc-dth-(tataplay|airteldth|dishtv|d2h|sundirect)-([1-9]\d*)$/;
 const RECHARGE_MIN_INR = 10;
 const RECHARGE_MAX_INR = 10000;
+const DTH_RECHARGE_MAX_INR = 50000;
 
 function rechargeFromProductId(productId) {
+  const dth = DTH_RECHARGE_ID.exec(productId);
+  if (dth) {
+    const amount = Number(dth[2]);
+    if (!Number.isInteger(amount) || amount < RECHARGE_MIN_INR || amount > DTH_RECHARGE_MAX_INR) {
+      return null;
+    }
+    const operator =
+      dth[1] === "tataplay"
+        ? "Tata Play"
+        : dth[1] === "airteldth"
+          ? "Airtel Digital TV"
+          : dth[1] === "dishtv"
+            ? "Dish TV"
+            : dth[1] === "d2h"
+              ? "d2h"
+              : "Sun Direct";
+    return { id: productId, operator, amount, serviceType: "dth" };
+  }
   const match = RECHARGE_ID.exec(productId);
   if (!match) return null;
   const amount = Number(match[2]);
@@ -124,7 +146,7 @@ function rechargeFromProductId(productId) {
         : match[1] === "bsnl"
           ? "BSNL"
           : "Vi (Vodafone)";
-  return { id: productId, operator, amount };
+  return { id: productId, operator, amount, serviceType: "mobile" };
 }
 
 export function getFlight(id) {
@@ -296,16 +318,15 @@ export async function priceFromCatalog(input) {
   }
 
   if (kind === "recharge") {
-    if (!RECHARGE_ID.test(productId)) {
+    if (!RECHARGE_ID.test(productId) && !DTH_RECHARGE_ID.test(productId)) {
       const err = new Error("Unknown recharge.");
       err.status = 404;
       throw err;
     }
     const plan = getRecharge(productId);
     if (!plan) {
-      const err = new Error(
-        `Enter a recharge amount from ₹${RECHARGE_MIN_INR} to ₹${RECHARGE_MAX_INR}.`,
-      );
+      const max = DTH_RECHARGE_ID.test(productId) ? DTH_RECHARGE_MAX_INR : RECHARGE_MAX_INR;
+      const err = new Error(`Enter a recharge amount from ₹${RECHARGE_MIN_INR} to ₹${max}.`);
       err.status = 400;
       throw err;
     }

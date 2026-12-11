@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { useI18n } from "../i18n/I18nProvider";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
@@ -13,7 +13,10 @@ type NavProps = {
 export function Nav({ belowHero = false, overHero = false }: NavProps) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [rechargeOpen, setRechargeOpen] = useState(false);
   const { t } = useI18n();
+  const { pathname } = useLocation();
+  const rechargeActive = pathname === "/recharge" || pathname.startsWith("/recharge/");
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -22,13 +25,22 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    setRechargeOpen(false);
+  }, [pathname]);
+
+  function closeAll() {
+    setOpen(false);
+    setRechargeOpen(false);
+  }
+
   return (
     <header
       className={`nav${belowHero ? " nav-below-hero" : ""}${overHero ? " nav-over-hero" : ""}${scrolled && !overHero ? " scrolled" : ""}`}
     >
       <div className="nav-stack">
         <div className="nav-brand-row">
-          <Link to="/" className="site-brand" onClick={() => setOpen(false)}>
+          <Link to="/" className="site-brand" onClick={closeAll}>
             <img
               src="/logo-full.png"
               alt=""
@@ -50,28 +62,61 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
         </div>
 
         <nav className={`nav-links nav-links-slim nav-links-colorful${open ? " open" : ""}`} aria-label="Primary">
-          <NavLink to="/" end className="nav-link nav-link-home" onClick={() => setOpen(false)}>
+          <NavLink to="/" end className="nav-link nav-link-home" onClick={closeAll}>
             {t("nav.home")}
           </NavLink>
-          <NavLink to="/flights" className="nav-link nav-link-flights" onClick={() => setOpen(false)}>
+          <NavLink to="/flights" className="nav-link nav-link-flights" onClick={closeAll}>
             {t("nav.flights")}
           </NavLink>
-          <NavLink to="/hotels" className="nav-link nav-link-hotels" onClick={() => setOpen(false)}>
+          <NavLink to="/hotels" className="nav-link nav-link-hotels" onClick={closeAll}>
             {t("nav.hotels")}
           </NavLink>
-          <NavLink to="/recharge" className="nav-link nav-link-recharge" onClick={() => setOpen(false)}>
-            {t("nav.recharge")}
-          </NavLink>
-          <NavLink to="/bookings" className="nav-link nav-link-bookings" onClick={() => setOpen(false)}>
+
+          <div
+            className={`nav-item-has-sub${rechargeOpen ? " open" : ""}${rechargeActive ? " active" : ""}`}
+            onMouseEnter={() => setRechargeOpen(true)}
+            onMouseLeave={() => setRechargeOpen(false)}
+          >
+            <button
+              type="button"
+              className={`nav-link nav-link-recharge${rechargeActive ? " active" : ""}`}
+              aria-expanded={rechargeOpen}
+              aria-haspopup="true"
+              onClick={() => setRechargeOpen((v) => !v)}
+            >
+              {t("nav.recharge")}
+            </button>
+            <div className="nav-submenu" role="menu" aria-label={t("nav.recharge")}>
+              <NavLink
+                to="/recharge"
+                end
+                role="menuitem"
+                className="nav-sublink"
+                onClick={closeAll}
+              >
+                {t("nav.rechargeMobile")}
+              </NavLink>
+              <NavLink
+                to="/recharge/dth"
+                role="menuitem"
+                className="nav-sublink"
+                onClick={closeAll}
+              >
+                {t("nav.rechargeDth")}
+              </NavLink>
+            </div>
+          </div>
+
+          <NavLink to="/bookings" className="nav-link nav-link-bookings" onClick={closeAll}>
             {t("nav.bookings")}
           </NavLink>
-          <NavLink to="/contact" className="nav-link nav-link-contact" onClick={() => setOpen(false)}>
+          <NavLink to="/contact" className="nav-link nav-link-contact" onClick={closeAll}>
             {t("nav.contact")}
           </NavLink>
           <Link
             to="/flights"
             className={`btn btn-primary nav-cta${overHero ? "" : " nav-cta-solid"}`}
-            onClick={() => setOpen(false)}
+            onClick={closeAll}
           >
             {t("nav.planTrip")}
           </Link>

@@ -26,9 +26,18 @@ import {
 export const RECHARGE_SCREENSHOT_MAX_BYTES = 1_800_000;
 
 const MOBILE_RE = /^[6-9]\d{9}$/;
+const DTH_SUBSCRIBER_RE = /^\d{6,16}$/;
 const AMOUNT_MIN = 10;
-const AMOUNT_MAX = 10000;
-const COMPANIES = new Set(["Airtel", "Jio", "Vi (Vodafone)", "BSNL"]);
+const AMOUNT_MAX_MOBILE = 10000;
+const AMOUNT_MAX_DTH = 50000;
+const MOBILE_COMPANIES = new Set(["Airtel", "Jio", "Vi (Vodafone)", "BSNL"]);
+const DTH_COMPANIES = new Set([
+  "Tata Play",
+  "Airtel Digital TV",
+  "Dish TV",
+  "d2h",
+  "Sun Direct",
+]);
 const CIRCLE_MAX = 80;
 
 export { requireFlightTicketAdmin as requireRechargeAdmin };
@@ -39,12 +48,22 @@ function newId() {
 
 function mapRow(row, { includeAdmin = false } = {}) {
   if (!row) return null;
+  const serviceType =
+    String(row.service_type || "mobile")
+      .trim()
+      .toLowerCase() === "dth"
+      ? "dth"
+      : "mobile";
   const base = {
     id: row.id,
     orderNo: Number(row.order_no),
     mobile: row.mobile,
+    /** Alias for DTH subscriber / VC id (stored in mobile column). */
+    subscriberId: serviceType === "dth" ? row.mobile : "",
     company: row.company,
     circle: row.circle || "",
+    serviceType,
+    customerMobile: row.customer_mobile || "",
     amountInr: Number(row.amount_inr) || 0,
     paymentMethod: row.payment_method,
     status: row.status,
@@ -84,24 +103,63 @@ const ADMIN_SELECT = `id, order_no, mobile, company, circle, amount_inr, payment
             (screenshot is not null) as has_screenshot, screenshot_filename,
             pay2all_client_id, pay2all_txn_id, pay2all_order_id, pay2all_utr,
             pay2all_provider_id, pay2all_last_status_id, pay2all_last_message,
-            pay2all_submitted_at, refund_marked_at`;
+            pay2all_submitted_at, refund_marked_at,
+            coalesce(service_type, 'mobile') as service_type,
+            coalesce(customer_mobile, '') as customer_mobile`;
 
 export async function createRechargeOrder(input) {
-  const mobile = String(input.mobile || "").replace(/\D/g, "");
-  if (!MOBILE_RE.test(mobile)) {
-    const err = new Error("Enter a valid 10-digit Indian mobile number.");
-    err.status = 400;
-    throw err;
-  }
+  const serviceType =
+    String(input.serviceType || input.type || "mobile")
+      .trim()
+      .toLowerCase() === "dth"
+      ? "dth"
+      : "mobile";
+
   const company = String(input.company || "").trim();
-  if (!COMPANIES.has(company)) {
-    const err = new Error("Choose Jio, Airtel, Vi, or BSNL.");
-    err.status = 400;
-    throw err;
+  let accountId = "";
+  let circle = "";
+  let customerMobile = "";
+  let amountMax = AMOUNT_MAX_MOBILE;
+
+  if (serviceType === "dth") {
+    amountMax = AMOUNT_MAX_DTH;
+    if (!DTH_COMPANIES.has(company)) {
+      const err = new Error("Choose Tata Play, Airtel Digital TV, Dish TV, d2h, or Sun Direct.");
+      err.status = 400;
+      throw err;
+    }
+    accountId = String(input.subscriberId || input.mobile || input.number || "").replace(/\D/g, "");
+    if (!DTH_SUBSCRIBER_RE.test(accountId)) {
+      const err = new Error("Enter a valid DTH subscriber / VC ID (6–16 digits).");
+      err.status = 400;
+      throw err;
+    }
+    customerMobile = String(input.customerMobile || "").replace(/\D/g, "").slice(0, 10);
+    if (customerMobile && !MOBILE_RE.test(customerMobile)) {
+      const err = new Error("Customer mobile must be a valid 10-digit Indian number.");
+      err.status = 400;
+      throw err;
+    }
+  } else {
+    accountId = String(input.mobile || "").replace(/\D/g, "");
+    if (!MOBILE_RE.test(accountId)) {
+      const err = new Error("Enter a valid 10-digit Indian mobile number.");
+      err.status = 400;
+      throw err;
+    }
+    if (!MOBILE_COMPANIES.has(company)) {
+      const err = new Error("Choose Jio, Airtel, Vi, or BSNL.");
+      err.status = 400;
+      throw err;
+    }
+    circle = String(input.circle || "")
+      .trim()
+      .slice(0, CIRCLE_MAX);
   }
+
   const amountInr = Number(input.amountInr);
-  if (!Number.isInteger(amountInr) || amountInr < AMOUNT_MIN || amountInr > AMOUNT_MAX) {
-    const err = new Error(`Amount must be an integer from ${AMOUNT_MIN} to ${AMOUNT_MAX}.`);
+  if (!Number.isInteger(amountInr) || amountInr < AMOUNT_MIN || amountInr > amountMax) {
+    const err = new Error(`Amount must be an integer from ${AMOUNT_MIN} to ${amountMax}.`);
     err.status = 400;
     throw err;
   }
@@ -111,9 +169,6 @@ export async function createRechargeOrder(input) {
     err.status = 400;
     throw err;
   }
-  const circle = String(input.circle || "")
-    .trim()
-    .slice(0, CIRCLE_MAX);
 
   const customerEmail = String(input.customerEmail || input.email || "")
     .trim()
@@ -123,12 +178,12 @@ export async function createRechargeOrder(input) {
   const rows = await sql(
     `insert into recharge_orders (
        id, mobile, company, circle, amount_inr, payment_method, status,
-       pi_payment_id, pi_txid, customer_email, is_new
-     ) values ($1,$2,$3,$4,$5,$6,'PENDING',$7,$8,$9,true)
+       pi_payment_id, pi_txid, customer_email, is_new, service_type, customer_mobile
+     ) values ($1,$2,$3,$4,$5,$6,'PENDING',$7,$8,$9,true,$10,$11)
      returning ${ADMIN_SELECT}`,
     [
       id,
-      mobile,
+      accountId,
       company,
       circle,
       amountInr,
@@ -136,6 +191,8 @@ export async function createRechargeOrder(input) {
       String(input.piPaymentId || "").slice(0, 120),
       String(input.piTxid || "").slice(0, 120),
       customerEmail,
+      serviceType,
+      customerMobile,
     ],
   );
   const order = mapRow(rows[0], { includeAdmin: true });
@@ -176,7 +233,9 @@ export async function getRechargeOrderPublic(orderNo) {
   }
   const rows = await sql(
     `select id, order_no, mobile, company, circle, amount_inr, payment_method, status,
-            refund_pending, transaction_id, customer_email, created_at, updated_at, completed_at
+            refund_pending, transaction_id, customer_email, created_at, updated_at, completed_at,
+            coalesce(service_type, 'mobile') as service_type,
+            coalesce(customer_mobile, '') as customer_mobile
      from recharge_orders where order_no = $1 limit 1`,
     [no],
   );
@@ -321,6 +380,8 @@ export async function submitPay2allForOrder(orderNo, { fetchImpl } = {}) {
         providerId,
         number: fresh.mobile,
         amount: Number(fresh.amount_inr),
+        serviceType: fresh.service_type || "mobile",
+        customerMobile: fresh.customer_mobile || "",
       },
       { fetchImpl },
     );
