@@ -17,9 +17,16 @@ import {
   type PiConnectionState,
 } from "../lib/pi";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
+import {
+  fetchRechargeCircles,
+  fetchRechargePlans,
+  type Pay2allCircle,
+  type Pay2allPlan,
+} from "../lib/rechargePlansApi";
 import { addBooking, makeBookingId, updateBooking } from "../lib/storage";
 import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
+import { RechargePlanPicker } from "../components/RechargePlanPicker";
 
 const MOBILE_RE = /^[6-9]\d{9}$/;
 const AMOUNT_MIN = 10;
@@ -105,6 +112,8 @@ export function MobileRecharge() {
   const [step, setStep] = useState<Step>("form");
   const [operator, setOperator] = useState<RechargeOperatorId>("jio");
   const [mobile, setMobile] = useState("");
+  const [apiCircles, setApiCircles] = useState<Pay2allCircle[]>([]);
+  const [circleId, setCircleId] = useState<number | null>(null);
   const [circle, setCircle] = useState<string>(rechargeCircles[0]);
   const [confirmEmail, setConfirmEmail] = useState("");
   const [amountInput, setAmountInput] = useState("200");
@@ -114,6 +123,9 @@ export function MobileRecharge() {
   const [order, setOrder] = useState<RechargeOrder | null>(null);
   const [localBookingId, setLocalBookingId] = useState("");
   const [conn, setConn] = useState<PiConnectionState>(() => initialPiConnectionState());
+  const [plans, setPlans] = useState<Pay2allPlan[]>([]);
+  const [planCategories, setPlanCategories] = useState<string[]>([]);
+  const [plansLoading, setPlansLoading] = useState(false);
 
   const amount = useMemo(() => parseAmount(amountInput), [amountInput]);
   const opMeta = rechargeOperators.find((o) => o.id === operator)!;
@@ -125,6 +137,53 @@ export function MobileRecharge() {
   const canPayWithPi = conn.status === "ready" && conn.hasBridge;
   const canSandboxDemo = conn.status === "sandbox-fallback" || conn.status === "error";
   const isConnecting = conn.status === "connecting";
+  const useApiCircles = apiCircles.length > 0;
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const result = await fetchRechargeCircles();
+      if (cancelled || !result.ok) return;
+      setApiCircles(result.circles);
+      const preferred =
+        result.circles.find((c) => /maharashtra/i.test(c.name)) || result.circles[0];
+      if (preferred) {
+        setCircleId(preferred.circleId);
+        setCircle(preferred.name);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!opMeta.providerId || circleId == null) {
+      setPlans([]);
+      setPlanCategories([]);
+      return;
+    }
+    let cancelled = false;
+    setPlansLoading(true);
+    (async () => {
+      const result = await fetchRechargePlans({
+        providerId: opMeta.providerId,
+        circleId,
+      });
+      if (cancelled) return;
+      setPlansLoading(false);
+      if (!result.ok) {
+        setPlans([]);
+        setPlanCategories([]);
+        return;
+      }
+      setPlans(result.plans);
+      setPlanCategories(result.categories);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [opMeta.providerId, circleId]);
 
   useEffect(() => {
     if (step !== "PENDING_PI_PAYMENT") return;
@@ -541,9 +600,9 @@ export function MobileRecharge() {
         <span className="eyebrow">मोबाइल रिचार्ज · Prepaid</span>
         <h1>Mobile Recharge</h1>
         <p>
-          Enter mobile number, operator, amount, and circle. Check the plan and validity with that
-          company — plans keep changing. Pay with {isPiSandbox() ? "Test Pi" : "Pi"} at GCV{" "}
-          {formatPiUsdRate()}. Looking for TV?{" "}
+          Enter mobile number, operator, and circle — pick a live plan or enter a custom amount.
+          Plans keep changing; confirm with the operator before you pay. Pay with{" "}
+          {isPiSandbox() ? "Test Pi" : "Pi"} at GCV {formatPiUsdRate()}. Looking for TV?{" "}
           <a href="#/recharge/dth">DTH Recharge</a>.
         </p>
         <Steps
@@ -599,7 +658,61 @@ export function MobileRecharge() {
 
           <div className="form-grid mt-125">
             <div className="field full">
-              <label htmlFor="amount">Custom Amount</label>
+              <label htmlFor="circle">Circle</label>
+              {useApiCircles ? (
+                <select
+                  id="circle"
+                  value={circleId ?? ""}
+                  onChange={(e) => {
+                    const id = Number(e.target.value);
+                    const match = apiCircles.find((c) => c.circleId === id);
+                    setCircleId(Number.isFinite(id) ? id : null);
+                    setCircle(match?.name || "");
+                    setError("");
+                  }}
+                  required
+                >
+                  {apiCircles.map((c) => (
+                    <option key={c.circleId} value={c.circleId}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <select
+                  id="circle"
+                  value={circle}
+                  onChange={(e) => {
+                    setCircle(e.target.value);
+                    setCircleId(null);
+                    setError("");
+                  }}
+                  required
+                >
+                  {rechargeCircles.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          </div>
+
+          <RechargePlanPicker
+            plans={plans}
+            categories={planCategories}
+            selectedAmount={amount}
+            loading={plansLoading}
+            onSelect={(plan) => {
+              setAmountInput(String(plan.amount));
+              setError("");
+            }}
+          />
+
+          <div className="form-grid mt-125">
+            <div className="field full">
+              <label htmlFor="amount">Amount (₹)</label>
               <input
                 id="amount"
                 type="text"
@@ -615,27 +728,10 @@ export function MobileRecharge() {
                 required
               />
               <p className="recharge-hint">
-                No plan list — enter a custom amount. Check plan/validity with {displayOp}. Range{" "}
-                {AMOUNT_MIN}–{AMOUNT_MAX}.
+                {plans.length
+                  ? `Selected from a plan or typed manually. Check plan/validity with ${displayOp}. Range ${AMOUNT_MIN}–${AMOUNT_MAX}.`
+                  : `Enter a custom amount if plans are unavailable. Check plan/validity with ${displayOp}. Range ${AMOUNT_MIN}–${AMOUNT_MAX}.`}
               </p>
-            </div>
-            <div className="field full">
-              <label htmlFor="circle">Circle</label>
-              <select
-                id="circle"
-                value={circle}
-                onChange={(e) => {
-                  setCircle(e.target.value);
-                  setError("");
-                }}
-                required
-              >
-                {rechargeCircles.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
             </div>
             <div className="field full">
               <label htmlFor="confirmEmail">Email (for confirmation)</label>

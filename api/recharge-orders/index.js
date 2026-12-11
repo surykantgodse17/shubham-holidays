@@ -6,6 +6,11 @@ import {
 } from "../../server/rechargeOrders.js";
 import { notifyAdminNewOrder, rechargeNotifyEnvStatus } from "../../server/rechargeNotify.js";
 import { savePendingClientBooking } from "../../server/bookings.js";
+import {
+  pay2allConfigured,
+  pay2allFetchCircles,
+  pay2allFetchPlans,
+} from "../../server/pay2all.js";
 import { readNodeBodyLimited, readWebBodyLimited } from "../../server/httpBody.js";
 import {
   paymentRateLimitWeb,
@@ -18,9 +23,71 @@ import {
 
 const BODY_MAX = 64 * 1024;
 
+async function handlePlansGet(url) {
+  if (!pay2allConfigured()) {
+    return Response.json(
+      { ok: false, plans: [], categories: [], error: "Plans unavailable." },
+      { status: 200 },
+    );
+  }
+  try {
+    const data = await pay2allFetchPlans({
+      providerId: url.searchParams.get("provider_id") || url.searchParams.get("providerId"),
+      circleId: url.searchParams.get("circle_id") || url.searchParams.get("circleId"),
+      planType: url.searchParams.get("plan_type") || url.searchParams.get("planType"),
+    });
+    // Fail soft for the UI — hide plans, keep manual amount entry.
+    if (!data.ok) {
+      return Response.json({
+        ok: false,
+        plans: [],
+        categories: [],
+        error: data.message || "Plans unavailable.",
+      });
+    }
+    return Response.json(data);
+  } catch (err) {
+    const status = Number(err?.status || err?.httpStatus || 0);
+    if (status === 400) {
+      return Response.json(
+        { ok: false, plans: [], categories: [], error: err.message || "Invalid plan request." },
+        { status: 400 },
+      );
+    }
+    return Response.json({
+      ok: false,
+      plans: [],
+      categories: [],
+      error: "Plans unavailable.",
+    });
+  }
+}
+
+async function handleCirclesGet() {
+  if (!pay2allConfigured()) {
+    return Response.json({ ok: false, circles: [], error: "Circles unavailable." }, { status: 200 });
+  }
+  try {
+    const data = await pay2allFetchCircles();
+    if (!data.ok) {
+      return Response.json({
+        ok: false,
+        circles: [],
+        error: data.message || "Circles unavailable.",
+      });
+    }
+    return Response.json(data);
+  } catch {
+    return Response.json({ ok: false, circles: [], error: "Circles unavailable." });
+  }
+}
+
 export async function GET(request) {
   const url = new URL(request.url);
   const admin = url.searchParams.get("admin") === "1";
+  const purpose = String(url.searchParams.get("purpose") || "")
+    .trim()
+    .toLowerCase();
 
   if (admin) {
     const limited = await paymentRateLimitWeb(request);
@@ -47,6 +114,14 @@ export async function GET(request) {
   if (originBlocked) return originBlocked;
   const browser = requireBrowserSessionWeb(request);
   if (browser.error) return browser.error;
+
+  // Folded Plan Lookup into recharge-orders (Hobby 12-function limit).
+  if (purpose === "plans") {
+    return handlePlansGet(url);
+  }
+  if (purpose === "circles") {
+    return handleCirclesGet();
+  }
 
   try {
     const orderNo = url.searchParams.get("orderNo") || url.searchParams.get("id") || "";

@@ -780,6 +780,8 @@ export type RechargeOperator = {
   id: RechargeOperatorId;
   name: string;
   shortName: string;
+  /** Pay2All provider_id for Plan Lookup + /recharge. */
+  providerId: number;
 };
 
 /** Telecom circles for prepaid form (display / admin). */
@@ -825,12 +827,12 @@ export type RechargePlan = {
   benefits: string;
 };
 
-/** Prepaid operators shown on Mobile Recharge (Mainnet 02). */
+/** Prepaid operators shown on Mobile Recharge (Mainnet 02). Pay2All provider_id 1–4. */
 export const rechargeOperators: RechargeOperator[] = [
-  { id: "jio", name: "Jio", shortName: "Jio" },
-  { id: "airtel", name: "Airtel", shortName: "Airtel" },
-  { id: "vodafone", name: "Vodafone Idea", shortName: "Vi" },
-  { id: "bsnl", name: "BSNL", shortName: "BSNL" },
+  { id: "jio", name: "Jio", shortName: "Jio", providerId: 2 },
+  { id: "airtel", name: "Airtel", shortName: "Airtel", providerId: 1 },
+  { id: "vodafone", name: "Vodafone Idea", shortName: "Vi", providerId: 3 },
+  { id: "bsnl", name: "BSNL", shortName: "BSNL", providerId: 4 },
 ];
 
 /**

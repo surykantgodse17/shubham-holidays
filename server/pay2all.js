@@ -15,6 +15,8 @@ export const PAY2ALL_ENDPOINTS = {
   RECHARGE_STATUS: "/recharge/status",
   PROVIDERS: "/providers",
   LOOKUP: "/lookup",
+  PLANS: "/plans",
+  PLANS_CIRCLES: "/plans/circles",
   FLIGHTS_SEARCH: "/flights/search",
 };
 
@@ -171,6 +173,129 @@ export async function pay2allCheckStatus({ clientId, txnId, mode }, { fetchImpl 
     query,
     fetchImpl,
   });
+}
+
+/**
+ * GET /plans — live recharge plans (read-only; no wallet debit).
+ * Docs: https://pay2all.in/developers (Plan Lookup)
+ * Mobile needs provider_id + circle_id; DTH needs provider_id only.
+ * Never returns wallet balance or the API token.
+ */
+export async function pay2allFetchPlans(
+  { providerId, circleId, planType, mode },
+  { fetchImpl } = {},
+) {
+  const pid = Number(providerId);
+  if (!Number.isFinite(pid) || pid <= 0) {
+    const err = new Error("provider_id is required.");
+    err.status = 400;
+    throw err;
+  }
+  const query = { provider_id: pid };
+  const cid = circleId != null && circleId !== "" ? Number(circleId) : null;
+  if (Number.isFinite(cid) && cid > 0) query.circle_id = cid;
+  if (planType != null && planType !== "") {
+    const pt = Number(planType);
+    if (Number.isFinite(pt)) query.plan_type = pt;
+  }
+  const envelope = await pay2allRequest(PAY2ALL_ENDPOINTS.PLANS, {
+    method: "GET",
+    query,
+    mode: mode || pay2allMode(),
+    fetchImpl,
+  });
+  return sanitizePay2allPlansEnvelope(envelope);
+}
+
+/** GET /plans/circles — telecom circles for mobile plan lookup. */
+export async function pay2allFetchCircles({ mode } = {}, { fetchImpl } = {}) {
+  const envelope = await pay2allRequest(PAY2ALL_ENDPOINTS.PLANS_CIRCLES, {
+    method: "GET",
+    mode: mode || pay2allMode(),
+    fetchImpl,
+  });
+  return sanitizePay2allCirclesEnvelope(envelope);
+}
+
+/** Public-safe plans payload — strip anything that could leak wallet/secrets. */
+export function sanitizePay2allPlansEnvelope(envelope) {
+  const statusId = Number(envelope?.status_id);
+  const message = String(envelope?.message || "").slice(0, 240);
+  const raw = envelope?.data && typeof envelope.data === "object" ? envelope.data : {};
+  const plansIn = Array.isArray(raw.plans) ? raw.plans : [];
+  const plans = plansIn
+    .map((p, i) => {
+      const amount = Number(p?.amount ?? p?.rs);
+      if (!Number.isFinite(amount) || amount <= 0) return null;
+      // Keep paise for DTH packs (e.g. 3.54); integers stay whole rupees.
+      const normalized = Number.isInteger(amount)
+        ? amount
+        : Math.round(amount * 100) / 100;
+      const category = String(p?.category || "Other").slice(0, 80) || "Other";
+      return {
+        id: String(p?.plan_id || `plan-${category}-${normalized}-${i}`).slice(0, 80),
+        amount: normalized,
+        validity: String(p?.validity || "").slice(0, 80),
+        description: String(p?.description || p?.desc || "").slice(0, 280),
+        data: p?.data != null ? String(p.data).slice(0, 120) : "",
+        category,
+      };
+    })
+    .filter(Boolean)
+    .slice(0, 200);
+
+  let categories = Array.isArray(raw.categories)
+    ? raw.categories.map((c) => String(c).slice(0, 80)).filter(Boolean)
+    : Array.isArray(raw.groups)
+      ? raw.groups.map((c) => String(c).slice(0, 80)).filter(Boolean)
+      : [];
+  if (!categories.length) {
+    const seen = new Set();
+    for (const p of plans) {
+      if (!seen.has(p.category)) {
+        seen.add(p.category);
+        categories.push(p.category);
+      }
+    }
+  }
+
+  const ok = statusId === 1 && plans.length > 0;
+  return {
+    ok,
+    statusId: Number.isFinite(statusId) ? statusId : 0,
+    message: ok ? message || `${plans.length} plan(s) found.` : message || "Plans unavailable.",
+    providerId: Number(raw.provider_id) || null,
+    providerName: String(raw.provider_name || "").slice(0, 80),
+    type: String(raw.type || "").slice(0, 20).toLowerCase() || null,
+    circleId: raw.circle_id != null ? Number(raw.circle_id) : null,
+    circleName: raw.circle_name != null ? String(raw.circle_name).slice(0, 80) : null,
+    categories,
+    plans,
+    count: plans.length,
+  };
+}
+
+export function sanitizePay2allCirclesEnvelope(envelope) {
+  const statusId = Number(envelope?.status_id);
+  const message = String(envelope?.message || "").slice(0, 240);
+  const raw = envelope?.data && typeof envelope.data === "object" ? envelope.data : {};
+  const circlesIn = Array.isArray(raw.circles) ? raw.circles : [];
+  const circles = circlesIn
+    .map((c) => {
+      const id = Number(c?.circle_id ?? c?.id);
+      const name = String(c?.name || c?.circle_name || "").trim().slice(0, 80);
+      if (!Number.isFinite(id) || id <= 0 || !name) return null;
+      return { circleId: id, name };
+    })
+    .filter(Boolean)
+    .slice(0, 64);
+  return {
+    ok: statusId === 1 && circles.length > 0,
+    statusId: Number.isFinite(statusId) ? statusId : 0,
+    message: message || (circles.length ? `${circles.length} circle(s).` : "Circles unavailable."),
+    circles,
+    count: circles.length,
+  };
 }
 
 /**
