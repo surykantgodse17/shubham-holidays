@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
 import { TriplePrice } from "../components/TriplePrice";
+
+type ServiceFilter = "mobile" | "dth";
 
 type AdminOrder = {
   orderNo: number;
@@ -28,6 +30,10 @@ type AdminOrder = {
   pay2allUtr?: string;
   pay2allLastMessage?: string;
 };
+
+function orderServiceType(o: AdminOrder): ServiceFilter {
+  return String(o.serviceType || "mobile").toLowerCase() === "dth" ? "dth" : "mobile";
+}
 
 type Draft = {
   transactionId: string;
@@ -57,7 +63,7 @@ function statusLabel(status: string, refundPending?: boolean) {
 }
 
 /**
- * Admin hub Mobile Recharge tab: process PENDING recharge orders.
+ * Admin hub Recharge tab: Mobile + DTH sub-sections for PENDING orders.
  * With Pay2All: Approve & Recharge / Check status / Mark refunded.
  * Without: Mark Successful / Failed (manual txn id) — unchanged.
  */
@@ -71,6 +77,7 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
     }
   });
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [serviceFilter, setServiceFilter] = useState<ServiceFilter>("mobile");
   const [pay2allConfigured, setPay2allConfigured] = useState(false);
   const [pay2allMode, setPay2allMode] = useState("");
   const [notifyEnv, setNotifyEnv] = useState<{
@@ -79,6 +86,19 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
   } | null>(null);
   const [listError, setListError] = useState("");
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
+
+  const mobileCount = useMemo(
+    () => orders.filter((o) => orderServiceType(o) === "mobile").length,
+    [orders],
+  );
+  const dthCount = useMemo(
+    () => orders.filter((o) => orderServiceType(o) === "dth").length,
+    [orders],
+  );
+  const visibleOrders = useMemo(
+    () => orders.filter((o) => orderServiceType(o) === serviceFilter),
+    [orders, serviceFilter],
+  );
 
   useEffect(() => {
     if (keyProp) setAdminKey(keyProp);
@@ -212,11 +232,11 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
       {!embedded && (
         <div className="shell page-hero">
           <span className="eyebrow">Admin</span>
-          <h1>Recharge orders</h1>
+          <h1>Recharge</h1>
           <p>
             {pay2allConfigured
-              ? "Verify Pi payment, then Approve & Recharge to submit once to Pay2All (idempotent). Check status while provider-pending; mark refunded after a failed recharge."
-              : "Enter Transaction ID, upload a screenshot, then mark Successful or Failed. Uses the same admin key as flight tickets (FLIGHT_TICKET_ADMIN_KEY)."}
+              ? "Mobile and DTH sub-sections. Verify Pi, then Approve & Recharge once to Pay2All (idempotent). Check status while provider-pending; mark refunded after a failed recharge."
+              : "Mobile and DTH sub-sections. Enter Transaction ID, upload a screenshot, then mark Successful or Failed. Same admin key as flight tickets (FLIGHT_TICKET_ADMIN_KEY)."}
           </p>
         </div>
       )}
@@ -252,7 +272,7 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
 
         {embedded && (
           <>
-            <h2>Recharge orders</h2>
+            <h2>Recharge</h2>
             {listError && <p className="error-text">{listError}</p>}
             {notifyEnv && (
               <p className="pay-note">
@@ -264,8 +284,36 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
           </>
         )}
 
-        <div className={`listing-grid${embedded ? " mt-1" : " mt-125"}`}>
-          {orders.map((o) => {
+        <div
+          className={`search-tabs${embedded ? " mt-1" : " mt-125"}`}
+          role="tablist"
+          aria-label="Recharge type"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={serviceFilter === "mobile"}
+            onClick={() => setServiceFilter("mobile")}
+          >
+            Mobile Recharge ({mobileCount})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={serviceFilter === "dth"}
+            onClick={() => setServiceFilter("dth")}
+          >
+            DTH Recharge ({dthCount})
+          </button>
+        </div>
+
+        <div className="listing-grid mt-1">
+          {visibleOrders.length === 0 ? (
+            <p className="pay-note">
+              No {serviceFilter === "dth" ? "DTH" : "mobile"} recharge orders yet.
+            </p>
+          ) : null}
+          {visibleOrders.map((o) => {
             const d = draftFor(o.orderNo);
             const showRefundActions =
               o.status === "REFUND_PENDING" ||
