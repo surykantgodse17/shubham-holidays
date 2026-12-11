@@ -1,6 +1,8 @@
 /**
  * Pay2All flight search — maps docs response defensively.
- * Docs: POST https://pay2all.in/api/v1/flights/search
+ * Docs: https://pay2all.in/developers#flights
+ *   POST https://pay2all.in/api/v1/flights/search
+ *   UAT/LIVE share that base URL; toggle with body/query/header mode=UAT|LIVE.
  * Never logs the API token. Never returns Pay2All wallet balance.
  */
 
@@ -139,7 +141,7 @@ export function buildSampleFlightResults({ from, to, date, cabinClass, adults })
   return {
     source: "sample",
     message:
-      "Sample fares (Pay2All FLIGHTS subscription not active yet). Live search will appear here once the subscription is enabled.",
+      "Sample fares (Pay2All test/UAT flight search unavailable). Real Test mode fares appear once the Flight Booking API is enabled for this token.",
     piRate: "1 Pi = $314159",
     provider: "pay2all",
     mode: pay2allFlightMode(),
@@ -213,7 +215,9 @@ function mapPay2allFlightRow(row, index, { from, to, adults }) {
 }
 
 /**
- * Search Pay2All flights. On 403 / missing subscription → labelled sample results.
+ * Search Pay2All flights (docs: POST /api/v1/flights/search).
+ * Same base URL for UAT + LIVE; mode via body, X-Mode header, and ?mode=.
+ * UAT = sandbox test fares (no wallet debit). Sample fallback only when the API fails.
  * Does not call book/ticket endpoints.
  */
 export async function searchPay2allFlights(opts, { fetchImpl } = {}) {
@@ -225,13 +229,16 @@ export async function searchPay2allFlights(opts, { fetchImpl } = {}) {
   const children = Math.min(4, Math.max(0, Number(opts.children) || 0));
   const infants = Math.min(2, Math.max(0, Number(opts.infants) || 0));
   const cabinClass = normalizeCabinClass(opts.cabinClass || opts.cabin_class);
+  // Flights default to UAT (test API). Set PAY2ALL_FLIGHT_MODE=LIVE for live GDS.
   const mode = String(opts.mode || pay2allFlightMode()).toUpperCase() === "LIVE" ? "LIVE" : "UAT";
+  const isTest = mode === "UAT";
 
   if (!pay2allConfigured()) {
     return {
       ...buildSampleFlightResults({ from, to, date, cabinClass, adults }),
       message:
-        "Sample fares (Pay2All token not configured). Live search will appear once PAY2ALL_API_TOKEN and FLIGHTS subscription are set.",
+        "Sample fares (PAY2ALL_API_TOKEN not configured). Test mode needs the token plus Flight Booking API access on Pay2All.",
+      mode,
     };
   }
 
@@ -259,9 +266,11 @@ export async function searchPay2allFlights(opts, { fetchImpl } = {}) {
   if (returnDate) body.return_date = returnDate;
 
   try {
+    // Docs: mode via JSON body (recommended), ?mode=, and/or X-Mode header.
     const envelope = await pay2allRequest(PAY2ALL_ENDPOINTS.FLIGHTS_SEARCH, {
       method: "POST",
       body,
+      query: { mode },
       mode,
       fetchImpl,
     });
@@ -275,16 +284,23 @@ export async function searchPay2allFlights(opts, { fetchImpl } = {}) {
           : [];
     const providerMessage = String(envelope?.message || data?.message || "").slice(0, 240);
     const statusId = Number(envelope?.status_id);
-    // Some Pay2All errors arrive as HTTP 200 with status_id != 1.
-    if (statusId === 2 || /subscription\s+required|not\s+subscribed|inactive\s+api\s+token/i.test(providerMessage)) {
+    const apiFailed =
+      statusId === 2 ||
+      /subscription\s+required|not\s+subscribed|inactive\s+api\s+token|forbidden|unauthorized/i.test(
+        providerMessage,
+      );
+
+    // Pay2All often returns HTTP 200 with status_id 2 when Flight Booking API is not enabled.
+    if (apiFailed) {
       return {
         ...buildSampleFlightResults({ from, to, date: body.depart_date, cabinClass, adults }),
-        message:
-          /subscription/i.test(providerMessage)
-            ? "Sample fares (Pay2All FLIGHTS subscription not active yet). Live search will appear here once the subscription is enabled."
-            : `Sample fares (${providerMessage || "Pay2All search unavailable"}).`,
+        message: providerMessage
+          ? `Sample fares (Pay2All test API: ${providerMessage}).`
+          : "Sample fares (Pay2All test/UAT flight search failed). Enable Flight Booking API for this token.",
         mode,
+        subscriptionRequired: /subscription|not\s+subscribed/i.test(providerMessage),
         pay2allStatusId: Number.isFinite(statusId) ? statusId : undefined,
+        pay2allMessage: providerMessage,
       };
     }
 
@@ -294,43 +310,54 @@ export async function searchPay2allFlights(opts, { fetchImpl } = {}) {
       .slice(0, 30);
 
     if (!flights.length) {
-      // Empty live set — still prefer sample so the page stays usable.
+      // API responded OK but no offers — do not invent Sample rows.
       return {
-        ...buildSampleFlightResults({ from, to, date: body.depart_date, cabinClass, adults }),
-        message: providerMessage
-          ? `Sample fares (${providerMessage}).`
-          : "No live fares returned. Showing labelled sample results until Pay2All returns offers.",
+        source: isTest ? "test" : "live",
+        message: providerMessage || "No flights found for this route in Pay2All test/UAT.",
+        piRate: "1 Pi = $314159",
+        provider: "pay2all",
         mode,
-        subscriptionRequired: /subscription/i.test(providerMessage),
+        subscriptionRequired: false,
         pay2allStatusId: Number.isFinite(statusId) ? statusId : undefined,
+        pay2allMessage: providerMessage,
+        traceId: String(data.traceId || data.trace_id || "").slice(0, 80),
+        flights: [],
       };
     }
 
     return {
-      source: "live",
-      message: providerMessage || `${flights.length} flight(s) found.`,
+      source: isTest ? "test" : "live",
+      message: isTest
+        ? `Test mode — Pay2All UAT sandbox fares (no wallet debit). ${providerMessage || `${flights.length} flight(s) found.`}`
+        : providerMessage || `${flights.length} flight(s) found.`,
       piRate: "1 Pi = $314159",
       provider: "pay2all",
       mode,
       subscriptionRequired: false,
       pay2allStatusId: Number.isFinite(statusId) ? statusId : undefined,
+      pay2allMessage: providerMessage,
       traceId: String(data.traceId || data.trace_id || "").slice(0, 80),
       flights,
     };
   } catch (err) {
+    const detail = String(err?.message || "").slice(0, 180);
     if (isSubscriptionBlocked(err) || Number(err?.status) === 503) {
       return {
         ...buildSampleFlightResults({ from, to, date: body.depart_date, cabinClass, adults }),
+        message: detail
+          ? `Sample fares (Pay2All test API: ${detail}).`
+          : undefined,
         mode,
         pay2allStatusId: Number(err?.httpStatus || err?.status) || undefined,
+        pay2allMessage: detail,
       };
     }
-    // Friendly fallback — never raw Pay2All errors to the browser.
     return {
       ...buildSampleFlightResults({ from, to, date: body.depart_date, cabinClass, adults }),
       message:
-        "Flight search is temporarily unavailable. Showing labelled sample fares so you can still try the booking flow.",
+        "Sample fares (Pay2All test/UAT flight search temporarily unavailable).",
       mode,
+      pay2allMessage: detail,
     };
   }
 }
