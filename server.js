@@ -420,6 +420,60 @@ async function createApp() {
         res.json({ ok: true, ...data });
         return;
       }
+      const purpose = String(req.query?.purpose || "")
+        .trim()
+        .toLowerCase();
+      if (purpose === "plans" || purpose === "circles") {
+        const { pay2allConfigured, pay2allFetchCircles, pay2allFetchPlans } = await import(
+          "./server/pay2allPlans.js"
+        );
+        if (!pay2allConfigured()) {
+          res.json(
+            purpose === "circles"
+              ? { ok: false, circles: [], error: "Circles unavailable." }
+              : { ok: false, plans: [], categories: [], error: "Plans unavailable." },
+          );
+          return;
+        }
+        if (purpose === "circles") {
+          const data = await pay2allFetchCircles();
+          res.json(
+            data.ok
+              ? data
+              : { ok: false, circles: [], error: data.message || "Circles unavailable." },
+          );
+          return;
+        }
+        try {
+          const data = await pay2allFetchPlans({
+            providerId: req.query?.provider_id || req.query?.providerId,
+            circleId: req.query?.circle_id || req.query?.circleId,
+            planType: req.query?.plan_type || req.query?.planType,
+          });
+          res.json(
+            data.ok
+              ? data
+              : {
+                  ok: false,
+                  plans: [],
+                  categories: [],
+                  error: data.message || "Plans unavailable.",
+                },
+          );
+        } catch (err) {
+          if (Number(err?.status) === 400) {
+            res.status(400).json({
+              ok: false,
+              plans: [],
+              categories: [],
+              error: err.message || "Invalid plan request.",
+            });
+            return;
+          }
+          res.json({ ok: false, plans: [], categories: [], error: "Plans unavailable." });
+        }
+        return;
+      }
       const order = await getRechargeOrderPublic(req.query?.orderNo || req.query?.id || "");
       res.json({ ok: true, order });
     } catch (err) {

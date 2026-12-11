@@ -336,6 +336,8 @@ export type RechargeOperator = {
   id: RechargeOperatorId;
   name: string;
   shortName: string;
+  /** Pay2All provider_id for Plan Lookup. */
+  providerId: number;
 };
 
 export type RechargePlan = {
@@ -345,11 +347,11 @@ export type RechargePlan = {
   label: string;
 };
 
-/** Prepaid operators shown on Mobile Recharge (Testnet 02). */
+/** Prepaid operators shown on Mobile Recharge (Testnet 02). Pay2All provider_id 1–3. */
 export const rechargeOperators: RechargeOperator[] = [
-  { id: "airtel", name: "Airtel", shortName: "Airtel" },
-  { id: "vodafone", name: "Vodafone Idea", shortName: "Vi" },
-  { id: "jio", name: "Jio", shortName: "Jio" },
+  { id: "airtel", name: "Airtel", shortName: "Airtel", providerId: 1 },
+  { id: "vodafone", name: "Vodafone Idea", shortName: "Vi", providerId: 3 },
+  { id: "jio", name: "Jio", shortName: "Jio", providerId: 2 },
 ];
 
 /** Must match server/catalog.js RECHARGES ids and amounts. */

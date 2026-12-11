@@ -1592,9 +1592,24 @@ p {
   opacity: 0.85;
 }
 
+.recharge-plan-cats {
+  margin-top: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.recharge-plan-cats button.is-active {
+  border-color: var(--sea);
+  background: rgba(15, 110, 117, 0.1);
+  color: var(--sea-deep);
+}
+
+.recharge-plan-picker {
+  margin-bottom: 0.25rem;
+}
+
 .recharge-plans {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
@@ -1608,11 +1623,12 @@ p {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.25rem;
+  gap: 0.3rem;
   padding: 0.95rem 1rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--white);
+  text-align: left;
   transition:
     border-color 0.2s var(--ease),
     background 0.2s var(--ease),
@@ -1620,10 +1636,42 @@ p {
     box-shadow 0.2s var(--ease);
 }
 
+.recharge-plan-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+}
+
 .recharge-plan strong {
   font-family: var(--font-display);
   font-size: 1.2rem;
   color: var(--sea-deep);
+}
+
+.recharge-plan-chip {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--sea-deep);
+  background: rgba(15, 110, 117, 0.08);
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.25rem;
+}
+
+.recharge-plan-meta {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.recharge-plan-benefit {
+  font-size: 0.8rem;
+  color: var(--ink);
+  line-height: 1.4;
+  margin-top: 0.15rem;
 }
 
 .recharge-plan span {
