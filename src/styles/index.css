@@ -638,6 +638,7 @@ p {
 }
 
 .nav-links a.nav-link,
+.nav-links button.nav-link,
 .nav-links a:not(.btn):not(.lang-switcher-btn) {
   position: relative;
   display: inline-flex;
@@ -648,6 +649,7 @@ p {
   max-height: var(--nav-item-h);
   padding: 0 var(--nav-item-pad-x) 0 calc(var(--nav-item-pad-x) + 0.55rem);
   border-radius: 999px;
+  font-family: inherit;
   font-size: var(--nav-item-font);
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -675,7 +677,8 @@ p {
 }
 
 /* Visible color tip — mid size, full opacity; vertically centered with label */
-.nav-links a.nav-link::before {
+.nav-links a.nav-link::before,
+.nav-links button.nav-link::before {
   content: "";
   position: absolute;
   left: 0.4rem;
@@ -895,6 +898,7 @@ p {
     gap: 0.08rem;
   }
   .nav-links a.nav-link,
+  .nav-links button.nav-link,
   .nav-links a:not(.btn):not(.lang-switcher-btn) {
     padding: 0 0.45rem 0 calc(0.45rem + 0.48rem);
   }
@@ -1001,6 +1005,7 @@ p {
       rgba(243, 247, 244, 0.98);
   }
   .nav-links a.nav-link,
+  .nav-links button.nav-link,
   .nav-links a:not(.btn):not(.lang-switcher-btn) {
     width: 100%;
     justify-content: flex-start;
@@ -1017,7 +1022,8 @@ p {
     font-size: 0.9rem;
     padding: 0 1rem 0 1.35rem;
   }
-  .nav-links a.nav-link::before {
+  .nav-links a.nav-link::before,
+  .nav-links button.nav-link::before {
     left: 0.65rem;
     width: 0.4rem;
     height: 0.4rem;
