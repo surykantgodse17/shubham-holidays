@@ -208,7 +208,8 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
           <span className="eyebrow">Admin</span>
           <h1>Recharge orders</h1>
           <p>
-            Enter Transaction ID, upload a screenshot, then mark Successful or Failed. Uses the same
+            Enter Transaction ID, upload a screenshot, then mark Successful or Failed. Manual
+            status only — does not call Pay2All /v1/recharge or debit a wallet. Uses the same
             admin key as flight tickets (FLIGHT_TICKET_ADMIN_KEY).
           </p>
         </div>

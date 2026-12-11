@@ -6,20 +6,47 @@
  * Read-only; no wallet debit. Never logs or returns the API token / balance.
  *
  * Env:
- *   PAY2ALL_API_TOKEN  — required
- *   PAY2ALL_MODE       — UAT | LIVE (default LIVE)
- *   PAY2ALL_BASE_URL   — optional override
+ *   PAY2ALL_API_TOKEN            — required for Plan Lookup
+ *   PAY2ALL_MODE                 — UAT | LIVE (default UAT on Testnet)
+ *   PAY2ALL_BASE_URL             — optional override
+ *   PAY2ALL_ALLOW_LIVE_RECHARGE  — must be "true"/"1" before any LIVE
+ *                                  wallet-debit call (POST /recharge) is allowed.
+ *                                  Shared Mainnet tokens stay safe on Testnet.
  */
 
 const BASE = "https://pay2all.in/api/v1";
+
+/** Paths that can debit the Pay2All e-wallet in LIVE mode. */
+const WALLET_DEBIT_PATH_RE = /^\/(recharge|gift-cards\/purchase)(\/|$)/i;
 
 export function pay2allConfigured() {
   return Boolean(String(process.env.PAY2ALL_API_TOKEN || "").trim());
 }
 
-function pay2allMode() {
-  const m = String(process.env.PAY2ALL_MODE || "LIVE").trim().toUpperCase();
-  return m === "UAT" ? "UAT" : "LIVE";
+/** Explicit opt-in for real wallet debit (Testnet default: off). */
+export function pay2allLiveWalletDebitAllowed() {
+  const v = String(process.env.PAY2ALL_ALLOW_LIVE_RECHARGE || "")
+    .trim()
+    .toLowerCase();
+  return v === "true" || v === "1" || v === "yes";
+}
+
+/** Default UAT on Testnet so accidental LIVE debit needs an explicit flag. */
+export function pay2allMode() {
+  const m = String(process.env.PAY2ALL_MODE || "UAT").trim().toUpperCase();
+  return m === "LIVE" ? "LIVE" : "UAT";
+}
+
+/**
+ * Mode for wallet-debit APIs. LIVE only when PAY2ALL_ALLOW_LIVE_RECHARGE is set;
+ * otherwise forces UAT (mock, no wallet debit per Pay2All docs).
+ */
+export function resolvePay2allRechargeMode(requested) {
+  const want = String(requested || pay2allMode()).trim().toUpperCase() === "LIVE" ? "LIVE" : "UAT";
+  if (want === "LIVE" && !pay2allLiveWalletDebitAllowed()) {
+    return "UAT";
+  }
+  return want;
 }
 
 function pay2allBaseUrl() {
@@ -28,7 +55,23 @@ function pay2allBaseUrl() {
     .replace(/\/$/, "");
 }
 
-async function pay2allRequest(path, { method = "GET", query, mode, fetchImpl } = {}) {
+function assertNoUnauthorizedWalletDebit(path, method, mode) {
+  const p = String(path || "");
+  const normalized = p.startsWith("/") ? p : `/${p}`;
+  const isDebit =
+    String(method || "GET").toUpperCase() === "POST" && WALLET_DEBIT_PATH_RE.test(normalized);
+  if (!isDebit) return;
+  const xMode = String(mode || "UAT").trim().toUpperCase() === "LIVE" ? "LIVE" : "UAT";
+  if (xMode === "LIVE" && !pay2allLiveWalletDebitAllowed()) {
+    const err = new Error(
+      "LIVE Pay2All wallet debit is blocked on this environment. Set PAY2ALL_ALLOW_LIVE_RECHARGE=true only if intentional.",
+    );
+    err.status = 403;
+    throw err;
+  }
+}
+
+async function pay2allRequest(path, { method = "GET", body, query, mode, fetchImpl } = {}) {
   const token = String(process.env.PAY2ALL_API_TOKEN || "").trim();
   if (!token) {
     const err = new Error("PAY2ALL_API_TOKEN is not configured.");
@@ -42,14 +85,17 @@ async function pay2allRequest(path, { method = "GET", query, mode, fetchImpl } =
     }
   }
   const xMode = String(mode || pay2allMode()).trim().toUpperCase() === "UAT" ? "UAT" : "LIVE";
+  assertNoUnauthorizedWalletDebit(path, method, xMode);
   const doFetch = fetchImpl || fetch;
   const res = await doFetch(url.toString(), {
     method,
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: "application/json",
+      ...(body ? { "Content-Type": "application/json" } : {}),
       "X-Mode": xMode,
     },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();
   let data = {};
@@ -67,6 +113,41 @@ async function pay2allRequest(path, { method = "GET", query, mode, fetchImpl } =
     throw err;
   }
   return data;
+}
+
+/**
+ * POST /recharge — guarded. Defaults to UAT (no wallet debit). LIVE requires
+ * PAY2ALL_ALLOW_LIVE_RECHARGE. Testnet admin completion does not call this today;
+ * this exists so a shared token cannot silently debit if submit is ever wired.
+ */
+export async function pay2allSubmitRecharge(
+  { clientId, providerId, number, amount, mode, serviceType, customerMobile },
+  { fetchImpl } = {},
+) {
+  const type =
+    String(serviceType || "")
+      .trim()
+      .toLowerCase() === "dth"
+      ? "DTH"
+      : "MOBILE";
+  const digits = String(number || "").replace(/\D/g, "");
+  const resolvedMode = resolvePay2allRechargeMode(mode);
+  const body = {
+    client_id: String(clientId).slice(0, 64),
+    provider_id: Number(providerId),
+    number: type === "DTH" ? digits.slice(0, 16) : digits.slice(0, 15),
+    amount: Number(amount),
+    type,
+    mode: resolvedMode,
+  };
+  const contact = String(customerMobile || "").replace(/\D/g, "").slice(0, 15);
+  if (type === "DTH" && contact) body.customer_mobile = contact;
+  return pay2allRequest("/recharge", {
+    method: "POST",
+    body,
+    mode: resolvedMode,
+    fetchImpl,
+  });
 }
 
 /** GET /plans — live recharge plans (read-only). Mobile needs circle_id; DTH does not. */
