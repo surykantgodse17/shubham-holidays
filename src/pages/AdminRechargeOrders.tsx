@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
 import { PiGcvPrice } from "../components/PiGcvPrice";
+
+type ServiceFilter = "mobile" | "dth";
 
 type AdminOrder = {
   orderNo: number;
   mobile: string;
   company: string;
+  serviceType?: string;
+  customerMobile?: string;
   amountInr: number;
   paymentMethod: string;
   status: string;
@@ -19,6 +23,10 @@ type AdminOrder = {
   notifyWhatsappSent?: boolean;
   notifyError?: string;
 };
+
+function orderServiceType(o: AdminOrder): ServiceFilter {
+  return String(o.serviceType || "mobile").toLowerCase() === "dth" ? "dth" : "mobile";
+}
 
 type Draft = {
   transactionId: string;
@@ -53,6 +61,20 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
   } | null>(null);
   const [listError, setListError] = useState("");
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
+  const [serviceFilter, setServiceFilter] = useState<ServiceFilter>("mobile");
+
+  const byService = useMemo(
+    () => orders.filter((o) => orderServiceType(o) === serviceFilter),
+    [orders, serviceFilter],
+  );
+  const mobileCount = useMemo(
+    () => orders.filter((o) => orderServiceType(o) === "mobile").length,
+    [orders],
+  );
+  const dthCount = useMemo(
+    () => orders.filter((o) => orderServiceType(o) === "dth").length,
+    [orders],
+  );
 
   useEffect(() => {
     if (keyProp) setAdminKey(keyProp);
@@ -186,7 +208,8 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
           <span className="eyebrow">Admin</span>
           <h1>Recharge orders</h1>
           <p>
-            Enter Transaction ID, upload a screenshot, then mark Successful or Failed. Uses the same
+            Enter Transaction ID, upload a screenshot, then mark Successful or Failed. Manual
+            status only — does not call Pay2All /v1/recharge or debit a wallet. Uses the same
             admin key as flight tickets (FLIGHT_TICKET_ADMIN_KEY).
           </p>
         </div>
@@ -233,9 +256,34 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
           </>
         )}
 
+        <div className="search-tabs mt-125" role="tablist" aria-label="Recharge service">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={serviceFilter === "mobile"}
+            onClick={() => setServiceFilter("mobile")}
+          >
+            Mobile Recharge ({mobileCount})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={serviceFilter === "dth"}
+            onClick={() => setServiceFilter("dth")}
+          >
+            DTH Recharge ({dthCount})
+          </button>
+        </div>
+
         <div className={`listing-grid${embedded ? " mt-1" : " mt-125"}`}>
-          {orders.map((o) => {
+          {byService.length === 0 ? (
+            <p className="pay-note">
+              No {serviceFilter === "dth" ? "DTH" : "mobile"} recharge orders yet.
+            </p>
+          ) : null}
+          {byService.map((o) => {
             const d = draftFor(o.orderNo);
+            const isDth = orderServiceType(o) === "dth";
             return (
               <article key={o.orderNo} className="panel">
                 <div className="summary-row">
@@ -250,9 +298,19 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
                   </span>
                 </div>
                 <div className="summary-row">
-                  <span>Number</span>
+                  <span>Type</span>
+                  <span>{isDth ? "DTH" : "Mobile"}</span>
+                </div>
+                <div className="summary-row">
+                  <span>{isDth ? "VC / Subscriber" : "Number"}</span>
                   <span>{o.mobile}</span>
                 </div>
+                {isDth && o.customerMobile ? (
+                  <div className="summary-row">
+                    <span>Customer mobile</span>
+                    <span>{o.customerMobile}</span>
+                  </div>
+                ) : null}
                 <div className="summary-row">
                   <span>Company</span>
                   <span>{o.company}</span>

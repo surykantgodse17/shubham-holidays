@@ -383,6 +383,96 @@ p {
   background: rgba(26, 107, 92, 0.08);
 }
 
+.nav-links button.nav-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  padding: 0.45rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.nav-links button.nav-link:hover,
+.nav-links button.nav-link.active {
+  color: var(--sea-deep);
+  background: rgba(26, 107, 92, 0.08);
+}
+
+/* Recharge submenu (desktop hover + mobile expand) */
+.nav-item-has-sub {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.nav-item-has-sub > .nav-link {
+  width: 100%;
+  text-align: left;
+}
+
+.nav-submenu {
+  display: none;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 11.5rem;
+  padding: 0.35rem 0.25rem 0.35rem 0.75rem;
+  z-index: 40;
+}
+
+.nav-item-has-sub.open > .nav-submenu,
+.nav-item-has-sub:focus-within > .nav-submenu {
+  display: flex;
+}
+
+.nav-sublink {
+  display: block;
+  padding: 0.55rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav-sublink:hover,
+.nav-sublink.active {
+  color: var(--sea-deep);
+  background: rgba(26, 107, 92, 0.08);
+}
+
+@media (min-width: 821px) {
+  .nav-item-has-sub {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .nav-item-has-sub > .nav-link {
+    text-align: center;
+  }
+
+  .nav-submenu {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    left: 0;
+    padding: 0.45rem;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow);
+  }
+
+  .nav-item-has-sub:hover > .nav-submenu {
+    display: flex;
+  }
+}
+
 .menu-btn {
   display: none;
   width: 2.5rem;
@@ -443,8 +533,18 @@ p {
     opacity: 1;
     pointer-events: auto;
   }
-  .nav-links a {
+  .nav-links a,
+  .nav-links button.nav-link {
     padding: 0.85rem 1rem;
+    border-radius: var(--radius-sm);
+  }
+
+  .nav-submenu {
+    padding: 0.15rem 0 0.35rem 0.5rem;
+  }
+
+  .nav-sublink {
+    padding: 0.7rem 1rem;
     border-radius: var(--radius-sm);
   }
 }

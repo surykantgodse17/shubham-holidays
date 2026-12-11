@@ -332,6 +332,23 @@ export const internationalPackages: InternationalPackage[] = [
 
 export type RechargeOperatorId = "airtel" | "vodafone" | "jio";
 
+export type DthOperatorId = "tataplay" | "airteldth" | "dishtv" | "d2h" | "sundirect";
+
+export type DthOperator = {
+  id: DthOperatorId;
+  name: string;
+  shortName: string;
+};
+
+/** DTH operators shown on DTH Recharge (Testnet 02). */
+export const dthOperators: DthOperator[] = [
+  { id: "tataplay", name: "Tata Play", shortName: "Tata" },
+  { id: "airteldth", name: "Airtel Digital TV", shortName: "Airtel" },
+  { id: "dishtv", name: "Dish TV", shortName: "Dish" },
+  { id: "d2h", name: "d2h", shortName: "d2h" },
+  { id: "sundirect", name: "Sun Direct", shortName: "Sun" },
+];
+
 export type RechargeOperator = {
   id: RechargeOperatorId;
   name: string;
