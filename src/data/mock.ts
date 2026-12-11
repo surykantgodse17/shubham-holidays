@@ -338,24 +338,21 @@ export type DthOperator = {
   id: DthOperatorId;
   name: string;
   shortName: string;
-  providerId: number;
 };
 
-/** DTH operators — Pay2All provider_id 5–9. */
+/** DTH operators shown on DTH Recharge (Testnet 02). */
 export const dthOperators: DthOperator[] = [
-  { id: "tataplay", name: "Tata Play", shortName: "Tata", providerId: 5 },
-  { id: "airteldth", name: "Airtel Digital TV", shortName: "Airtel", providerId: 6 },
-  { id: "dishtv", name: "Dish TV", shortName: "Dish", providerId: 7 },
-  { id: "d2h", name: "d2h", shortName: "d2h", providerId: 8 },
-  { id: "sundirect", name: "Sun Direct", shortName: "Sun", providerId: 9 },
+  { id: "tataplay", name: "Tata Play", shortName: "Tata" },
+  { id: "airteldth", name: "Airtel Digital TV", shortName: "Airtel" },
+  { id: "dishtv", name: "Dish TV", shortName: "Dish" },
+  { id: "d2h", name: "d2h", shortName: "d2h" },
+  { id: "sundirect", name: "Sun Direct", shortName: "Sun" },
 ];
 
 export type RechargeOperator = {
   id: RechargeOperatorId;
   name: string;
   shortName: string;
-  /** Pay2All provider_id for Plan Lookup. */
-  providerId: number;
 };
 
 export type RechargePlan = {
@@ -365,11 +362,11 @@ export type RechargePlan = {
   label: string;
 };
 
-/** Prepaid operators shown on Mobile Recharge (Testnet 02). Pay2All provider_id 1–3. */
+/** Prepaid operators shown on Mobile Recharge (Testnet 02). */
 export const rechargeOperators: RechargeOperator[] = [
-  { id: "airtel", name: "Airtel", shortName: "Airtel", providerId: 1 },
-  { id: "vodafone", name: "Vodafone Idea", shortName: "Vi", providerId: 3 },
-  { id: "jio", name: "Jio", shortName: "Jio", providerId: 2 },
+  { id: "airtel", name: "Airtel", shortName: "Airtel" },
+  { id: "vodafone", name: "Vodafone Idea", shortName: "Vi" },
+  { id: "jio", name: "Jio", shortName: "Jio" },
 ];
 
 /** Must match server/catalog.js RECHARGES ids and amounts. */
