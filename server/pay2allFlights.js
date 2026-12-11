@@ -1,6 +1,8 @@
 /**
  * Pay2All flight search — maps docs response defensively.
- * Docs: POST https://pay2all.in/api/v1/flights/search
+ * Docs: https://pay2all.in/developers#flights
+ *   POST https://pay2all.in/api/v1/flights/search
+ *   UAT/LIVE share that base URL; toggle with body/query/header mode=UAT|LIVE.
  * Never logs the API token. Never returns Pay2All wallet balance.
  */
 

@@ -106,7 +106,9 @@ export async function pay2allRequest(path, { method = "GET", body, query, mode, 
   const res = await doFetch(url.toString(), {
     method,
     headers: {
+      // Docs: Bearer Authorization — or x-api-token (same key).
       Authorization: `Bearer ${token}`,
+      "x-api-token": token,
       Accept: "application/json",
       ...(body ? { "Content-Type": "application/json" } : {}),
       "X-Mode": xMode,
