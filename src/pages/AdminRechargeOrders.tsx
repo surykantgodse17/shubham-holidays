@@ -4,6 +4,7 @@ import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
 import { TriplePrice } from "../components/TriplePrice";
 
 type ServiceFilter = "mobile" | "dth";
+type StatusFilter = "all" | "pending" | "success" | "failed";
 
 type AdminOrder = {
   orderNo: number;
@@ -35,6 +36,20 @@ function orderServiceType(o: AdminOrder): ServiceFilter {
   return String(o.serviceType || "mobile").toLowerCase() === "dth" ? "dth" : "mobile";
 }
 
+/** Bucket for All / Pending / Success / Failed filters (refund-pending → Failed). */
+function rechargeStatusBucket(o: AdminOrder): Exclude<StatusFilter, "all"> {
+  const s = String(o.status || "").toUpperCase();
+  if (s === "SUCCESSFUL") return "success";
+  if (s === "PENDING" || s === "PROVIDER_PENDING") return "pending";
+  return "failed";
+}
+
+function formatWhen(iso?: string | null) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleString();
+}
+
 type Draft = {
   transactionId: string;
   file: File | null;
@@ -63,9 +78,8 @@ function statusLabel(status: string, refundPending?: boolean) {
 }
 
 /**
- * Admin hub Recharge tab: Mobile + DTH sub-sections for PENDING orders.
- * With Pay2All: Approve & Recharge / Check status / Mark refunded.
- * Without: Mark Successful / Failed (manual txn id) — unchanged.
+ * Admin hub Recharge tab: Mobile + DTH history with status filters.
+ * Approve & Recharge only on PENDING (never on finished — no double recharge).
  */
 export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Props) {
   const [adminKey, setAdminKey] = useState(() => {
@@ -78,6 +92,7 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
   });
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [serviceFilter, setServiceFilter] = useState<ServiceFilter>("mobile");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [pay2allConfigured, setPay2allConfigured] = useState(false);
   const [pay2allMode, setPay2allMode] = useState("");
   const [notifyEnv, setNotifyEnv] = useState<{
@@ -87,6 +102,10 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
   const [listError, setListError] = useState("");
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
 
+  const byService = useMemo(
+    () => orders.filter((o) => orderServiceType(o) === serviceFilter),
+    [orders, serviceFilter],
+  );
   const mobileCount = useMemo(
     () => orders.filter((o) => orderServiceType(o) === "mobile").length,
     [orders],
@@ -95,10 +114,21 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
     () => orders.filter((o) => orderServiceType(o) === "dth").length,
     [orders],
   );
-  const visibleOrders = useMemo(
-    () => orders.filter((o) => orderServiceType(o) === serviceFilter),
-    [orders, serviceFilter],
-  );
+  const statusCounts = useMemo(() => {
+    const counts = { all: byService.length, pending: 0, success: 0, failed: 0 };
+    for (const o of byService) counts[rechargeStatusBucket(o)] += 1;
+    return counts;
+  }, [byService]);
+  const visibleOrders = useMemo(() => {
+    const filtered =
+      statusFilter === "all"
+        ? byService
+        : byService.filter((o) => rechargeStatusBucket(o) === statusFilter);
+    // Newest first (API already sorts; keep stable if client mutates).
+    return [...filtered].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+  }, [byService, statusFilter]);
 
   useEffect(() => {
     if (keyProp) setAdminKey(keyProp);
@@ -293,7 +323,10 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
             type="button"
             role="tab"
             aria-selected={serviceFilter === "mobile"}
-            onClick={() => setServiceFilter("mobile")}
+            onClick={() => {
+              setServiceFilter("mobile");
+              setStatusFilter("all");
+            }}
           >
             Mobile Recharge ({mobileCount})
           </button>
@@ -301,16 +334,42 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
             type="button"
             role="tab"
             aria-selected={serviceFilter === "dth"}
-            onClick={() => setServiceFilter("dth")}
+            onClick={() => {
+              setServiceFilter("dth");
+              setStatusFilter("all");
+            }}
           >
             DTH Recharge ({dthCount})
           </button>
         </div>
 
+        <div className="search-tabs mt-085" role="tablist" aria-label="Order status">
+          {(
+            [
+              ["all", "All"],
+              ["pending", "Pending"],
+              ["success", "Success"],
+              ["failed", "Failed"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === id}
+              onClick={() => setStatusFilter(id)}
+            >
+              {label} ({statusCounts[id]})
+            </button>
+          ))}
+        </div>
+
         <div className="listing-grid mt-1">
           {visibleOrders.length === 0 ? (
             <p className="pay-note">
-              No {serviceFilter === "dth" ? "DTH" : "mobile"} recharge orders yet.
+              No {serviceFilter === "dth" ? "DTH" : "mobile"}{" "}
+              {statusFilter === "all" ? "" : `${statusFilter} `}
+              recharge orders yet.
             </p>
           ) : null}
           {visibleOrders.map((o) => {
@@ -319,6 +378,7 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
               o.status === "REFUND_PENDING" ||
               o.status === "FAILED" ||
               Boolean(o.refundPending);
+            const pay2allTxn = o.pay2allTxnId || o.pay2allUtr || o.transactionId || "";
             return (
               <article key={o.orderNo} className="panel">
                 <div className="summary-row">
@@ -333,6 +393,10 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
                   </span>
                 </div>
                 <div className="summary-row">
+                  <span>Date / time</span>
+                  <span>{formatWhen(o.createdAt)}</span>
+                </div>
+                <div className="summary-row">
                   <span>Type</span>
                   <span>{o.serviceType === "dth" ? "DTH" : "Mobile"}</span>
                 </div>
@@ -341,7 +405,7 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
                   <span>{o.mobile}</span>
                 </div>
                 <div className="summary-row">
-                  <span>Company</span>
+                  <span>Operator</span>
                   <span>{o.company}</span>
                 </div>
                 {o.serviceType === "dth" && o.customerMobile ? (
@@ -364,10 +428,10 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
                   <span>Payment</span>
                   <span>{o.paymentMethod}</span>
                 </div>
-                {o.transactionId ? (
+                {pay2allTxn ? (
                   <div className="summary-row">
-                    <span>Txn ID</span>
-                    <span>{o.transactionId}</span>
+                    <span>Pay2All / txn</span>
+                    <span>{pay2allTxn}</span>
                   </div>
                 ) : null}
                 {o.pay2allClientId ? (
@@ -376,8 +440,14 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
                     <span>{o.pay2allClientId}</span>
                   </div>
                 ) : null}
-                {o.pay2allLastMessage ? (
-                  <p className="pay-note mt-055">{o.pay2allLastMessage}</p>
+                {o.pay2allLastMessage || o.notifyError ? (
+                  <p
+                    className={`pay-note mt-055${
+                      rechargeStatusBucket(o) === "failed" ? " error-text" : ""
+                    }`}
+                  >
+                    {o.pay2allLastMessage || o.notifyError}
+                  </p>
                 ) : null}
 
                 {o.status === "PENDING" ? (

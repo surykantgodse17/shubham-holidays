@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
 import { TriplePrice } from "../components/TriplePrice";
 import { AdminFlightTickets } from "./AdminFlightTickets";
+
+type StatusFilter = "all" | "pending" | "success" | "failed";
 
 type FlightBooking = {
   bookingId: string;
@@ -17,6 +19,8 @@ type FlightBooking = {
   status: string;
   details?: string;
   createdAt: string;
+  tboError?: string;
+  refundStatus?: string;
 };
 
 type Props = {
@@ -24,9 +28,39 @@ type Props = {
   embedded?: boolean;
 };
 
+function flightStatusBucket(b: FlightBooking): Exclude<StatusFilter, "all"> {
+  const s = String(b.status || "").toLowerCase();
+  if (s === "pending") return "pending";
+  if (s === "confirmed" || s === "successful" || s === "success" || s === "completed") {
+    return "success";
+  }
+  return "failed";
+}
+
+function formatWhen(iso?: string | null) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleString();
+}
+
+function statusBadgeClass(status: string) {
+  const s = String(status || "").toLowerCase();
+  if (s === "pending") return "badge badge-amber";
+  if (s === "failed" || s === "refund_pending" || s === "cancelled") return "badge badge-sample";
+  return "badge";
+}
+
+function statusLabel(status: string) {
+  const s = String(status || "").trim();
+  if (!s) return "—";
+  if (s.toLowerCase() === "pending") return "PENDING";
+  if (s.toLowerCase() === "confirmed") return "CONFIRMED";
+  return s.toUpperCase();
+}
+
 /**
- * Admin Flights tab: pending Pi flight bookings + ticket PDF upload.
- * Confirm only verifies Pi — never calls Pay2All book/ticket.
+ * Admin Flights tab: booking history with status filters + ticket PDF upload.
+ * Confirm Pi only on pending — never auto Pay2All book/ticket.
  */
 export function AdminFlightOrders({ adminKey: keyProp, embedded = false }: Props) {
   const [adminKey, setAdminKey] = useState(() => {
@@ -38,6 +72,7 @@ export function AdminFlightOrders({ adminKey: keyProp, embedded = false }: Props
     }
   });
   const [bookings, setBookings] = useState<FlightBooking[]>([]);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [listError, setListError] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [busyId, setBusyId] = useState("");
@@ -89,8 +124,28 @@ export function AdminFlightOrders({ adminKey: keyProp, embedded = false }: Props
     }
   }, [embedded, keyProp, adminKey, load]);
 
+  const statusCounts = useMemo(() => {
+    const counts = { all: bookings.length, pending: 0, success: 0, failed: 0 };
+    for (const b of bookings) counts[flightStatusBucket(b)] += 1;
+    return counts;
+  }, [bookings]);
+
+  const visibleBookings = useMemo(() => {
+    const filtered =
+      statusFilter === "all"
+        ? bookings
+        : bookings.filter((b) => flightStatusBucket(b) === statusFilter);
+    return [...filtered].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+  }, [bookings, statusFilter]);
+
   async function confirmBooking(b: FlightBooking) {
     setActionError("");
+    if (String(b.status || "").toLowerCase() !== "pending") {
+      setActionError("Only pending bookings can be confirmed.");
+      return;
+    }
     const key = (keyProp || adminKey).trim();
     if (!key) {
       setActionError("Admin key required.");
@@ -137,12 +192,12 @@ export function AdminFlightOrders({ adminKey: keyProp, embedded = false }: Props
         <div className="shell page-hero">
           <span className="eyebrow">Admin</span>
           <h1>Flight bookings</h1>
-          <p>Verify Pi payments for pending flight orders. Same admin key as tickets.</p>
+          <p>History of Pi flight orders. Confirm only pending payments. Same admin key as tickets.</p>
         </div>
       )}
 
       <div className={embedded ? undefined : "shell"}>
-        {embedded ? <h2>Pending flight bookings</h2> : null}
+        {embedded ? <h2>Flight bookings</h2> : null}
         {!embedded && (
           <form
             className="panel"
@@ -172,69 +227,107 @@ export function AdminFlightOrders({ adminKey: keyProp, embedded = false }: Props
 
         {embedded && listError && <p className="error-text">{listError}</p>}
         {actionError && <p className="error-text">{actionError}</p>}
-        {embedded && loaded && !listError && bookings.length === 0 && (
-          <p className="pay-note">No flight bookings yet.</p>
-        )}
 
-        <div className={`listing-grid${embedded ? "" : " mt-125"}`}>
-          {bookings.map((b) => (
-            <article key={b.bookingId} className="panel">
-              <div className="summary-row">
-                <span>{b.bookingId}</span>
-                <span
-                  className={`badge ${
-                    b.status === "pending"
-                      ? "badge-amber"
-                      : b.status === "failed"
-                        ? "badge-sample"
-                        : "badge"
-                  }`}
-                >
-                  {b.status === "pending" ? "PENDING" : b.status}
-                </span>
-              </div>
-              <div className="summary-row">
-                <span>Flight</span>
-                <span>{b.title || "—"}</span>
-              </div>
-              {b.subtitle ? (
-                <div className="summary-row">
-                  <span>Trip</span>
-                  <span>{b.subtitle}</span>
-                </div>
-              ) : null}
-              <div className="summary-row">
-                <span>Guest</span>
-                <span>{b.guestName || "—"}</span>
-              </div>
-              <div className="summary-row">
-                <span>Email</span>
-                <span>{b.email || "—"}</span>
-              </div>
-              <div className="summary-row summary-row-stack">
-                <span>Amount</span>
-                <TriplePrice inr={b.amountInr} className="triple-price triple-price--end" />
-              </div>
-              <div className="summary-row">
-                <span>Payment</span>
-                <span>{b.paymentMethod || "Pi"}</span>
-              </div>
-              <div className="summary-row">
-                <span>Created</span>
-                <span>{b.createdAt ? new Date(b.createdAt).toLocaleString() : "—"}</span>
-              </div>
-              {b.status === "pending" ? (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-block mt-085"
-                  disabled={busyId === b.bookingId}
-                  onClick={() => void confirmBooking(b)}
-                >
-                  {busyId === b.bookingId ? "Confirming…" : "Confirm Pi payment"}
-                </button>
-              ) : null}
-            </article>
+        <div
+          className={`search-tabs${embedded ? " mt-085" : " mt-125"}`}
+          role="tablist"
+          aria-label="Flight booking status"
+        >
+          {(
+            [
+              ["all", "All"],
+              ["pending", "Pending"],
+              ["success", "Success"],
+              ["failed", "Failed"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === id}
+              onClick={() => setStatusFilter(id)}
+            >
+              {label} ({statusCounts[id]})
+            </button>
           ))}
+        </div>
+
+        {loaded && !listError && visibleBookings.length === 0 ? (
+          <p className="pay-note mt-1">
+            No {statusFilter === "all" ? "" : `${statusFilter} `}flight bookings yet.
+          </p>
+        ) : null}
+
+        <div className="listing-grid mt-1">
+          {visibleBookings.map((b) => {
+            const errMsg = b.tboError || (flightStatusBucket(b) === "failed" ? b.details : "") || "";
+            return (
+              <article key={b.bookingId} className="panel">
+                <div className="summary-row">
+                  <span>{b.bookingId}</span>
+                  <span className={statusBadgeClass(b.status)}>{statusLabel(b.status)}</span>
+                </div>
+                <div className="summary-row">
+                  <span>Date / time</span>
+                  <span>{formatWhen(b.createdAt)}</span>
+                </div>
+                <div className="summary-row">
+                  <span>Type</span>
+                  <span>Flight</span>
+                </div>
+                <div className="summary-row">
+                  <span>Flight</span>
+                  <span>{b.title || "—"}</span>
+                </div>
+                {b.subtitle ? (
+                  <div className="summary-row">
+                    <span>Trip</span>
+                    <span>{b.subtitle}</span>
+                  </div>
+                ) : null}
+                <div className="summary-row">
+                  <span>Guest</span>
+                  <span>{b.guestName || "—"}</span>
+                </div>
+                <div className="summary-row">
+                  <span>Email</span>
+                  <span>{b.email || "—"}</span>
+                </div>
+                {b.phone ? (
+                  <div className="summary-row">
+                    <span>Phone</span>
+                    <span>{b.phone}</span>
+                  </div>
+                ) : null}
+                <div className="summary-row summary-row-stack">
+                  <span>Amount</span>
+                  <TriplePrice inr={b.amountInr} className="triple-price triple-price--end" />
+                </div>
+                <div className="summary-row">
+                  <span>Payment</span>
+                  <span>{b.paymentMethod || "Pi"}</span>
+                </div>
+                {b.refundStatus ? (
+                  <div className="summary-row">
+                    <span>Refund</span>
+                    <span>{b.refundStatus}</span>
+                  </div>
+                ) : null}
+                {errMsg ? <p className="pay-note mt-055 error-text">{errMsg}</p> : null}
+                {String(b.status || "").toLowerCase() === "pending" ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-block mt-085"
+                    disabled={busyId === b.bookingId}
+                    onClick={() => void confirmBooking(b)}
+                  >
+                    {busyId === b.bookingId ? "Confirming…" : "Confirm Pi payment"}
+                  </button>
+                ) : null}
+              </article>
+            );
+          })}
         </div>
 
         <div className="mt-125">

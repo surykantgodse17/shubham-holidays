@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
 import { TriplePrice } from "../components/TriplePrice";
+
+type StatusFilter = "all" | "pending" | "success" | "failed";
 
 type HotelBooking = {
   bookingId: string;
@@ -17,6 +19,10 @@ type HotelBooking = {
   status: string;
   details?: string;
   createdAt: string;
+  refundStatus?: string;
+  tboError?: string;
+  tboPnr?: string;
+  tboConfirmation?: string;
 };
 
 type Props = {
@@ -25,9 +31,43 @@ type Props = {
   embedded?: boolean;
 };
 
+function hotelStatusBucket(b: HotelBooking): Exclude<StatusFilter, "all"> {
+  const s = String(b.status || "").toLowerCase();
+  if (s === "pending") return "pending";
+  if (s === "confirmed" || s === "successful" || s === "success" || s === "completed") {
+    return "success";
+  }
+  return "failed";
+}
+
+function formatWhen(iso?: string | null) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleString();
+}
+
+function statusBadgeClass(status: string) {
+  const s = String(status || "").toLowerCase();
+  if (s === "pending") return "badge badge-amber";
+  if (s === "failed" || s === "refund_pending" || s === "cancelled") return "badge badge-sample";
+  return "badge";
+}
+
+function statusLabel(b: HotelBooking) {
+  const s = String(b.status || "").trim();
+  if (!s) return "—";
+  const lower = s.toLowerCase();
+  if (lower === "pending") return "PENDING";
+  if (lower === "confirmed") return "CONFIRMED";
+  if (lower === "failed") {
+    return b.refundStatus ? `FAILED · ${String(b.refundStatus).toUpperCase()}` : "FAILED";
+  }
+  return s.toUpperCase();
+}
+
 /**
- * Minimal admin list of hotel bookings from Postgres.
- * Auth: X-Admin-Key = FLIGHT_TICKET_ADMIN_KEY.
+ * Admin Hotels tab: booking history with status filters.
+ * List from existing /api/flight-orders/lookup?kind=hotel (no new functions).
  */
 export function AdminHotelOrders({ adminKey: keyProp, embedded = false }: Props) {
   const [adminKey, setAdminKey] = useState(() => {
@@ -39,6 +79,7 @@ export function AdminHotelOrders({ adminKey: keyProp, embedded = false }: Props)
     }
   });
   const [bookings, setBookings] = useState<HotelBooking[]>([]);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [listError, setListError] = useState("");
   const [loaded, setLoaded] = useState(false);
 
@@ -88,17 +129,34 @@ export function AdminHotelOrders({ adminKey: keyProp, embedded = false }: Props)
     }
   }, [embedded, keyProp, adminKey, load]);
 
+  const statusCounts = useMemo(() => {
+    const counts = { all: bookings.length, pending: 0, success: 0, failed: 0 };
+    for (const b of bookings) counts[hotelStatusBucket(b)] += 1;
+    return counts;
+  }, [bookings]);
+
+  const visibleBookings = useMemo(() => {
+    const filtered =
+      statusFilter === "all"
+        ? bookings
+        : bookings.filter((b) => hotelStatusBucket(b) === statusFilter);
+    return [...filtered].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+  }, [bookings, statusFilter]);
+
   return (
     <div className={embedded ? undefined : "page"}>
       {!embedded && (
         <div className="shell page-hero">
           <span className="eyebrow">Admin</span>
           <h1>Hotel bookings</h1>
-          <p>Recent hotel orders. Same admin key as flights.</p>
+          <p>History of hotel orders with status filters. Same admin key as flights.</p>
         </div>
       )}
 
       <div className={embedded ? undefined : "shell"}>
+        {embedded ? <h2>Hotel bookings</h2> : null}
         {!embedded && (
           <form
             className="panel"
@@ -127,71 +185,110 @@ export function AdminHotelOrders({ adminKey: keyProp, embedded = false }: Props)
         )}
 
         {embedded && listError && <p className="error-text">{listError}</p>}
-        {embedded && loaded && !listError && bookings.length === 0 && (
-          <p className="pay-note">No hotel bookings yet.</p>
-        )}
 
-        <div className={`listing-grid${embedded ? "" : " mt-125"}`}>
-          {bookings.map((b) => (
-            <article key={b.bookingId} className="panel">
-              <div className="summary-row">
-                <span>{b.bookingId}</span>
-                <span
-                  className={`badge ${
-                    b.status === "pending"
-                      ? "badge-amber"
-                      : b.status === "failed"
-                        ? "badge-sample"
-                        : "badge"
-                  }`}
-                >
-                  {b.status === "failed" ? "failed — refund pending" : b.status}
-                </span>
-              </div>
-              <div className="summary-row">
-                <span>Hotel</span>
-                <span>{b.title || "—"}</span>
-              </div>
-              {b.subtitle ? (
-                <div className="summary-row">
-                  <span>Stay</span>
-                  <span>{b.subtitle}</span>
-                </div>
-              ) : null}
-              <div className="summary-row">
-                <span>Guest</span>
-                <span>{b.guestName || "—"}</span>
-              </div>
-              <div className="summary-row">
-                <span>Email</span>
-                <span>{b.email || "—"}</span>
-              </div>
-              {b.phone ? (
-                <div className="summary-row">
-                  <span>Phone</span>
-                  <span>{b.phone}</span>
-                </div>
-              ) : null}
-              <div className="summary-row">
-                <span>Guests / nights</span>
-                <span>
-                  {b.guests} / {b.nights}
-                </span>
-              </div>
-              <div className="summary-row summary-row-stack">
-                <span>Amount</span>
-                <TriplePrice inr={b.amountInr} className="triple-price triple-price--end" />
-              </div>
-              <div className="summary-row">
-                <span>Payment</span>
-                <span>{b.paymentMethod || "—"}</span>
-              </div>
-              <div className="summary-row">
-                <span>Created</span>
-                <span>{b.createdAt ? new Date(b.createdAt).toLocaleString() : "—"}</span>
-              </div>
-            </article>
+        <div
+          className={`search-tabs${embedded ? " mt-085" : " mt-125"}`}
+          role="tablist"
+          aria-label="Hotel booking status"
+        >
+          {(
+            [
+              ["all", "All"],
+              ["pending", "Pending"],
+              ["success", "Success"],
+              ["failed", "Failed"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === id}
+              onClick={() => setStatusFilter(id)}
+            >
+              {label} ({statusCounts[id]})
+            </button>
           ))}
+        </div>
+
+        {loaded && !listError && visibleBookings.length === 0 ? (
+          <p className="pay-note mt-1">
+            No {statusFilter === "all" ? "" : `${statusFilter} `}hotel bookings yet.
+          </p>
+        ) : null}
+
+        <div className="listing-grid mt-1">
+          {visibleBookings.map((b) => {
+            const errMsg =
+              b.tboError || (hotelStatusBucket(b) === "failed" ? b.details : "") || "";
+            return (
+              <article key={b.bookingId} className="panel">
+                <div className="summary-row">
+                  <span>{b.bookingId}</span>
+                  <span className={statusBadgeClass(b.status)}>{statusLabel(b)}</span>
+                </div>
+                <div className="summary-row">
+                  <span>Date / time</span>
+                  <span>{formatWhen(b.createdAt)}</span>
+                </div>
+                <div className="summary-row">
+                  <span>Type</span>
+                  <span>Hotel</span>
+                </div>
+                <div className="summary-row">
+                  <span>Hotel</span>
+                  <span>{b.title || "—"}</span>
+                </div>
+                {b.subtitle ? (
+                  <div className="summary-row">
+                    <span>Stay</span>
+                    <span>{b.subtitle}</span>
+                  </div>
+                ) : null}
+                <div className="summary-row">
+                  <span>Guest</span>
+                  <span>{b.guestName || "—"}</span>
+                </div>
+                <div className="summary-row">
+                  <span>Email</span>
+                  <span>{b.email || "—"}</span>
+                </div>
+                {b.phone ? (
+                  <div className="summary-row">
+                    <span>Phone</span>
+                    <span>{b.phone}</span>
+                  </div>
+                ) : null}
+                <div className="summary-row">
+                  <span>Guests / nights</span>
+                  <span>
+                    {b.guests} / {b.nights}
+                  </span>
+                </div>
+                <div className="summary-row summary-row-stack">
+                  <span>Amount</span>
+                  <TriplePrice inr={b.amountInr} className="triple-price triple-price--end" />
+                </div>
+                <div className="summary-row">
+                  <span>Payment</span>
+                  <span>{b.paymentMethod || "—"}</span>
+                </div>
+                {b.tboPnr || b.tboConfirmation ? (
+                  <div className="summary-row">
+                    <span>PNR / conf</span>
+                    <span>{b.tboPnr || b.tboConfirmation}</span>
+                  </div>
+                ) : null}
+                {b.refundStatus ? (
+                  <div className="summary-row">
+                    <span>Refund</span>
+                    <span>{b.refundStatus}</span>
+                  </div>
+                ) : null}
+                {errMsg ? <p className="pay-note mt-055 error-text">{errMsg}</p> : null}
+              </article>
+            );
+          })}
         </div>
       </div>
     </div>
