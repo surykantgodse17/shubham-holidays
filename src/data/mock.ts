@@ -9,7 +9,10 @@ export const cities: City[] = [
   { code: "CCU", name: "Kolkata", country: "India" },
   { code: "HYD", name: "Hyderabad", country: "India" },
   { code: "PNQ", name: "Pune", country: "India" },
+  { code: "AMD", name: "Ahmedabad", country: "India" },
   { code: "COK", name: "Kochi", country: "India" },
+  { code: "JAI", name: "Jaipur", country: "India" },
+  { code: "LKO", name: "Lucknow", country: "India" },
   { code: "DXB", name: "Dubai", country: "UAE" },
   { code: "AUH", name: "Abu Dhabi", country: "UAE" },
   { code: "DOH", name: "Doha", country: "Qatar" },
@@ -54,9 +57,12 @@ export type Flight = {
   duration: string;
   stops: number;
   price: number;
-  cabin: "Economy" | "Premium Economy" | "Business";
+  cabin: "Economy" | "Premium Economy" | "Business" | "First";
   baggage?: FlightBaggage;
   segments?: FlightSegment[];
+  sample?: boolean;
+  resultIndex?: string;
+  traceId?: string;
 };
 
 /** Single real-world IndiGo DEL→GOI service kept for demo booking. */

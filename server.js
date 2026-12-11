@@ -164,13 +164,132 @@ async function createApp() {
   async function flightsHandler(req, res) {
     try {
       const src = req.method === "POST" ? req.body || {} : req.query;
+      const purpose = String(src.purpose || "").trim().toLowerCase();
+      if (purpose === "pending-book") {
+        const bookingId = String(src.bookingId || src.orderId || "")
+          .trim()
+          .toUpperCase()
+          .slice(0, 64);
+        if (!bookingId) {
+          res.status(400).json({ ok: false, error: "bookingId is required." });
+          return;
+        }
+        const kind = "flight";
+        const title = String(src.title || "Flight booking").slice(0, 200);
+        const subtitle = String(src.subtitle || "").slice(0, 300);
+        const guestName = String(src.guestName || src.customerName || "Guest").slice(0, 120);
+        const email = String(src.email || src.customerEmail || "").slice(0, 160);
+        const amountInr = Number(src.amountInr ?? src.amount) || 0;
+        const amountPi = Number(src.amountPi) || 0;
+        const status = String(src.status || "pending").slice(0, 40) || "pending";
+        const notify = await notifyAdminNewOrder({
+          bookingType: kind,
+          kind,
+          bookingId,
+          orderId: bookingId,
+          customerName: guestName,
+          customerEmail: email,
+          paymentMethod: src.paymentMethod || "Pi",
+          amountInr,
+          amountPi,
+          amountUsd: src.amountUsd,
+          mobile: src.mobile || src.phone,
+          details: src.details || title,
+          status,
+          notifyCustomer: src.notifyCustomer !== false,
+        });
+        let persisted = null;
+        try {
+          persisted = await savePendingClientBooking({
+            bookingId,
+            kind,
+            productId: src.productId,
+            title,
+            subtitle,
+            guestName,
+            email,
+            amountInr,
+            amountPi,
+            amountUsd: src.amountUsd,
+            guests: src.guests || src.adults || 1,
+            nights: 1,
+            paymentMethod: src.paymentMethod || "Pi",
+            status,
+            details: src.details || subtitle,
+            meta: {
+              phone: src.mobile || src.phone || "",
+              airline: src.airline || "",
+              flightNo: src.flightNo || "",
+              from: src.from || "",
+              to: src.to || "",
+              sample: Boolean(src.sample),
+            },
+          });
+        } catch {
+          persisted = { error: true };
+        }
+        res.json({ ok: true, bookingId, status: "PENDING", persisted, ...notify });
+        return;
+      }
+      if (purpose === "admin-confirm") {
+        requireFlightTicketAdmin(req.headers["x-admin-key"] || req.headers.authorization);
+        const { updateBookingByBookingId } = await import("./server/bookings.js");
+        const bookingId = String(src.bookingId || src.orderId || "")
+          .trim()
+          .toUpperCase();
+        if (!bookingId) {
+          res.status(400).json({ ok: false, error: "bookingId is required." });
+          return;
+        }
+        const updated = await updateBookingByBookingId(bookingId, {
+          status: "confirmed",
+          subtitle: src.subtitle,
+          metaPatch: {
+            adminConfirmed: true,
+            adminNote: String(src.note || "Pi payment verified").slice(0, 200),
+          },
+        });
+        res.json({ ok: true, booking: updated });
+        return;
+      }
       const from = normalizeAirport(src.from, "DEL");
-      const to = normalizeAirport(src.to, "GOI");
+      const to = normalizeAirport(src.to, "BOM");
       const date = String(src.date || "").slice(0, 10);
+      const returnDate = String(src.returnDate || src.return_date || "").slice(0, 10);
       const adults = Math.min(6, Math.max(1, Number(src.adults) || 1));
+      const children = Math.min(4, Math.max(0, Number(src.children) || 0));
+      const infants = Math.min(2, Math.max(0, Number(src.infants) || 0));
+      const cabinClass = String(src.cabinClass || src.cabin_class || "Economy");
+      const provider = String(src.provider || "pay2all").trim().toLowerCase();
+      if (provider === "tbo" || provider === "amadeus" || provider === "legacy") {
+        const result = await searchFlights({ from, to, date, adults });
+        res.json(result);
+        return;
+      }
+      const { searchPay2allFlights } = await import("./server/pay2allFlights.js");
+      const { pay2allConfigured } = await import("./server/pay2all.js");
+      if (provider === "pay2all" || pay2allConfigured()) {
+        const result = await searchPay2allFlights({
+          from,
+          to,
+          date,
+          returnDate,
+          adults,
+          children,
+          infants,
+          cabinClass,
+        });
+        res.json(result);
+        return;
+      }
       const result = await searchFlights({ from, to, date, adults });
       res.json(result);
     } catch (err) {
+      const status = err?.status || 500;
+      if (status === 401 || status === 403 || status === 404 || status === 400) {
+        res.status(status).json({ ok: false, error: err.message || "Request failed." });
+        return;
+      }
       res.status(500).json({ ...safeApiError(err), flights: [] });
     }
   }

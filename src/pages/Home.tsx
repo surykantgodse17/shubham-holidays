@@ -16,11 +16,6 @@ import type { MessageKey } from "../i18n/messages";
 
 type Tab = "flights" | "hotels" | "recharge";
 
-function googleFlightsUrl(from: string, to: string, date: string) {
-  const q = `Flights from ${from} to ${to} on ${date}`;
-  return `https://www.google.com/travel/flights?q=${encodeURIComponent(q)}&curr=INR`;
-}
-
 export function Home() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -55,10 +50,8 @@ export function Home() {
   function onSearch(e: FormEvent) {
     e.preventDefault();
     if (tab === "flights") {
-      if (from !== to) {
-        window.open(googleFlightsUrl(from, to, date), "_blank", "noopener,noreferrer");
-      }
-      navigate("/flights");
+      const qs = new URLSearchParams({ from, to, date });
+      navigate(`/flights?${qs.toString()}`);
     } else if (tab === "hotels") {
       const city = resolveIndiaHotelCity(cityInput) ?? indiaHotelCities[0];
       const checkout = hotelCheckout > date ? hotelCheckout : defaultCheckout(date, 3);
@@ -167,16 +160,20 @@ export function Home() {
                   type="button"
                   onClick={() => {
                     if (from === to) return;
-                    window.open(googleFlightsUrl(from, to, date), "_blank", "noopener,noreferrer");
+                    const qs = new URLSearchParams({ from, to, date });
+                    navigate(`/flights?${qs.toString()}`);
                   }}
                 >
-                  {t("flights.googleCta")}
+                  Search flights
                 </button>
-                <Link to="/flights#book" className="btn btn-primary flights-cta-btn flights-cta-btn-pay">
+                <Link
+                  to={`/flights?from=${from}&to=${to}&date=${date}`}
+                  className="btn btn-primary flights-cta-btn flights-cta-btn-pay"
+                >
                   {t("flights.payCta")}
                 </Link>
               </div>
-              <p className="recharge-hint">{t("flights.directLead")}</p>
+              <p className="recharge-hint">Search fares, then Book with Pi. Admin confirms payment.</p>
             </>
           )}
 
