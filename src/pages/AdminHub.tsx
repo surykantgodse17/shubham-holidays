@@ -45,7 +45,10 @@ export function AdminHub() {
       <div className="shell page-hero">
         <span className="eyebrow">Admin</span>
         <h1>Operations</h1>
-        <p>One admin key for Flights, Hotels, and Recharge (Mobile + DTH).</p>
+        <p>
+          One admin key for Flights, Hotels, and Recharge. Inside Recharge: Mobile Recharge and DTH
+          Recharge sub-sections.
+        </p>
       </div>
 
       <div className="shell">
