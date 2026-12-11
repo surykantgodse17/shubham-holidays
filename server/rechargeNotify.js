@@ -264,6 +264,13 @@ export async function notifyAdminNewOrder(payload) {
   };
 }
 
+function rechargeNotifyDetails(order) {
+  const isDth = String(order.serviceType || "").toLowerCase() === "dth";
+  return isDth
+    ? `${order.company} DTH · VC ${order.mobile}`
+    : `${order.company} prepaid recharge`;
+}
+
 /** Recharge new-order wrapper. */
 export async function notifyNewRechargeOrder(order) {
   return notifyAdminNewOrder({
@@ -271,11 +278,11 @@ export async function notifyNewRechargeOrder(order) {
     kind: "recharge",
     orderId: `Order No. ${order.orderNo}`,
     bookingId: String(order.orderNo),
-    customerName: order.customerName || order.mobile,
+    customerName: order.customerName || order.customerMobile || order.mobile,
     customerEmail: order.customerEmail || "",
-    mobile: order.mobile,
+    mobile: order.customerMobile || order.mobile,
     company: order.company,
-    details: `${order.company} prepaid recharge`,
+    details: rechargeNotifyDetails(order),
     amountInr: order.amountInr,
     paymentMethod: order.paymentMethod,
     status: order.status || "PENDING",
@@ -290,11 +297,11 @@ export async function notifyRechargeStatus(order) {
     kind: "recharge",
     orderId: `Order No. ${order.orderNo}`,
     bookingId: String(order.orderNo),
-    customerName: order.customerName || order.mobile,
+    customerName: order.customerName || order.customerMobile || order.mobile,
     customerEmail: order.customerEmail || "",
-    mobile: order.mobile,
+    mobile: order.customerMobile || order.mobile,
     company: order.company,
-    details: `${order.company} prepaid recharge`,
+    details: rechargeNotifyDetails(order),
     amountInr: order.amountInr,
     paymentMethod: order.paymentMethod,
     status: order.status,

@@ -180,6 +180,12 @@ export function Home() {
               <button className="btn btn-primary" type="submit">
                 Open Mobile Recharge
               </button>
+              <p className="pay-note" style={{ gridColumn: "1 / -1", margin: 0 }}>
+                Looking for TV?{" "}
+                <Link to="/recharge/dth" onClick={(e) => e.stopPropagation()}>
+                  DTH Recharge
+                </Link>
+              </p>
             </div>
           )}
 

@@ -515,7 +515,8 @@ export function MobileRecharge() {
         <p>
           Choose operator and circle — pick a live plan or enter a custom amount. Plans keep
           changing; confirm with the operator before you pay. Pay with{" "}
-          {isPiSandbox() ? "Test Pi" : "Pi"} at GCV {formatPiUsdRate()}.
+          {isPiSandbox() ? "Test Pi" : "Pi"} at GCV {formatPiUsdRate()}. Looking for TV?{" "}
+          <a href="#/recharge/dth">DTH Recharge</a>.
         </p>
         <Steps
           items={[

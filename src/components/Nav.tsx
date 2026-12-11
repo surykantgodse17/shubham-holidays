@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { isPiSandbox } from "../lib/pi";
 
 type NavProps = {
@@ -10,7 +10,10 @@ type NavProps = {
 export function Nav({ belowHero = false }: NavProps) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [rechargeOpen, setRechargeOpen] = useState(false);
   const showTestPi = isPiSandbox();
+  const { pathname } = useLocation();
+  const rechargeActive = pathname === "/recharge" || pathname.startsWith("/recharge/");
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -19,11 +22,16 @@ export function Nav({ belowHero = false }: NavProps) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  function closeAll() {
+    setOpen(false);
+    setRechargeOpen(false);
+  }
+
   return (
     <header className={`nav${belowHero ? " nav-below-hero" : ""}${scrolled ? " scrolled" : ""}`}>
       <div className="nav-stack">
         <div className="nav-brand-row">
-          <Link to="/" className="site-brand" onClick={() => setOpen(false)}>
+          <Link to="/" className="site-brand" onClick={closeAll}>
             <img
               src="/logo-full.png"
               alt=""
@@ -45,27 +53,56 @@ export function Nav({ belowHero = false }: NavProps) {
         </div>
 
         <nav className={`nav-links${open ? " open" : ""}`} aria-label="Primary">
-          <NavLink to="/" end onClick={() => setOpen(false)}>
+          <NavLink to="/" end onClick={closeAll}>
             Home
           </NavLink>
-          <NavLink to="/flights" onClick={() => setOpen(false)}>
+          <NavLink to="/flights" onClick={closeAll}>
             Flights
           </NavLink>
-          <NavLink to="/hotels" onClick={() => setOpen(false)}>
+          <NavLink to="/hotels" onClick={closeAll}>
             Hotels
           </NavLink>
-          <NavLink to="/recharge" onClick={() => setOpen(false)}>
-            Mobile Recharge
-          </NavLink>
-          <NavLink to="/bookings" onClick={() => setOpen(false)}>
+          <div
+            className={`nav-item-has-sub${rechargeOpen ? " open" : ""}${rechargeActive ? " active" : ""}`}
+            onMouseEnter={() => setRechargeOpen(true)}
+            onMouseLeave={() => setRechargeOpen(false)}
+          >
+            <button
+              type="button"
+              className={`nav-link nav-link-recharge${rechargeActive ? " active" : ""}`}
+              aria-expanded={rechargeOpen}
+              onClick={() => setRechargeOpen((v) => !v)}
+            >
+              Recharge
+            </button>
+            <div className="nav-submenu" role="menu" aria-label="Recharge">
+              <NavLink
+                to="/recharge"
+                role="menuitem"
+                className="nav-sublink"
+                onClick={closeAll}
+              >
+                Mobile Recharge
+              </NavLink>
+              <NavLink
+                to="/recharge/dth"
+                role="menuitem"
+                className="nav-sublink"
+                onClick={closeAll}
+              >
+                DTH Recharge
+              </NavLink>
+            </div>
+          </div>
+          <NavLink to="/bookings" onClick={closeAll}>
             My bookings
           </NavLink>
           {showTestPi ? (
-            <NavLink to="/a2u" className="nav-test-pi" onClick={() => setOpen(false)}>
+            <NavLink to="/a2u" className="nav-test-pi" onClick={closeAll}>
               Test Pi A2U
             </NavLink>
           ) : null}
-          <NavLink to="/contact" onClick={() => setOpen(false)}>
+          <NavLink to="/contact" onClick={closeAll}>
             Contact
           </NavLink>
         </nav>

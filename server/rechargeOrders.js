@@ -1,5 +1,5 @@
 /**
- * Mobile recharge orders — PENDING until admin marks SUCCESSFUL / FAILED.
+ * Mobile + DTH recharge orders — PENDING until admin marks SUCCESSFUL / FAILED.
  */
 
 import crypto from "node:crypto";
@@ -14,9 +14,18 @@ import {
 export const RECHARGE_SCREENSHOT_MAX_BYTES = 1_800_000;
 
 const MOBILE_RE = /^[6-9]\d{9}$/;
+const DTH_SUBSCRIBER_RE = /^\d{6,16}$/;
 const AMOUNT_MIN = 10;
-const AMOUNT_MAX = 10000;
-const COMPANIES = new Set(["Airtel", "Jio", "Vi (Vodafone)"]);
+const AMOUNT_MAX_MOBILE = 10000;
+const AMOUNT_MAX_DTH = 50000;
+const MOBILE_COMPANIES = new Set(["Airtel", "Jio", "Vi (Vodafone)"]);
+const DTH_COMPANIES = new Set([
+  "Tata Play",
+  "Airtel Digital TV",
+  "Dish TV",
+  "d2h",
+  "Sun Direct",
+]);
 
 export { requireFlightTicketAdmin as requireRechargeAdmin };
 
@@ -24,13 +33,34 @@ function newId() {
   return `ro-${Date.now().toString(36)}-${crypto.randomBytes(4).toString("hex")}`;
 }
 
+const SELECT_PUBLIC = `id, order_no, mobile, company, amount_inr, payment_method, status,
+            transaction_id, customer_email, created_at, updated_at, completed_at,
+            coalesce(service_type, 'mobile') as service_type,
+            coalesce(customer_mobile, '') as customer_mobile`;
+
+const SELECT_ADMIN = `id, order_no, mobile, company, amount_inr, payment_method, status,
+            transaction_id, customer_email, created_at, updated_at, completed_at, is_new,
+            pi_payment_id, pi_txid, notify_email_sent, notify_whatsapp_sent, notify_error,
+            (screenshot is not null) as has_screenshot, screenshot_filename, pi_uid,
+            coalesce(service_type, 'mobile') as service_type,
+            coalesce(customer_mobile, '') as customer_mobile`;
+
 function mapRow(row, { includeAdmin = false } = {}) {
   if (!row) return null;
+  const serviceType =
+    String(row.service_type || "mobile")
+      .trim()
+      .toLowerCase() === "dth"
+      ? "dth"
+      : "mobile";
   const base = {
     id: row.id,
     orderNo: Number(row.order_no),
     mobile: row.mobile,
+    subscriberId: serviceType === "dth" ? row.mobile : "",
     company: row.company,
+    serviceType,
+    customerMobile: row.customer_mobile || "",
     amountInr: Number(row.amount_inr) || 0,
     paymentMethod: row.payment_method,
     status: row.status,
@@ -48,6 +78,7 @@ function mapRow(row, { includeAdmin = false } = {}) {
     screenshotFilename: row.screenshot_filename || "",
     piPaymentId: row.pi_payment_id || "",
     piTxid: row.pi_txid || "",
+    piUid: row.pi_uid || "",
     notifyEmailSent: Boolean(row.notify_email_sent),
     notifyWhatsappSent: Boolean(row.notify_whatsapp_sent),
     notifyError: row.notify_error || "",
@@ -55,21 +86,54 @@ function mapRow(row, { includeAdmin = false } = {}) {
 }
 
 export async function createRechargeOrder(input) {
-  const mobile = String(input.mobile || "").replace(/\D/g, "");
-  if (!MOBILE_RE.test(mobile)) {
-    const err = new Error("Enter a valid 10-digit Indian mobile number.");
-    err.status = 400;
-    throw err;
-  }
+  const serviceType =
+    String(input.serviceType || input.type || "mobile")
+      .trim()
+      .toLowerCase() === "dth"
+      ? "dth"
+      : "mobile";
+
   const company = String(input.company || "").trim();
-  if (!COMPANIES.has(company)) {
-    const err = new Error("Choose Airtel, Jio, or Vi (Vodafone).");
-    err.status = 400;
-    throw err;
+  let accountId = "";
+  let customerMobile = "";
+  let amountMax = AMOUNT_MAX_MOBILE;
+
+  if (serviceType === "dth") {
+    amountMax = AMOUNT_MAX_DTH;
+    if (!DTH_COMPANIES.has(company)) {
+      const err = new Error("Choose Tata Play, Airtel Digital TV, Dish TV, d2h, or Sun Direct.");
+      err.status = 400;
+      throw err;
+    }
+    accountId = String(input.subscriberId || input.mobile || input.number || "").replace(/\D/g, "");
+    if (!DTH_SUBSCRIBER_RE.test(accountId)) {
+      const err = new Error("Enter a valid DTH subscriber / VC ID (6–16 digits).");
+      err.status = 400;
+      throw err;
+    }
+    customerMobile = String(input.customerMobile || "").replace(/\D/g, "").slice(0, 10);
+    if (customerMobile && !MOBILE_RE.test(customerMobile)) {
+      const err = new Error("Customer mobile must be a valid 10-digit Indian number.");
+      err.status = 400;
+      throw err;
+    }
+  } else {
+    accountId = String(input.mobile || "").replace(/\D/g, "");
+    if (!MOBILE_RE.test(accountId)) {
+      const err = new Error("Enter a valid 10-digit Indian mobile number.");
+      err.status = 400;
+      throw err;
+    }
+    if (!MOBILE_COMPANIES.has(company)) {
+      const err = new Error("Choose Airtel, Jio, or Vi (Vodafone).");
+      err.status = 400;
+      throw err;
+    }
   }
+
   const amountInr = Number(input.amountInr);
-  if (!Number.isInteger(amountInr) || amountInr < AMOUNT_MIN || amountInr > AMOUNT_MAX) {
-    const err = new Error(`Amount must be an integer from ${AMOUNT_MIN} to ${AMOUNT_MAX}.`);
+  if (!Number.isInteger(amountInr) || amountInr < AMOUNT_MIN || amountInr > amountMax) {
+    const err = new Error(`Amount must be an integer from ${AMOUNT_MIN} to ${amountMax}.`);
     err.status = 400;
     throw err;
   }
@@ -89,15 +153,12 @@ export async function createRechargeOrder(input) {
   const rows = await sql(
     `insert into recharge_orders (
        id, mobile, company, amount_inr, payment_method, status,
-       pi_payment_id, pi_txid, customer_email, pi_uid, is_new
-     ) values ($1,$2,$3,$4,$5,'PENDING',$6,$7,$8,$9,true)
-     returning id, order_no, mobile, company, amount_inr, payment_method, status,
-               transaction_id, customer_email, pi_uid, created_at, updated_at, completed_at, is_new,
-               pi_payment_id, pi_txid, notify_email_sent, notify_whatsapp_sent, notify_error,
-               (screenshot is not null) as has_screenshot, screenshot_filename`,
+       pi_payment_id, pi_txid, customer_email, pi_uid, is_new, service_type, customer_mobile
+     ) values ($1,$2,$3,$4,$5,'PENDING',$6,$7,$8,$9,true,$10,$11)
+     returning ${SELECT_ADMIN}`,
     [
       id,
-      mobile,
+      accountId,
       company,
       amountInr,
       paymentMethod,
@@ -105,6 +166,8 @@ export async function createRechargeOrder(input) {
       String(input.piTxid || "").slice(0, 120),
       customerEmail,
       piUid,
+      serviceType,
+      customerMobile,
     ],
   );
   const order = mapRow(rows[0], { includeAdmin: true });
@@ -125,16 +188,9 @@ export async function createRechargeOrder(input) {
     order.notifyError = notify.error || "";
   }
 
+  const fresh = await sql(`select ${SELECT_ADMIN} from recharge_orders where id = $1`, [id]);
   return {
-    order: mapRow(
-      {
-        ...rows[0],
-        notify_email_sent: order.notifyEmailSent,
-        notify_whatsapp_sent: order.notifyWhatsappSent,
-        notify_error: order.notifyError,
-      },
-      { includeAdmin: false },
-    ),
+    order: mapRow(fresh[0], { includeAdmin: false }),
     notify: { ...notify, env: rechargeNotifyEnvStatus() },
   };
 }
@@ -147,9 +203,7 @@ export async function getRechargeOrderPublic(orderNo) {
     throw err;
   }
   const rows = await sql(
-    `select id, order_no, mobile, company, amount_inr, payment_method, status,
-            transaction_id, customer_email, created_at, updated_at, completed_at
-     from recharge_orders where order_no = $1 limit 1`,
+    `select ${SELECT_PUBLIC} from recharge_orders where order_no = $1 limit 1`,
     [no],
   );
   if (!rows[0]) {
@@ -162,10 +216,7 @@ export async function getRechargeOrderPublic(orderNo) {
 
 export async function listRechargeOrdersAdmin() {
   const rows = await sql(
-    `select id, order_no, mobile, company, amount_inr, payment_method, status,
-            transaction_id, customer_email, created_at, updated_at, completed_at, is_new,
-            pi_payment_id, pi_txid, notify_email_sent, notify_whatsapp_sent, notify_error,
-            (screenshot is not null) as has_screenshot, screenshot_filename
+    `select ${SELECT_ADMIN}
      from recharge_orders
      order by created_at desc
      limit 200`,
@@ -199,7 +250,9 @@ export async function completeRechargeOrderAdmin(input) {
   let screenshotBuf = null;
   let screenshotFilename = "";
   let screenshotType = "";
-  const b64 = String(input.screenshotBase64 || "").replace(/^data:[^;]+;base64,/i, "").trim();
+  const b64 = String(input.screenshotBase64 || "")
+    .replace(/^data:[^;]+;base64,/i, "")
+    .trim();
   if (b64) {
     try {
       screenshotBuf = Buffer.from(b64, "base64");
@@ -246,26 +299,15 @@ export async function completeRechargeOrderAdmin(input) {
          updated_at = now(),
          completed_at = now()
      where order_no = $1
-     returning id, order_no, mobile, company, amount_inr, payment_method, status,
-               transaction_id, customer_email, created_at, updated_at, completed_at, is_new,
-               pi_payment_id, pi_txid, notify_email_sent, notify_whatsapp_sent, notify_error,
-               (screenshot is not null) as has_screenshot, screenshot_filename`,
-    [
-      orderNo,
-      status,
-      transactionId,
-      screenshotBuf,
-      screenshotFilename,
-      screenshotType,
-    ],
+     returning ${SELECT_ADMIN}`,
+    [orderNo, status, transactionId, screenshotBuf, screenshotFilename, screenshotType],
   );
   const order = mapRow(rows[0], { includeAdmin: true });
 
-  // Fail-soft status mail to admin + customer
   try {
     await notifyRechargeStatus(order);
   } catch {
-    /* ignore */
+    /* fail-soft */
   }
 
   return order;
