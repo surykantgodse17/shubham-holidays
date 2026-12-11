@@ -18,6 +18,7 @@ import {
   pay2allCheckStatus,
   pay2allClientIdForOrder,
   pay2allConfigured,
+  pay2allFetchBalance,
   pay2allMode,
   pay2allSubmitRecharge,
   providerIdForCompany,
@@ -259,6 +260,130 @@ export async function listRechargeOrdersAdmin() {
     notifyEnv: rechargeNotifyEnvStatus(),
     pay2allConfigured: pay2allConfigured(),
     pay2allMode: pay2allConfigured() ? pay2allMode() : "",
+  };
+}
+
+/**
+ * Admin Wallet dashboard — balance (Pay2All), local recharge totals, ledger.
+ * Never returns the API token. Commission is not exposed by Pay2All balance/recharge docs.
+ */
+export async function getAdminWalletDashboard({ fetchImpl } = {}) {
+  const configured = pay2allConfigured();
+  let balance = {
+    ok: false,
+    available: false,
+    message: configured
+      ? "Wallet balance unavailable."
+      : "PAY2ALL_API_TOKEN is not configured.",
+    organization: "",
+    balance: null,
+    currency: "INR",
+  };
+  if (configured) {
+    try {
+      const bal = await pay2allFetchBalance({}, { fetchImpl });
+      balance = {
+        ok: Boolean(bal.ok),
+        available: Boolean(bal.ok),
+        message: bal.message,
+        organization: bal.organization || "",
+        balance: bal.balance,
+        currency: bal.currency || "INR",
+      };
+    } catch (err) {
+      balance = {
+        ok: false,
+        available: false,
+        message: err instanceof Error ? err.message.slice(0, 200) : "Wallet balance unavailable.",
+        organization: "",
+        balance: null,
+        currency: "INR",
+      };
+    }
+  }
+
+  const totalsRows = await sql(
+    `select
+       coalesce(service_type, 'mobile') as service_type,
+       status,
+       count(*)::int as order_count,
+       coalesce(sum(amount_inr), 0)::float8 as amount_inr
+     from recharge_orders
+     group by 1, 2
+     order by 1, 2`,
+  );
+
+  const byService = { mobile: {}, dth: {}, all: { count: 0, amountInr: 0 } };
+  const byStatus = {};
+  for (const row of totalsRows) {
+    const service =
+      String(row.service_type || "mobile").toLowerCase() === "dth" ? "dth" : "mobile";
+    const status = String(row.status || "UNKNOWN").toUpperCase();
+    const count = Number(row.order_count) || 0;
+    const amountInr = Number(row.amount_inr) || 0;
+    if (!byService[service][status]) {
+      byService[service][status] = { count: 0, amountInr: 0 };
+    }
+    byService[service][status].count += count;
+    byService[service][status].amountInr += amountInr;
+    if (!byStatus[status]) byStatus[status] = { count: 0, amountInr: 0 };
+    byStatus[status].count += count;
+    byStatus[status].amountInr += amountInr;
+    byService.all.count += count;
+    byService.all.amountInr += amountInr;
+  }
+
+  const historyRows = await sql(
+    `select ${ADMIN_SELECT}
+     from recharge_orders
+     where coalesce(pay2all_client_id, '') <> ''
+        or status in ('SUCCESSFUL', 'FAILED', 'PROVIDER_PENDING', 'REFUNDED', 'PENDING')
+     order by coalesce(pay2all_submitted_at, created_at) desc
+     limit 100`,
+  );
+
+  const history = historyRows.map((r) => {
+    const o = mapRow(r, { includeAdmin: true });
+    return {
+      orderNo: o.orderNo,
+      serviceType: o.serviceType,
+      company: o.company,
+      account: o.mobile,
+      amountInr: o.amountInr,
+      status: o.status,
+      paymentMethod: o.paymentMethod,
+      pay2allClientId: o.pay2allClientId || "",
+      pay2allTxnId: o.pay2allTxnId || o.pay2allUtr || o.transactionId || "",
+      pay2allSubmittedAt: o.pay2allSubmittedAt || null,
+      createdAt: o.createdAt,
+      completedAt: o.completedAt || null,
+      // Debit from our wallet only when Pay2All was submitted (client_id set)
+      debitRecorded: Boolean(o.pay2allClientId),
+    };
+  });
+
+  return {
+    pay2allConfigured: configured,
+    pay2allMode: configured ? pay2allMode() : "",
+    balance,
+    commission: {
+      available: false,
+      message:
+        "Pay2All docs expose wallet_balance on recharge responses but no commission field on GET /balance or POST /recharge. Commission is not available via API here; check the Pay2All dashboard.",
+      amountInr: null,
+    },
+    totals: {
+      all: byService.all,
+      byStatus,
+      byService: {
+        mobile: byService.mobile,
+        dth: byService.dth,
+      },
+    },
+    historySource: "local",
+    historyNote:
+      "Pay2All has no public wallet statement/ledger endpoint in the developer docs. Showing our recharge order debit history (Pay2All client_id / status).",
+    history,
   };
 }
 

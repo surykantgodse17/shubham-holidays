@@ -11,6 +11,7 @@
 /** Endpoint constants — from Pay2All developer reference. */
 export const PAY2ALL_ENDPOINTS = {
   BASE: "https://pay2all.in/api/v1",
+  BALANCE: "/balance",
   RECHARGE: "/recharge",
   RECHARGE_STATUS: "/recharge/status",
   PROVIDERS: "/providers",
@@ -19,6 +20,48 @@ export const PAY2ALL_ENDPOINTS = {
   PLANS_CIRCLES: "/plans/circles",
   FLIGHTS_SEARCH: "/flights/search",
 };
+
+/** Keys that must never leave the server toward customer-facing responses. */
+const WALLET_SECRET_KEYS = new Set([
+  "wallet_balance",
+  "walletBalance",
+  "balance",
+  "available_balance",
+  "availableBalance",
+  "organization_balance",
+]);
+
+/**
+ * Deep-clone JSON and strip wallet/balance fields (and API tokens if present).
+ * Used on error payloads attached to Error.pay2all so they cannot leak via logs→UI.
+ */
+export function stripPay2allWalletSecrets(value, depth = 0) {
+  if (value == null || depth > 8) return value;
+  if (Array.isArray(value)) {
+    return value.map((v) => stripPay2allWalletSecrets(v, depth + 1));
+  }
+  if (typeof value !== "object") return value;
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    const key = String(k);
+    if (
+      WALLET_SECRET_KEYS.has(key) ||
+      /^(api[_-]?token|access[_-]?token|authorization|bearer)$/i.test(key)
+    ) {
+      continue;
+    }
+    // Nested "data.balance" on /balance responses is intentional for admin-only fetch;
+    // this strip is for accidental customer paths — callers should use whitelist mappers.
+    if (key === "data" && v && typeof v === "object" && !Array.isArray(v)) {
+      const nested = { ...v };
+      for (const sk of WALLET_SECRET_KEYS) delete nested[sk];
+      out[key] = stripPay2allWalletSecrets(nested, depth + 1);
+      continue;
+    }
+    out[key] = stripPay2allWalletSecrets(v, depth + 1);
+  }
+  return out;
+}
 
 /** Public directory provider_id for prepaid mobile + DTH (docs /providers/public). */
 export const PAY2ALL_PROVIDER_IDS = {
@@ -125,10 +168,43 @@ export async function pay2allRequest(path, { method = "GET", body, query, mode, 
     // Preserve HTTP status (e.g. 403 subscription required) for callers.
     err.status = res.status === 403 || res.status === 401 ? res.status : 502;
     err.httpStatus = res.status;
-    err.pay2all = data;
+    err.pay2all = stripPay2allWalletSecrets(data);
     throw err;
   }
   return data;
+}
+
+/**
+ * GET /balance — admin-only. Never call from customer routes.
+ * Docs: https://pay2all.in/developers (Wallet balance)
+ * Returns only organization / balance / currency — no token.
+ */
+export async function pay2allFetchBalance({ mode } = {}, { fetchImpl } = {}) {
+  const envelope = await pay2allRequest(PAY2ALL_ENDPOINTS.BALANCE, {
+    method: "GET",
+    mode: mode || pay2allMode(),
+    fetchImpl,
+  });
+  return sanitizePay2allBalanceEnvelope(envelope);
+}
+
+/** Public-safe admin balance payload (still admin-gated by the route). */
+export function sanitizePay2allBalanceEnvelope(envelope) {
+  const statusId = Number(envelope?.status_id);
+  const message = String(envelope?.message || "").slice(0, 240);
+  const raw = envelope?.data && typeof envelope.data === "object" ? envelope.data : {};
+  const balance = Number(raw.balance);
+  const ok = statusId === 1 && Number.isFinite(balance);
+  return {
+    ok,
+    statusId: Number.isFinite(statusId) ? statusId : 0,
+    message: ok
+      ? message || "Wallet balance fetched successfully."
+      : message || "Wallet balance unavailable.",
+    organization: String(raw.organization || "").slice(0, 120),
+    balance: ok ? balance : null,
+    currency: String(raw.currency || "INR").slice(0, 8) || "INR",
+  };
 }
 
 /**
@@ -300,6 +376,7 @@ export function sanitizePay2allCirclesEnvelope(envelope) {
 
 /**
  * Map Pay2All envelope → our order fields.
+ * Intentionally omits wallet_balance / commission (customer + admin order payloads).
  * @returns {{ ourStatus: string, transactionId: string, txnId: string, orderId: string, utr: string, statusId: number, message: string, refunded: boolean }}
  */
 export function mapPay2allResult(envelope) {
@@ -335,6 +412,7 @@ export function mapPay2allResult(envelope) {
     statusId: Number.isFinite(statusId) ? statusId : 0,
     message,
     refunded: refunded || refundPending,
+    // wallet_balance and commission are never mapped — keep off public/admin order JSON
   };
 }
 

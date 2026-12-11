@@ -1,5 +1,6 @@
 import {
   createRechargeOrder,
+  getAdminWalletDashboard,
   getRechargeOrderPublic,
   listRechargeOrdersAdmin,
   requireRechargeAdmin,
@@ -98,6 +99,11 @@ export async function GET(request) {
     if (browser.error) return browser.error;
     try {
       requireRechargeAdmin(request.headers.get("x-admin-key") || request.headers.get("authorization"));
+      // Admin Wallet — folded into recharge-orders (Hobby 12-fn limit). Requires admin key.
+      if (purpose === "wallet") {
+        const data = await getAdminWalletDashboard();
+        return Response.json({ ok: true, ...data });
+      }
       const data = await listRechargeOrdersAdmin();
       return Response.json({ ok: true, ...data, env: rechargeNotifyEnvStatus() });
     } catch (err) {
@@ -106,6 +112,11 @@ export async function GET(request) {
         status === 401 || status === 403 || status === 503 ? err.message : "Could not list orders.";
       return Response.json({ ok: false, error: safe }, { status });
     }
+  }
+
+  // Wallet is admin-only — never serve without admin=1 + key (handled above).
+  if (purpose === "wallet") {
+    return Response.json({ ok: false, error: "Forbidden." }, { status: 403 });
   }
 
   const limited = await rateLimitWeb(request);
