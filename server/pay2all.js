@@ -227,10 +227,14 @@ export function sanitizePay2allPlansEnvelope(envelope) {
     .map((p, i) => {
       const amount = Number(p?.amount ?? p?.rs);
       if (!Number.isFinite(amount) || amount <= 0) return null;
+      // Keep paise for DTH packs (e.g. 3.54); integers stay whole rupees.
+      const normalized = Number.isInteger(amount)
+        ? amount
+        : Math.round(amount * 100) / 100;
       const category = String(p?.category || "Other").slice(0, 80) || "Other";
       return {
-        id: String(p?.plan_id || `plan-${category}-${amount}-${i}`).slice(0, 80),
-        amount: Math.round(amount),
+        id: String(p?.plan_id || `plan-${category}-${normalized}-${i}`).slice(0, 80),
+        amount: normalized,
         validity: String(p?.validity || "").slice(0, 80),
         description: String(p?.description || p?.desc || "").slice(0, 280),
         data: p?.data != null ? String(p.data).slice(0, 120) : "",

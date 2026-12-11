@@ -603,12 +603,14 @@ export function DthRecharge() {
           </div>
 
           <RechargePlanPicker
-            plans={plans}
+            plans={plans.filter((p) => Math.ceil(p.amount) >= AMOUNT_MIN)}
             categories={planCategories}
             selectedAmount={amount}
             loading={plansLoading}
             onSelect={(plan) => {
-              setAmountInput(String(plan.amount));
+              // Orders store whole rupees (integer amount_inr) — ceil pack price.
+              const whole = Math.max(AMOUNT_MIN, Math.ceil(Number(plan.amount) || 0));
+              setAmountInput(String(whole));
               setError("");
             }}
           />
@@ -632,9 +634,9 @@ export function DthRecharge() {
               />
               <p className="recharge-hint">
                 {plans.length
-                  ? "Selected from a pack or typed manually. Confirm pack details with the operator."
+                  ? "Selected from a pack or typed manually (whole rupees). Confirm pack details with the operator."
                   : "Enter a custom amount if packs are unavailable."}{" "}
-                Range {AMOUNT_MIN}–{AMOUNT_MAX}.
+                Range ₹{AMOUNT_MIN}–{AMOUNT_MAX}.
               </p>
             </div>
             <div className="field full">

@@ -72,7 +72,9 @@ export function RechargePlanPicker({
               onClick={() => onSelect(plan)}
             >
               <div className="recharge-plan-top">
-                <strong>₹{plan.amount}</strong>
+                <strong>
+                  ₹{Number.isInteger(plan.amount) ? plan.amount : plan.amount.toFixed(2)}
+                </strong>
                 {plan.category ? <span className="recharge-plan-chip">{plan.category}</span> : null}
               </div>
               {plan.validity ? <span className="recharge-plan-meta">{plan.validity}</span> : null}
