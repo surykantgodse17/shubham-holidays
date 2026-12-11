@@ -842,6 +842,20 @@ p {
   box-shadow: 0 4px 12px rgba(15, 110, 117, 0.26);
 }
 
+.nav-link-admin {
+  color: #3d2a12;
+  background: #f3ebe0;
+  border-color: rgba(90, 70, 40, 0.35);
+}
+.nav-link-admin::before { background: #6b5344; }
+.nav-link-admin:hover,
+.nav-link-admin.active {
+  color: #fff;
+  background: #5a4634;
+  border-color: #3d2a12;
+  box-shadow: 0 4px 12px rgba(90, 70, 40, 0.28);
+}
+
 .nav-links a.nav-link:hover,
 .nav-links a.nav-link.active {
   transform: translateY(-1px);
