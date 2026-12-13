@@ -41,6 +41,7 @@ export function customerBusMessage(raw) {
   if (/invalid|denied|forbidden|unauthorized|not\s+found|failed|error/i.test(s)) {
     return "Bus service is temporarily unavailable.";
   }
+  if (/^buses\s+for\s+\d{4}-\d{2}-\d{2}/i.test(s)) return s.slice(0, 120);
   if (/bus(es)?\s+found|pi\s+payment/i.test(s)) return s.slice(0, 120);
   return "Buses · Pi Payment Only";
 }
