@@ -3,20 +3,22 @@ import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { AdminFlightOrders } from "./AdminFlightOrders";
 import { AdminHotelOrders } from "./AdminHotelOrders";
+import { AdminBusOrders } from "./AdminBusOrders";
 import { AdminRechargeOrders } from "./AdminRechargeOrders";
 import { AdminWallet } from "./AdminWallet";
 
-type Tab = "flights" | "hotels" | "recharge" | "wallet";
+type Tab = "flights" | "hotels" | "buses" | "recharge" | "wallet";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "flights", label: "Flights" },
   { id: "hotels", label: "Hotels" },
+  { id: "buses", label: "Buses" },
   { id: "recharge", label: "Recharge" },
   { id: "wallet", label: "Wallet" },
 ];
 
 /**
- * Combined admin: one key for Flights / Hotels / Recharge / Wallet.
+ * Combined admin: one key for Flights / Hotels / Buses / Recharge / Wallet.
  */
 export function AdminHub() {
   const [adminKey, setAdminKey] = useState(() => {
@@ -48,8 +50,8 @@ export function AdminHub() {
         <span className="eyebrow">Admin</span>
         <h1>Operations</h1>
         <p>
-          One admin key for Flights, Hotels, Recharge, and Wallet. Inside Recharge: Mobile, DTH,
-          Bill Payment, and FASTag. Wallet shows Pay2All balance (admin-only).
+          One admin key for Flights, Hotels, Buses, Recharge, and Wallet. Inside Recharge: Mobile,
+          DTH, Bill Payment, and FASTag. Wallet shows Pay2All balance (admin-only).
         </p>
       </div>
 
@@ -99,6 +101,7 @@ export function AdminHub() {
             <div className="mt-125" role="tabpanel">
               {tab === "flights" ? <AdminFlightOrders embedded adminKey={key} /> : null}
               {tab === "hotels" ? <AdminHotelOrders embedded adminKey={key} /> : null}
+              {tab === "buses" ? <AdminBusOrders embedded adminKey={key} /> : null}
               {tab === "recharge" ? <AdminRechargeOrders embedded adminKey={key} /> : null}
               {tab === "wallet" ? <AdminWallet embedded adminKey={key} /> : null}
             </div>

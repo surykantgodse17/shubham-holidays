@@ -1,4 +1,5 @@
 import { searchHotels, normalizeIndiaHotelCity } from "../server/travel.js";
+import { searchBuses, normalizeBusCity } from "../server/buses.js";
 import {
   savePendingClientBooking,
   updateBookingByBookingId,
@@ -20,6 +21,13 @@ import {
   requireAppOriginWeb,
   safeApiError,
 } from "../server/security.js";
+
+function resolveTravelKind(body, fallback = "hotel") {
+  const raw = String(body.kind || body.bookingType || fallback)
+    .trim()
+    .toLowerCase();
+  return raw === "bus" ? "bus" : "hotel";
+}
 
 async function handleSearch(request, body) {
   const limited = await rateLimitWeb(request);
@@ -66,6 +74,36 @@ async function handleSearch(request, body) {
   }
 }
 
+async function handleBusSearch(request, body) {
+  const limited = await rateLimitWeb(request);
+  if (limited) return limited;
+  const forbidden = sameAppOriginWeb(request);
+  if (forbidden) return forbidden;
+  const browser = requireBrowserSessionWeb(request);
+  if (browser.error) return browser.error;
+
+  try {
+    const url = new URL(request.url);
+    const from = normalizeBusCity(body.from ?? url.searchParams.get("from"), "DEL");
+    const to = normalizeBusCity(body.to ?? url.searchParams.get("to"), "BOM");
+    const date = String(body.date ?? url.searchParams.get("date") ?? "").slice(0, 10);
+    const passengers = Math.min(
+      6,
+      Math.max(1, Number(body.passengers ?? body.guests ?? url.searchParams.get("passengers")) || 1),
+    );
+    const result = await searchBuses({ from, to, date, passengers });
+    return Response.json(result);
+  } catch (err) {
+    if (err instanceof SyntaxError) {
+      return Response.json(
+        { ...safeApiError(err), buses: [], message: "Invalid JSON body." },
+        { status: 400 },
+      );
+    }
+    return Response.json({ ...safeApiError(err), buses: [] }, { status: 500 });
+  }
+}
+
 async function handlePendingBook(request, body) {
   const limited = await paymentRateLimitWeb(request);
   if (limited) return limited;
@@ -84,8 +122,10 @@ async function handlePendingBook(request, body) {
     return Response.json({ ok: false, error: "bookingId is required." }, { status: 400 });
   }
 
-  const kind = "hotel";
-  const title = String(body.title || "Hotel booking").slice(0, 200);
+  const kind = resolveTravelKind(body, "hotel");
+  const title = String(
+    body.title || (kind === "bus" ? "Bus booking" : "Hotel booking"),
+  ).slice(0, 200);
   const subtitle = String(body.subtitle || "").slice(0, 300);
   const guestName = String(body.guestName || body.customerName || "Guest").slice(0, 120);
   const email = String(body.email || body.customerEmail || "").slice(0, 160);
@@ -93,7 +133,7 @@ async function handlePendingBook(request, body) {
   const amountPi = Number(body.amountPi) || 0;
   const status = String(body.status || "pending").slice(0, 40) || "pending";
   const nights = Math.min(14, Math.max(1, Number(body.nights) || 1));
-  const guests = Math.min(6, Math.max(1, Number(body.guests || body.adults) || 1));
+  const guests = Math.min(6, Math.max(1, Number(body.guests || body.adults || body.passengers) || 1));
 
   let persisted = null;
   try {
@@ -116,10 +156,14 @@ async function handlePendingBook(request, body) {
       meta: {
         phone: body.mobile || body.phone || "",
         mobile: body.mobile || body.phone || "",
-        checkin: body.checkin || "",
+        checkin: body.checkin || body.date || "",
         checkout: body.checkout || "",
+        travelDate: body.date || body.checkin || "",
+        from: body.from || "",
+        to: body.to || "",
         adults: body.adults || guests,
         children: body.children || 0,
+        passengers: body.passengers || guests,
         requests: body.requests || "",
         piPaymentId: body.piPaymentId || "",
         piTxid: body.piTxid || "",
@@ -189,6 +233,7 @@ async function handleAdminConfirm(request, body) {
     return Response.json({ ok: false, error: "bookingId is required." }, { status: 400 });
   }
 
+  const kind = resolveTravelKind(body, "hotel");
   const updated = await updateBookingByBookingId(bookingId, {
     status: "confirmed",
     subtitle: body.subtitle,
@@ -200,8 +245,8 @@ async function handleAdminConfirm(request, body) {
 
   try {
     await notifyAdminNewOrder({
-      bookingType: "hotel",
-      kind: "hotel",
+      bookingType: kind,
+      kind,
       bookingId,
       orderId: bookingId,
       customerName: body.guestName,
@@ -209,7 +254,7 @@ async function handleAdminConfirm(request, body) {
       paymentMethod: "Pi",
       amountInr: body.amountInr,
       amountPi: body.amountPi,
-      details: `Admin confirmed hotel Pi payment · ${bookingId}`,
+      details: `Admin confirmed ${kind} Pi payment · ${bookingId}`,
       status: "confirmed",
       notifyCustomer: true,
     });
@@ -253,6 +298,9 @@ async function handleRequest(request) {
   if (purpose === "admin-confirm") {
     return handleAdminConfirm(request, body);
   }
+  if (purpose === "bus-search" || purpose === "buses") {
+    return handleBusSearch(request, body);
+  }
 
   return handleSearch(request, body);
 }
@@ -277,6 +325,7 @@ export default async function handler(req, res) {
         message: bodyRead.error,
         flights: [],
         hotels: [],
+        buses: [],
       });
       return;
     }

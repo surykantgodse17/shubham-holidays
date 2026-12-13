@@ -299,14 +299,14 @@ export async function completePayment(
     piUsername: caller.username || "",
   };
 
-  // Pi is settled first. Hotels stay pending for admin confirm (like flights).
+  // Pi is settled first. Hotels/buses stay pending for admin confirm (like flights).
   // Flights with TBO: book supplier next; on failure mark refund_pending.
   const orderKind = String(order?.kind || "").toLowerCase();
-  let status = orderKind === "hotel" ? "pending" : "confirmed";
+  let status = orderKind === "hotel" || orderKind === "bus" ? "pending" : "confirmed";
   let meta = { ...baseMeta };
   let tboResult = null;
 
-  if (orderKind === "hotel") {
+  if (orderKind === "hotel" || orderKind === "bus") {
     meta = { ...meta, awaitAdminConfirm: true };
   } else if (tboConfigured() && isTboProductId(order.productId)) {
     try {

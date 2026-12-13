@@ -25,8 +25,8 @@ import {
   type CartItem,
 } from "../lib/storage";
 
-/** Persist hotel as pending + send admin/customer email (mirrors flight pending-book). */
-async function submitPendingHotel(body: Record<string, unknown>) {
+/** Persist hotel/bus as pending + send admin/customer email (mirrors flight pending-book). */
+async function submitPendingTravel(body: Record<string, unknown>) {
   await ensureCsrfToken();
   const res = await fetch("/api/hotels", {
     method: "POST",
@@ -40,9 +40,13 @@ async function submitPendingHotel(body: Record<string, unknown>) {
   });
   const data = (await res.json()) as { ok?: boolean; error?: string };
   if (!res.ok || !data.ok) {
-    throw new Error(data.error || "Could not save pending hotel booking.");
+    throw new Error(data.error || "Could not save pending booking.");
   }
   return data;
+}
+
+function isPendingAdminKind(kind: string) {
+  return kind === "hotel" || kind === "bus";
 }
 
 function statusLabel(state: PiConnectionState): string {
@@ -115,13 +119,16 @@ export function Checkout() {
     return (
       <div className="page shell empty">
         <BrandLogo size="lg" />
-        <p>Your checkout is empty. Search a flight, hotel, experience, or recharge first.</p>
+        <p>Your checkout is empty. Search a flight, hotel, bus, experience, or recharge first.</p>
         <div className="btn-row btn-row-center">
           <Link to="/flights" className="btn btn-sea">
             Flights
           </Link>
           <Link to="/hotels" className="btn btn-ghost">
             Hotels
+          </Link>
+          <Link to="/buses" className="btn btn-ghost">
+            Buses
           </Link>
           <Link to="/explore" className="btn btn-ghost">
             Explore
@@ -161,13 +168,14 @@ export function Checkout() {
     navigate(`/confirmation?id=${bookingId}`);
   }
 
-  async function persistHotelPending(
+  async function persistTravelPending(
     bookingId: string,
     amountPiPaid: number,
     opts: { paymentId?: string; txid?: string; paymentMethod?: string; status?: string },
   ) {
-    if (cart!.kind !== "hotel") return;
-    await submitPendingHotel({
+    if (!isPendingAdminKind(cart!.kind)) return;
+    await submitPendingTravel({
+      kind: cart!.kind,
       bookingId,
       productId: cart!.id,
       title: cart!.title,
@@ -181,8 +189,12 @@ export function Checkout() {
       nights: Number(cart!.meta?.nights || 1) || 1,
       adults: cart!.meta?.adults || "",
       children: cart!.meta?.children || "",
+      passengers: cart!.meta?.passengers || cart!.meta?.guests || "",
       checkin: cart!.meta?.checkin || "",
       checkout: cart!.meta?.checkout || "",
+      date: cart!.meta?.date || "",
+      from: cart!.meta?.from || "",
+      to: cart!.meta?.to || "",
       requests: cart!.meta?.requests || "",
       paymentMethod: opts.paymentMethod || "Pi",
       status: opts.status || "pending",
@@ -217,19 +229,19 @@ export function Checkout() {
         amountInr: cart!.amount,
         meta: cart!.meta || {},
       });
-      // Hotels: always Pending for admin approve (completePayment also stores pending).
+      // Hotels/buses: always Pending for admin approve (completePayment also stores pending).
       // Flights/listings/recharge keep prior confirmed/failed from the payment bridge.
       let bookingStatus: "confirmed" | "pending" | "failed" =
         result.bookingStatus === "failed"
           ? "failed"
-          : cart!.kind === "hotel"
+          : isPendingAdminKind(cart!.kind)
             ? "pending"
             : result.bookingStatus === "pending"
               ? "pending"
               : "confirmed";
-      if (cart!.kind === "hotel" && bookingStatus !== "failed") {
+      if (isPendingAdminKind(cart!.kind) && bookingStatus !== "failed") {
         try {
-          await persistHotelPending(bookingId, result.amountPi, {
+          await persistTravelPending(bookingId, result.amountPi, {
             paymentId: result.paymentId,
             txid: result.txid,
             paymentMethod: "Pi",
@@ -267,8 +279,8 @@ export function Checkout() {
         amountInr: cart!.amount,
         bookingId,
       });
-      if (cart!.kind === "hotel") {
-        await persistHotelPending(bookingId, result.amountPi, {
+      if (isPendingAdminKind(cart!.kind)) {
+        await persistTravelPending(bookingId, result.amountPi, {
           paymentId: result.paymentId,
           paymentMethod: "Local demo",
           status: "pending",

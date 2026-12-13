@@ -6,6 +6,7 @@
 
 import { catalogInrToUsd, CATALOG_INR_PER_USD } from "./pricing.js";
 import { getTboOffer, isTboProductId } from "./tboOffers.js";
+import { getBus, listCatalogBuses } from "./buses.js";
 
 /**
  * Custom Pi flight booking amounts (customer-entered fare).
@@ -157,6 +158,8 @@ export function getHotel(id) {
   return HOTELS.find((h) => h.id === id) || null;
 }
 
+export { getBus, listCatalogBuses };
+
 export function getListing(id) {
   return LISTINGS.find((l) => l.id === id) || null;
 }
@@ -295,6 +298,24 @@ export async function priceFromCatalog(input) {
       amountInr: hotel.pricePerNight * nights,
       guests,
       nights,
+    });
+  }
+
+  if (kind === "bus") {
+    const bus = getBus(productId);
+    if (!bus) {
+      const err = new Error("Unknown bus.");
+      err.status = 404;
+      throw err;
+    }
+    const pax = Math.min(6, Math.max(1, Number(guests) || 1));
+    return withUsd({
+      kind: "bus",
+      productId: bus.id,
+      title: `${bus.operator} ${bus.busNo}`,
+      amountInr: bus.price * pax,
+      guests: pax,
+      nights: 1,
     });
   }
 
