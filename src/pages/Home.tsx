@@ -12,10 +12,11 @@ import {
 } from "../data/mock";
 import { BILL_CATEGORIES, type BillCategorySlug } from "../data/billCategories";
 import { defaultCheckout, indiaHotelCities, resolveIndiaHotelCity } from "../data/indiaHotels";
+import { indiaBusCities } from "../data/indiaBuses";
 import { useI18n } from "../i18n/I18nProvider";
 import type { MessageKey } from "../i18n/messages";
 
-type Tab = "flights" | "hotels" | "recharge" | "bills";
+type Tab = "flights" | "hotels" | "buses" | "recharge" | "bills";
 type RechargeKind = "mobile" | "dth";
 
 export function Home() {
@@ -33,12 +34,16 @@ export function Home() {
   const [hotelStars, setHotelStars] = useState("4");
   const [hotelAdults, setHotelAdults] = useState("2");
   const [hotelChildren, setHotelChildren] = useState("0");
+  const [busFrom, setBusFrom] = useState("DEL");
+  const [busTo, setBusTo] = useState("BOM");
+  const [busPassengers, setBusPassengers] = useState("1");
   const [rechargeKind, setRechargeKind] = useState<RechargeKind>("mobile");
   const [billCategory, setBillCategory] = useState<BillCategorySlug>("electricity");
 
   const searchTabs: { id: Tab; labelKey: MessageKey }[] = [
     { id: "flights", labelKey: "search.flights" },
     { id: "hotels", labelKey: "search.hotels" },
+    { id: "buses", labelKey: "search.buses" },
     { id: "recharge", labelKey: "search.recharge" },
     { id: "bills", labelKey: "search.bills" },
   ];
@@ -75,6 +80,17 @@ export function Home() {
         nationality: "Indian",
       });
       navigate(`/hotels/results?${qs.toString()}`);
+    } else if (tab === "buses") {
+      if (busFrom === busTo) return;
+      const pax = String(Math.min(6, Math.max(1, Number(busPassengers) || 1)));
+      const qs = new URLSearchParams({
+        from: busFrom,
+        to: busTo,
+        date,
+        passengers: pax,
+        guests: pax,
+      });
+      navigate(`/buses/results?${qs.toString()}`);
     } else if (tab === "bills") {
       navigate(`/bills/${billCategory}`);
     } else if (rechargeKind === "dth") {
@@ -260,6 +276,62 @@ export function Home() {
               </fieldset>
               <button className="btn btn-primary" type="submit">
                 Find stays
+              </button>
+            </div>
+          )}
+
+          {tab === "buses" && (
+            <div className="search-grid">
+              <div className="field">
+                <label htmlFor="home-bus-from">From</label>
+                <select
+                  id="home-bus-from"
+                  value={busFrom}
+                  onChange={(e) => setBusFrom(e.target.value)}
+                >
+                  {indiaBusCities.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name} ({c.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="home-bus-to">To</label>
+                <select id="home-bus-to" value={busTo} onChange={(e) => setBusTo(e.target.value)}>
+                  {indiaBusCities.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name} ({c.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="home-bus-date">Travel date</label>
+                <input
+                  id="home-bus-date"
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="home-bus-passengers">Passengers</label>
+                <select
+                  id="home-bus-passengers"
+                  value={busPassengers}
+                  onChange={(e) => setBusPassengers(e.target.value)}
+                >
+                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button className="btn btn-primary" type="submit">
+                Search buses
               </button>
             </div>
           )}
