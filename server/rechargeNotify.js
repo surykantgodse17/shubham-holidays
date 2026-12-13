@@ -60,11 +60,38 @@ export function bookingTypeLabel(kind) {
       return "Hotels";
     case "recharge":
       return "Mobile Recharge";
+    case "dth":
+      return "DTH Recharge";
+    case "bill":
+    case "bill-payment":
+      return "Bill Payment";
+    case "fastag":
+      return "FASTag Recharge";
     case "listing":
       return "Tour Package";
     default:
       return String(kind || "Booking");
   }
+}
+
+function rechargeNotifyKind(order) {
+  const st = String(order?.serviceType || "").toLowerCase();
+  if (st === "dth") return "dth";
+  if (st === "bill") return "bill";
+  if (st === "fastag") return "fastag";
+  return "recharge";
+}
+
+function rechargeNotifyDetails(order) {
+  const st = String(order?.serviceType || "mobile").toLowerCase();
+  if (st === "dth") return `${order.company} DTH · VC ${order.mobile}`;
+  if (st === "fastag") return `${order.company} FASTag · ${order.bbpsCategory || "fastag"}`;
+  if (st === "bill") {
+    return `${order.company} bill · ${order.bbpsCategory || "bill"}${
+      order.bbpsBillNumber ? ` · Bill ${order.bbpsBillNumber}` : ""
+    }`;
+  }
+  return `${order.company} prepaid recharge`;
 }
 
 function formatAmountLine(amountInr, amountPi) {
@@ -264,21 +291,15 @@ export async function notifyAdminNewOrder(payload) {
   };
 }
 
-function rechargeNotifyDetails(order) {
-  const isDth = String(order.serviceType || "").toLowerCase() === "dth";
-  return isDth
-    ? `${order.company} DTH · VC ${order.mobile}`
-    : `${order.company} prepaid recharge`;
-}
-
-/** Recharge new-order wrapper. */
+/** Recharge / bill new-order wrapper. */
 export async function notifyNewRechargeOrder(order) {
+  const kind = rechargeNotifyKind(order);
   return notifyAdminNewOrder({
-    bookingType: "recharge",
-    kind: "recharge",
+    bookingType: kind,
+    kind,
     orderId: `Order No. ${order.orderNo}`,
     bookingId: String(order.orderNo),
-    customerName: order.customerName || order.customerMobile || order.mobile,
+    customerName: order.bbpsCustomerName || order.customerName || order.customerMobile || order.mobile,
     customerEmail: order.customerEmail || "",
     mobile: order.customerMobile || order.mobile,
     company: order.company,
@@ -290,14 +311,15 @@ export async function notifyNewRechargeOrder(order) {
   });
 }
 
-/** Recharge final status mail to admin + customer. */
+/** Recharge / bill final status mail to admin + customer. */
 export async function notifyRechargeStatus(order) {
+  const kind = rechargeNotifyKind(order);
   return notifyAdminNewOrder({
-    bookingType: "recharge",
-    kind: "recharge",
+    bookingType: kind,
+    kind,
     orderId: `Order No. ${order.orderNo}`,
     bookingId: String(order.orderNo),
-    customerName: order.customerName || order.customerMobile || order.mobile,
+    customerName: order.bbpsCustomerName || order.customerName || order.customerMobile || order.mobile,
     customerEmail: order.customerEmail || "",
     mobile: order.customerMobile || order.mobile,
     company: order.company,

@@ -414,10 +414,68 @@ async function createApp() {
 
   app.get("/api/recharge-orders", ...protect, async (req, res) => {
     try {
+      const purpose = String(req.query?.purpose || "")
+        .trim()
+        .toLowerCase();
+      // Testnet: no Plan Lookup / customer wallet.
+      if (purpose === "plans" || purpose === "circles" || purpose === "wallet") {
+        res.status(404).json({ ok: false, error: "Not available on Testnet." });
+        return;
+      }
       if (String(req.query?.admin || "") === "1") {
         requireRechargeAdmin(req.headers["x-admin-key"] || req.headers.authorization);
         const data = await listRechargeOrdersAdmin();
         res.json({ ok: true, ...data });
+        return;
+      }
+      if (
+        purpose === "bbps-categories" ||
+        purpose === "bbps-menu" ||
+        purpose === "bbps-billers" ||
+        purpose === "bbps-biller"
+      ) {
+        const {
+          pay2allBbpsCategories,
+          pay2allBbpsMenu,
+          pay2allBbpsBillers,
+          pay2allBbpsBillerDetails,
+        } = await import("./server/pay2all.js");
+        if (purpose === "bbps-categories") {
+          const data = await pay2allBbpsCategories();
+          res.json(
+            data.ok
+              ? data
+              : {
+                  ok: false,
+                  blocked: true,
+                  categories: [],
+                  error: data.message || "Categories unavailable.",
+                },
+          );
+          return;
+        }
+        if (purpose === "bbps-menu") {
+          res.json(await pay2allBbpsMenu({ includeFastag: true }));
+          return;
+        }
+        if (purpose === "bbps-billers") {
+          const category =
+            req.query?.category || req.query?.slug || req.query?.billerSlug || "";
+          const data = await pay2allBbpsBillers({ category });
+          res.json(
+            data.ok
+              ? data
+              : { ok: false, billers: [], error: data.message || "Billers unavailable.", category },
+          );
+          return;
+        }
+        const billerId = req.query?.biller_id || req.query?.billerId || req.query?.id || "";
+        const data = await pay2allBbpsBillerDetails({ billerId });
+        res.json(
+          data.ok
+            ? data
+            : { ok: false, error: data.message || data.error || "Biller details unavailable." },
+        );
         return;
       }
       const order = await getRechargeOrderPublic(req.query?.orderNo || req.query?.id || "");
@@ -434,6 +492,16 @@ async function createApp() {
 
   app.post("/api/recharge-orders", ...protectPay, async (req, res) => {
     try {
+      if (String(req.body?.purpose || "") === "bbps-fetch") {
+        const { pay2allBbpsFetch } = await import("./server/pay2all.js");
+        const data = await pay2allBbpsFetch({
+          billerId: req.body?.billerId || req.body?.biller_id,
+          params: req.body?.params,
+          mobileNumber: req.body?.mobileNumber || req.body?.mobile_number || req.body?.mobile,
+        });
+        res.json(data.ok ? data : { ok: false, error: data.message || "Bill fetch failed." });
+        return;
+      }
       if (String(req.body?.purpose || "") === "admin-notify") {
         const kind = String(req.body?.bookingType || req.body?.kind || req.body?.serviceType || "").trim();
         const orderId = String(req.body?.orderId || req.body?.bookingId || "")
@@ -504,6 +572,7 @@ async function createApp() {
         const order = await completeRechargeOrderAdmin({
           orderNo: req.body?.orderNo ?? req.body?.order_no ?? req.body?.id,
           status: req.body?.status,
+          action: req.body?.action,
           transactionId: req.body?.transactionId ?? req.body?.txnId,
           screenshotBase64: req.body?.screenshotBase64 || req.body?.screenshot || req.body?.data,
           screenshotFilename: req.body?.screenshotFilename || req.body?.filename,
@@ -526,7 +595,8 @@ async function createApp() {
         serviceType: req.body?.serviceType || req.body?.type,
         mobile: req.body?.mobile,
         subscriberId: req.body?.subscriberId || req.body?.number,
-        company: req.body?.company,
+        company: req.body?.company || req.body?.billerName,
+        circle: req.body?.circle,
         customerMobile: req.body?.customerMobile,
         amountInr: req.body?.amountInr ?? req.body?.amount,
         paymentMethod: req.body?.paymentMethod,
@@ -534,6 +604,16 @@ async function createApp() {
         piTxid: req.body?.piTxid,
         customerEmail: req.body?.customerEmail || req.body?.email,
         piUid,
+        bbpsCategory: req.body?.bbpsCategory || req.body?.category,
+        bbpsBillerId: req.body?.bbpsBillerId || req.body?.billerId,
+        bbpsReferenceId: req.body?.bbpsReferenceId || req.body?.referenceId,
+        bbpsParams: req.body?.bbpsParams || req.body?.params,
+        bbpsFetchAmount: req.body?.bbpsFetchAmount || req.body?.fetchAmount,
+        bbpsCustomerName: req.body?.bbpsCustomerName || req.body?.customerName,
+        bbpsBillNumber: req.body?.bbpsBillNumber || req.body?.billNumber,
+        bbpsDueDate: req.body?.bbpsDueDate || req.body?.dueDate,
+        bbpsPaymentBy: req.body?.bbpsPaymentBy || req.body?.paymentBy,
+        billerName: req.body?.billerName,
       });
       res.json({ ok: true, ...result });
     } catch (err) {
@@ -552,6 +632,7 @@ async function createApp() {
       const order = await completeRechargeOrderAdmin({
         orderNo: req.body?.orderNo ?? req.body?.order_no ?? req.body?.id,
         status: req.body?.status,
+        action: req.body?.action,
         transactionId: req.body?.transactionId ?? req.body?.txnId,
         screenshotBase64: req.body?.screenshotBase64 || req.body?.screenshot || req.body?.data,
         screenshotFilename: req.body?.screenshotFilename || req.body?.filename,

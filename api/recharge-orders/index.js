@@ -9,6 +9,13 @@ import {
 import { notifyAdminNewOrder, rechargeNotifyEnvStatus } from "../../server/rechargeNotify.js";
 import { savePendingClientBooking } from "../../server/bookings.js";
 import { requirePiCaller } from "../../server/payments.js";
+import {
+  pay2allBbpsBillerDetails,
+  pay2allBbpsBillers,
+  pay2allBbpsCategories,
+  pay2allBbpsFetch,
+  pay2allBbpsMenu,
+} from "../../server/pay2all.js";
 import { readNodeBodyLimited, readWebBodyLimited } from "../../server/httpBody.js";
 import {
   paymentRateLimitWeb,
@@ -22,9 +29,76 @@ import {
 const BODY_MAX_CREATE = 64 * 1024;
 const BODY_MAX_COMPLETE = Math.ceil(RECHARGE_SCREENSHOT_MAX_BYTES * 1.4) + 8192;
 
+async function handleBbpsGet(purpose, url) {
+  try {
+    if (purpose === "bbps-categories") {
+      const data = await pay2allBbpsCategories();
+      return Response.json(
+        data.ok
+          ? data
+          : { ok: false, blocked: true, categories: [], error: data.message || "Categories unavailable." },
+      );
+    }
+    if (purpose === "bbps-menu") {
+      const data = await pay2allBbpsMenu({ includeFastag: true });
+      return Response.json(data);
+    }
+    if (purpose === "bbps-billers") {
+      const category =
+        url.searchParams.get("category") ||
+        url.searchParams.get("slug") ||
+        url.searchParams.get("billerSlug") ||
+        "";
+      const data = await pay2allBbpsBillers({ category });
+      return Response.json(
+        data.ok
+          ? data
+          : { ok: false, billers: [], error: data.message || "Billers unavailable.", category },
+      );
+    }
+    // bbps-biller
+    const billerId =
+      url.searchParams.get("biller_id") ||
+      url.searchParams.get("billerId") ||
+      url.searchParams.get("id") ||
+      "";
+    const data = await pay2allBbpsBillerDetails({ billerId });
+    return Response.json(
+      data.ok ? data : { ok: false, error: data.message || data.error || "Biller details unavailable." },
+    );
+  } catch (err) {
+    const httpStatus = Number(err?.httpStatus || err?.status || 0);
+    const status =
+      httpStatus === 400 || httpStatus === 401 || httpStatus === 403
+        ? httpStatus
+        : httpStatus === 503
+          ? 503
+          : 200;
+    const msg = err?.message || "BBPS unavailable.";
+    return Response.json(
+      {
+        ok: false,
+        blocked: httpStatus === 403 || httpStatus === 401,
+        error: String(msg).slice(0, 240),
+        categories: [],
+        billers: [],
+      },
+      { status: status === 403 || status === 401 || status === 503 ? status : 200 },
+    );
+  }
+}
+
 export async function GET(request) {
   const url = new URL(request.url);
   const admin = url.searchParams.get("admin") === "1";
+  const purpose = String(url.searchParams.get("purpose") || "")
+    .trim()
+    .toLowerCase();
+
+  // Testnet: no Plan Lookup, no customer-facing wallet.
+  if (purpose === "plans" || purpose === "circles" || purpose === "wallet") {
+    return Response.json({ ok: false, error: "Not available on Testnet." }, { status: 404 });
+  }
 
   if (admin) {
     const limited = await paymentRateLimitWeb(request);
@@ -51,6 +125,16 @@ export async function GET(request) {
   if (originBlocked) return originBlocked;
   const browser = requireBrowserSessionWeb(request);
   if (browser.error) return browser.error;
+
+  // Folded BBPS directory into recharge-orders (Hobby 12-function limit). No plans.
+  if (
+    purpose === "bbps-categories" ||
+    purpose === "bbps-menu" ||
+    purpose === "bbps-billers" ||
+    purpose === "bbps-biller"
+  ) {
+    return handleBbpsGet(purpose, url);
+  }
 
   try {
     const orderNo = url.searchParams.get("orderNo") || url.searchParams.get("id") || "";
@@ -87,12 +171,43 @@ export async function POST(request) {
       const order = await completeRechargeOrderAdmin({
         orderNo: body.orderNo ?? body.order_no ?? body.id,
         status: body.status,
+        action: body.action,
         transactionId: body.transactionId ?? body.txnId,
         screenshotBase64: body.screenshotBase64 || body.screenshot || body.data,
         screenshotFilename: body.screenshotFilename || body.filename,
         screenshotContentType: body.screenshotContentType || body.contentType,
       });
       return Response.json({ ok: true, order });
+    }
+
+    // BBPS bill fetch — read-only / static mock on Testnet (no wallet debit).
+    if (body.purpose === "bbps-fetch") {
+      try {
+        const data = await pay2allBbpsFetch({
+          billerId: body.billerId || body.biller_id,
+          params: body.params,
+          mobileNumber: body.mobileNumber || body.mobile_number || body.mobile,
+        });
+        return Response.json(
+          data.ok ? data : { ok: false, error: data.message || "Bill fetch failed." },
+        );
+      } catch (err) {
+        const httpStatus = Number(err?.httpStatus || err?.status || 0);
+        const status =
+          httpStatus === 400 || httpStatus === 401 || httpStatus === 403
+            ? httpStatus
+            : httpStatus === 503
+              ? 503
+              : 200;
+        return Response.json(
+          {
+            ok: false,
+            blocked: httpStatus === 403 || httpStatus === 401,
+            error: String(err?.message || "Bill fetch failed.").slice(0, 240),
+          },
+          { status: status === 200 ? 200 : status },
+        );
+      }
     }
 
     // Folded former /api/admin-notify/order — stay within Vercel Hobby 12-function limit
@@ -170,7 +285,8 @@ export async function POST(request) {
       serviceType: body.serviceType || body.type,
       mobile: body.mobile,
       subscriberId: body.subscriberId || body.number,
-      company: body.company,
+      company: body.company || body.billerName,
+      circle: body.circle,
       customerMobile: body.customerMobile,
       amountInr: body.amountInr ?? body.amount,
       paymentMethod: body.paymentMethod,
@@ -178,6 +294,16 @@ export async function POST(request) {
       piTxid: body.piTxid,
       customerEmail: body.customerEmail || body.email,
       piUid,
+      bbpsCategory: body.bbpsCategory || body.category,
+      bbpsBillerId: body.bbpsBillerId || body.billerId,
+      bbpsReferenceId: body.bbpsReferenceId || body.referenceId,
+      bbpsParams: body.bbpsParams || body.params,
+      bbpsFetchAmount: body.bbpsFetchAmount || body.fetchAmount,
+      bbpsCustomerName: body.bbpsCustomerName || body.customerName,
+      bbpsBillNumber: body.bbpsBillNumber || body.billNumber,
+      bbpsDueDate: body.bbpsDueDate || body.dueDate,
+      bbpsPaymentBy: body.bbpsPaymentBy || body.paymentBy,
+      billerName: body.billerName,
     });
     return Response.json({ ok: true, ...result });
   } catch (err) {

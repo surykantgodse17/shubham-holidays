@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { isPiSandbox } from "../lib/pi";
+import { BILL_CATEGORIES } from "../data/billCategories";
 
 type NavProps = {
   /** On the home page the header sits under the hero photo. */
@@ -11,9 +12,11 @@ export function Nav({ belowHero = false }: NavProps) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [rechargeOpen, setRechargeOpen] = useState(false);
+  const [billsOpen, setBillsOpen] = useState(false);
   const showTestPi = isPiSandbox();
   const { pathname } = useLocation();
   const rechargeActive = pathname === "/recharge" || pathname.startsWith("/recharge/");
+  const billsActive = pathname === "/bills" || pathname.startsWith("/bills/");
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -22,9 +25,15 @@ export function Nav({ belowHero = false }: NavProps) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    setRechargeOpen(false);
+    setBillsOpen(false);
+  }, [pathname]);
+
   function closeAll() {
     setOpen(false);
     setRechargeOpen(false);
+    setBillsOpen(false);
   }
 
   return (
@@ -71,17 +80,13 @@ export function Nav({ belowHero = false }: NavProps) {
               type="button"
               className={`nav-link nav-link-recharge${rechargeActive ? " active" : ""}`}
               aria-expanded={rechargeOpen}
+              aria-haspopup="true"
               onClick={() => setRechargeOpen((v) => !v)}
             >
               Recharge
             </button>
             <div className="nav-submenu" role="menu" aria-label="Recharge">
-              <NavLink
-                to="/recharge"
-                role="menuitem"
-                className="nav-sublink"
-                onClick={closeAll}
-              >
+              <NavLink to="/recharge" end role="menuitem" className="nav-sublink" onClick={closeAll}>
                 Mobile Recharge
               </NavLink>
               <NavLink
@@ -92,6 +97,49 @@ export function Nav({ belowHero = false }: NavProps) {
               >
                 DTH Recharge
               </NavLink>
+              <NavLink
+                to="/recharge/fastag"
+                role="menuitem"
+                className="nav-sublink"
+                onClick={closeAll}
+              >
+                FASTag
+              </NavLink>
+            </div>
+          </div>
+          <div
+            className={`nav-item-has-sub nav-item-bills${billsOpen ? " open" : ""}${billsActive ? " active" : ""}`}
+            onMouseEnter={() => setBillsOpen(true)}
+            onMouseLeave={() => setBillsOpen(false)}
+          >
+            <button
+              type="button"
+              className={`nav-link nav-link-bills${billsActive ? " active" : ""}`}
+              aria-expanded={billsOpen}
+              aria-haspopup="true"
+              onClick={() => setBillsOpen((v) => !v)}
+            >
+              Bill Payment
+            </button>
+            <div
+              className="nav-submenu nav-submenu-bills"
+              role="menu"
+              aria-label="Bill Payment"
+            >
+              <NavLink to="/bills" end role="menuitem" className="nav-sublink" onClick={closeAll}>
+                All categories
+              </NavLink>
+              {BILL_CATEGORIES.map((c) => (
+                <NavLink
+                  key={c.slug}
+                  to={`/bills/${c.slug}`}
+                  role="menuitem"
+                  className="nav-sublink"
+                  onClick={closeAll}
+                >
+                  {c.short}
+                </NavLink>
+              ))}
             </div>
           </div>
           <NavLink to="/bookings" onClick={closeAll}>
