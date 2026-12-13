@@ -37,6 +37,7 @@ export type MessageKey =
   | "search.flights"
   | "search.hotels"
   | "search.recharge"
+  | "search.bills"
   | "search.packages"
   | "search.type"
   | "section.domestic.eyebrow"
@@ -131,7 +132,8 @@ const en: Dictionary = {
   "hero.searchHotel": "Search hotel",
   "search.flights": "Flights",
   "search.hotels": "Hotels",
-  "search.recharge": "Recharge",
+  "search.recharge": "Mobile Recharge",
+  "search.bills": "Bill Payment",
   "search.packages": "Packages",
   "search.type": "Search type",
   "section.domestic.eyebrow": "India",
@@ -227,7 +229,8 @@ const mr: Dictionary = {
   "hero.searchHotel": "हॉटेल शोधा",
   "search.flights": "फ्लाइट्स",
   "search.hotels": "हॉटेल्स",
-  "search.recharge": "रिचार्ज",
+  "search.recharge": "मोबाइल रिचार्ज",
+  "search.bills": "बिल पेमेंट",
   "search.packages": "पॅकेजेस",
   "search.type": "शोध प्रकार",
   "section.domestic.eyebrow": "भारत",
@@ -323,7 +326,8 @@ const hi: Dictionary = {
   "hero.searchHotel": "होटल खोजें",
   "search.flights": "फ्लाइट्स",
   "search.hotels": "होटल्स",
-  "search.recharge": "रिचार्ज",
+  "search.recharge": "मोबाइल रिचार्ज",
+  "search.bills": "बिल पेमेंट",
   "search.packages": "पैकेज",
   "search.type": "खोज प्रकार",
   "section.domestic.eyebrow": "भारत",

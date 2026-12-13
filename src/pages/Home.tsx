@@ -10,11 +10,12 @@ import {
   internationalPackages,
   pilgrimageDestinations,
 } from "../data/mock";
+import { BILL_CATEGORIES, type BillCategorySlug } from "../data/billCategories";
 import { defaultCheckout, indiaHotelCities, resolveIndiaHotelCity } from "../data/indiaHotels";
 import { useI18n } from "../i18n/I18nProvider";
 import type { MessageKey } from "../i18n/messages";
 
-type Tab = "flights" | "hotels" | "recharge";
+type Tab = "flights" | "hotels" | "recharge" | "bills";
 
 export function Home() {
   const navigate = useNavigate();
@@ -31,11 +32,13 @@ export function Home() {
   const [hotelStars, setHotelStars] = useState("4");
   const [hotelAdults, setHotelAdults] = useState("2");
   const [hotelChildren, setHotelChildren] = useState("0");
+  const [billCategory, setBillCategory] = useState<BillCategorySlug>("electricity");
 
   const searchTabs: { id: Tab; labelKey: MessageKey }[] = [
     { id: "flights", labelKey: "search.flights" },
     { id: "hotels", labelKey: "search.hotels" },
     { id: "recharge", labelKey: "search.recharge" },
+    { id: "bills", labelKey: "search.bills" },
   ];
 
   useEffect(() => {
@@ -70,6 +73,8 @@ export function Home() {
         nationality: "Indian",
       });
       navigate(`/hotels/results?${qs.toString()}`);
+    } else if (tab === "bills") {
+      navigate(`/bills/${billCategory}`);
     } else {
       navigate("/recharge");
     }
@@ -274,6 +279,28 @@ export function Home() {
                   DTH Recharge
                 </Link>
               </div>
+            </div>
+          )}
+
+          {tab === "bills" && (
+            <div className="search-grid search-grid-compact">
+              <div className="field">
+                <label htmlFor="bill-category">Category</label>
+                <select
+                  id="bill-category"
+                  value={billCategory}
+                  onChange={(e) => setBillCategory(e.target.value as BillCategorySlug)}
+                >
+                  {BILL_CATEGORIES.map((c) => (
+                    <option key={c.slug} value={c.slug}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button className="btn btn-primary" type="submit">
+                Open Bill Payment
+              </button>
             </div>
           )}
 

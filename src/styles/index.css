@@ -1360,12 +1360,34 @@ p {
   color: var(--ink-soft);
   background: transparent;
   transition: background 0.2s var(--ease), color 0.2s var(--ease);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .search-tabs button[aria-selected="true"] {
   background: var(--sea);
   color: #fff;
   box-shadow: 0 2px 10px rgba(15, 110, 117, 0.18);
+}
+
+/* Home search: four tabs — scroll on narrow phones instead of wrapping awkwardly */
+.search-panel > .search-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  padding-bottom: 0.15rem;
+  margin-right: -0.15rem;
+  margin-left: -0.15rem;
+  padding-left: 0.15rem;
+  padding-right: 0.15rem;
+}
+
+@media (max-width: 520px) {
+  .search-panel > .search-tabs button {
+    padding: 0.45rem 0.72rem;
+    font-size: 0.82rem;
+  }
 }
 
 .search-grid {
