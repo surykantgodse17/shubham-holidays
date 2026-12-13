@@ -1,4 +1,4 @@
-export type BookingKind = "flight" | "hotel" | "listing" | "recharge";
+export type BookingKind = "flight" | "hotel" | "listing" | "recharge" | "bill" | "fastag" | "dth";
 
 export type CartItem = {
   kind: BookingKind;
@@ -15,8 +15,8 @@ export type BookingRecord = CartItem & {
   guestName: string;
   email: string;
   paymentMethod: string;
-  /** Pi confirmed; local demo; legacy pending review. */
-  status: "confirmed" | "demo" | "pending";
+  /** Pi confirmed; local demo; pending review; failed → refund pending. */
+  status: "confirmed" | "demo" | "pending" | "failed";
 };
 
 const CART_KEY = "shubham-holidays-cart";
@@ -54,6 +54,16 @@ export function getBookings(): BookingRecord[] {
 
 export function addBooking(record: BookingRecord) {
   const next = [record, ...getBookings()];
+  write(BOOKINGS_KEY, next);
+  return next;
+}
+
+/** Update a local booking by bookingId (e.g. bill/FASTag poll → SUCCESSFUL/FAILED). */
+export function updateBooking(
+  bookingId: string,
+  patch: Partial<Pick<BookingRecord, "status" | "subtitle" | "title"> & { meta?: CartItem["meta"] }>,
+) {
+  const next = getBookings().map((b) => (b.bookingId === bookingId ? { ...b, ...patch } : b));
   write(BOOKINGS_KEY, next);
   return next;
 }

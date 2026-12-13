@@ -425,6 +425,28 @@ p {
   z-index: 40;
 }
 
+.nav-submenu-bills {
+  min-width: 13.5rem;
+  max-height: min(70vh, 28rem);
+  overflow-y: auto;
+}
+
+.test-only-banner {
+  margin: 0.35rem 0 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px dashed rgba(168, 107, 20, 0.55);
+  background: rgba(255, 244, 214, 0.85);
+  color: #6b4a10;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.bill-category-link h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
 .nav-item-has-sub.open > .nav-submenu,
 .nav-item-has-sub:focus-within > .nav-submenu {
   display: flex;
