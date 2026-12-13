@@ -14,9 +14,11 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [rechargeOpen, setRechargeOpen] = useState(false);
+  const [billsOpen, setBillsOpen] = useState(false);
   const { t } = useI18n();
   const { pathname } = useLocation();
   const rechargeActive = pathname === "/recharge" || pathname.startsWith("/recharge/");
+  const billsActive = pathname === "/bills" || pathname.startsWith("/bills/");
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -27,11 +29,13 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
 
   useEffect(() => {
     setRechargeOpen(false);
+    setBillsOpen(false);
   }, [pathname]);
 
   function closeAll() {
     setOpen(false);
     setRechargeOpen(false);
+    setBillsOpen(false);
   }
 
   return (
@@ -103,6 +107,89 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
                 onClick={closeAll}
               >
                 {t("nav.rechargeDth")}
+              </NavLink>
+              <NavLink
+                to="/recharge/fastag"
+                role="menuitem"
+                className="nav-sublink"
+                onClick={closeAll}
+              >
+                {t("nav.rechargeFastag")}
+              </NavLink>
+            </div>
+          </div>
+
+          <div
+            className={`nav-item-has-sub nav-item-bills${billsOpen ? " open" : ""}${billsActive ? " active" : ""}`}
+            onMouseEnter={() => setBillsOpen(true)}
+            onMouseLeave={() => setBillsOpen(false)}
+          >
+            <button
+              type="button"
+              className={`nav-link nav-link-bills${billsActive ? " active" : ""}`}
+              aria-expanded={billsOpen}
+              aria-haspopup="true"
+              onClick={() => setBillsOpen((v) => !v)}
+            >
+              {t("nav.bills")}
+            </button>
+            <div className="nav-submenu nav-submenu-bills" role="menu" aria-label={t("nav.bills")}>
+              <NavLink to="/bills" end role="menuitem" className="nav-sublink" onClick={closeAll}>
+                {t("nav.billsAll")}
+              </NavLink>
+              <NavLink
+                to="/bills/electricity"
+                role="menuitem"
+                className="nav-sublink"
+                onClick={closeAll}
+              >
+                {t("nav.billsElectricity")}
+              </NavLink>
+              <NavLink to="/bills/water" role="menuitem" className="nav-sublink" onClick={closeAll}>
+                {t("nav.billsWater")}
+              </NavLink>
+              <NavLink to="/bills/gas" role="menuitem" className="nav-sublink" onClick={closeAll}>
+                {t("nav.billsGas")}
+              </NavLink>
+              <NavLink
+                to="/bills/lpg-gas"
+                role="menuitem"
+                className="nav-sublink"
+                onClick={closeAll}
+              >
+                {t("nav.billsLpg")}
+              </NavLink>
+              <NavLink
+                to="/bills/broadband-postpaid"
+                role="menuitem"
+                className="nav-sublink"
+                onClick={closeAll}
+              >
+                {t("nav.billsBroadband")}
+              </NavLink>
+              <NavLink
+                to="/bills/mobile-postpaid"
+                role="menuitem"
+                className="nav-sublink"
+                onClick={closeAll}
+              >
+                {t("nav.billsMobilePostpaid")}
+              </NavLink>
+              <NavLink
+                to="/bills/landline-postpaid"
+                role="menuitem"
+                className="nav-sublink"
+                onClick={closeAll}
+              >
+                {t("nav.billsLandline")}
+              </NavLink>
+              <NavLink
+                to="/bills/cable-tv"
+                role="menuitem"
+                className="nav-sublink"
+                onClick={closeAll}
+              >
+                {t("nav.billsCable")}
               </NavLink>
             </div>
           </div>

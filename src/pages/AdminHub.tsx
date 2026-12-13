@@ -48,8 +48,8 @@ export function AdminHub() {
         <span className="eyebrow">Admin</span>
         <h1>Operations</h1>
         <p>
-          One admin key for Flights, Hotels, Recharge, and Wallet. Inside Recharge: Mobile and DTH
-          sub-sections. Wallet shows Pay2All balance (admin-only).
+          One admin key for Flights, Hotels, Recharge, and Wallet. Inside Recharge: Mobile, DTH,
+          Bill Payment, and FASTag. Wallet shows Pay2All balance (admin-only).
         </p>
       </div>
 

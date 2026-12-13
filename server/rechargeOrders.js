@@ -14,7 +14,13 @@ import {
   rechargeNotifyEnvStatus,
 } from "./rechargeNotify.js";
 import {
+  BILL_PAYMENT_CATEGORIES,
+  FASTAG_CATEGORY,
+  isBbpsServiceType,
+  mapPay2allBbpsResult,
   mapPay2allResult,
+  pay2allBbpsCheckStatus,
+  pay2allBbpsPay,
   pay2allCheckStatus,
   pay2allClientIdForOrder,
   pay2allConfigured,
@@ -31,6 +37,7 @@ const DTH_SUBSCRIBER_RE = /^\d{6,16}$/;
 const AMOUNT_MIN = 10;
 const AMOUNT_MAX_MOBILE = 10000;
 const AMOUNT_MAX_DTH = 50000;
+const AMOUNT_MAX_BBPS = 100000;
 const MOBILE_COMPANIES = new Set(["Airtel", "Jio", "Vi (Vodafone)", "BSNL"]);
 const DTH_COMPANIES = new Set([
   "Tata Play",
@@ -39,7 +46,28 @@ const DTH_COMPANIES = new Set([
   "d2h",
   "Sun Direct",
 ]);
+const BILL_CATEGORY_SLUGS = new Set(BILL_PAYMENT_CATEGORIES.map((c) => c.slug));
 const CIRCLE_MAX = 80;
+
+function normalizeServiceType(raw) {
+  const st = String(raw || "mobile").trim().toLowerCase();
+  if (st === "dth") return "dth";
+  if (st === "bill" || st === "bbps" || st === "bill-payment") return "bill";
+  if (st === "fastag" || st === "fas-tag" || st === "fast-tag") return "fastag";
+  return "mobile";
+}
+
+function parseBbpsParams(raw) {
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw;
+  const text = String(raw || "").trim();
+  if (!text) return {};
+  try {
+    const parsed = JSON.parse(text);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
 
 export { requireFlightTicketAdmin as requireRechargeAdmin };
 
@@ -49,18 +77,13 @@ function newId() {
 
 function mapRow(row, { includeAdmin = false } = {}) {
   if (!row) return null;
-  const serviceType =
-    String(row.service_type || "mobile")
-      .trim()
-      .toLowerCase() === "dth"
-      ? "dth"
-      : "mobile";
+  const serviceType = normalizeServiceType(row.service_type || "mobile");
   const base = {
     id: row.id,
     orderNo: Number(row.order_no),
     mobile: row.mobile,
-    /** Alias for DTH subscriber / VC id (stored in mobile column). */
-    subscriberId: serviceType === "dth" ? row.mobile : "",
+    /** Alias for DTH subscriber / VC id / consumer account (stored in mobile column). */
+    subscriberId: serviceType === "dth" || isBbpsServiceType(serviceType) ? row.mobile : "",
     company: row.company,
     circle: row.circle || "",
     serviceType,
@@ -74,6 +97,14 @@ function mapRow(row, { includeAdmin = false } = {}) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     completedAt: row.completed_at || null,
+    bbpsCategory: row.bbps_category || "",
+    bbpsBillerId: row.bbps_biller_id || "",
+    bbpsReferenceId: row.bbps_reference_id || "",
+    bbpsCustomerName: row.bbps_customer_name || "",
+    bbpsBillNumber: row.bbps_bill_number || "",
+    bbpsDueDate: row.bbps_due_date || "",
+    bbpsPaymentBy: row.bbps_payment_by || "",
+    bbpsFetchAmount: row.bbps_fetch_amount || "",
   };
   if (!includeAdmin) return base;
   return {
@@ -95,6 +126,7 @@ function mapRow(row, { includeAdmin = false } = {}) {
     pay2allLastMessage: row.pay2all_last_message || "",
     pay2allSubmittedAt: row.pay2all_submitted_at || null,
     refundMarkedAt: row.refund_marked_at || null,
+    bbpsParams: parseBbpsParams(row.bbps_params_json),
   };
 }
 
@@ -106,23 +138,95 @@ const ADMIN_SELECT = `id, order_no, mobile, company, circle, amount_inr, payment
             pay2all_provider_id, pay2all_last_status_id, pay2all_last_message,
             pay2all_submitted_at, refund_marked_at,
             coalesce(service_type, 'mobile') as service_type,
-            coalesce(customer_mobile, '') as customer_mobile`;
+            coalesce(customer_mobile, '') as customer_mobile,
+            coalesce(bbps_category, '') as bbps_category,
+            coalesce(bbps_biller_id, '') as bbps_biller_id,
+            coalesce(bbps_reference_id, '') as bbps_reference_id,
+            coalesce(bbps_params_json, '') as bbps_params_json,
+            coalesce(bbps_fetch_amount, '') as bbps_fetch_amount,
+            coalesce(bbps_customer_name, '') as bbps_customer_name,
+            coalesce(bbps_bill_number, '') as bbps_bill_number,
+            coalesce(bbps_due_date, '') as bbps_due_date,
+            coalesce(bbps_payment_by, '') as bbps_payment_by`;
 
 export async function createRechargeOrder(input) {
-  const serviceType =
-    String(input.serviceType || input.type || "mobile")
-      .trim()
-      .toLowerCase() === "dth"
-      ? "dth"
-      : "mobile";
+  const serviceType = normalizeServiceType(input.serviceType || input.type || "mobile");
 
-  const company = String(input.company || "").trim();
+  const company = String(input.company || input.billerName || "").trim();
   let accountId = "";
   let circle = "";
   let customerMobile = "";
   let amountMax = AMOUNT_MAX_MOBILE;
+  let bbpsCategory = "";
+  let bbpsBillerId = "";
+  let bbpsReferenceId = "";
+  let bbpsParamsJson = "";
+  let bbpsFetchAmount = "";
+  let bbpsCustomerName = "";
+  let bbpsBillNumber = "";
+  let bbpsDueDate = "";
+  let bbpsPaymentBy = "";
 
-  if (serviceType === "dth") {
+  if (isBbpsServiceType(serviceType)) {
+    amountMax = AMOUNT_MAX_BBPS;
+    bbpsCategory =
+      serviceType === "fastag"
+        ? FASTAG_CATEGORY.slug
+        : String(input.bbpsCategory || input.category || "")
+            .trim()
+            .toLowerCase()
+            .slice(0, 80);
+    if (serviceType === "bill" && !BILL_CATEGORY_SLUGS.has(bbpsCategory)) {
+      const err = new Error("Choose a supported bill category.");
+      err.status = 400;
+      throw err;
+    }
+    bbpsBillerId = String(input.bbpsBillerId || input.billerId || "").trim().slice(0, 80);
+    if (!bbpsBillerId) {
+      const err = new Error("Biller is required.");
+      err.status = 400;
+      throw err;
+    }
+    if (!company) {
+      const err = new Error("Biller name is required.");
+      err.status = 400;
+      throw err;
+    }
+    bbpsReferenceId = String(input.bbpsReferenceId || input.referenceId || "")
+      .trim()
+      .slice(0, 120);
+    if (!bbpsReferenceId) {
+      const err = new Error("Fetch the bill first to get a payment reference.");
+      err.status = 400;
+      throw err;
+    }
+    const params = parseBbpsParams(input.bbpsParams || input.params);
+    if (!Object.keys(params).length) {
+      const err = new Error("Biller account details are required.");
+      err.status = 400;
+      throw err;
+    }
+    bbpsParamsJson = JSON.stringify(params).slice(0, 4000);
+    // Account display: first param value (consumer / vehicle / etc.)
+    const firstVal = String(Object.values(params)[0] || "").replace(/\s+/g, "").slice(0, 40);
+    accountId = firstVal || bbpsBillerId.slice(0, 40);
+    customerMobile = String(input.customerMobile || input.mobile || "")
+      .replace(/\D/g, "")
+      .slice(0, 10);
+    if (!MOBILE_RE.test(customerMobile)) {
+      const err = new Error("Customer mobile must be a valid 10-digit Indian number.");
+      err.status = 400;
+      throw err;
+    }
+    bbpsFetchAmount = String(input.bbpsFetchAmount || input.fetchAmount || "").slice(0, 40);
+    bbpsCustomerName = String(input.bbpsCustomerName || input.customerName || "").slice(0, 160);
+    bbpsBillNumber = String(input.bbpsBillNumber || input.billNumber || "").slice(0, 80);
+    bbpsDueDate = String(input.bbpsDueDate || input.dueDate || "").slice(0, 40);
+    bbpsPaymentBy = String(input.bbpsPaymentBy || input.paymentBy || "wallet")
+      .trim()
+      .toLowerCase()
+      .slice(0, 20);
+  } else if (serviceType === "dth") {
     amountMax = AMOUNT_MAX_DTH;
     if (!DTH_COMPANIES.has(company)) {
       const err = new Error("Choose Tata Play, Airtel Digital TV, Dish TV, d2h, or Sun Direct.");
@@ -158,9 +262,10 @@ export async function createRechargeOrder(input) {
       .slice(0, CIRCLE_MAX);
   }
 
+  const amountMin = isBbpsServiceType(serviceType) ? 1 : AMOUNT_MIN;
   const amountInr = Number(input.amountInr);
-  if (!Number.isInteger(amountInr) || amountInr < AMOUNT_MIN || amountInr > amountMax) {
-    const err = new Error(`Amount must be an integer from ${AMOUNT_MIN} to ${amountMax}.`);
+  if (!Number.isInteger(amountInr) || amountInr < amountMin || amountInr > amountMax) {
+    const err = new Error(`Amount must be an integer from ${amountMin} to ${amountMax}.`);
     err.status = 400;
     throw err;
   }
@@ -179,8 +284,10 @@ export async function createRechargeOrder(input) {
   const rows = await sql(
     `insert into recharge_orders (
        id, mobile, company, circle, amount_inr, payment_method, status,
-       pi_payment_id, pi_txid, customer_email, is_new, service_type, customer_mobile
-     ) values ($1,$2,$3,$4,$5,$6,'PENDING',$7,$8,$9,true,$10,$11)
+       pi_payment_id, pi_txid, customer_email, is_new, service_type, customer_mobile,
+       bbps_category, bbps_biller_id, bbps_reference_id, bbps_params_json,
+       bbps_fetch_amount, bbps_customer_name, bbps_bill_number, bbps_due_date, bbps_payment_by
+     ) values ($1,$2,$3,$4,$5,$6,'PENDING',$7,$8,$9,true,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
      returning ${ADMIN_SELECT}`,
     [
       id,
@@ -194,6 +301,15 @@ export async function createRechargeOrder(input) {
       customerEmail,
       serviceType,
       customerMobile,
+      bbpsCategory,
+      bbpsBillerId,
+      bbpsReferenceId,
+      bbpsParamsJson,
+      bbpsFetchAmount,
+      bbpsCustomerName,
+      bbpsBillNumber,
+      bbpsDueDate,
+      bbpsPaymentBy,
     ],
   );
   const order = mapRow(rows[0], { includeAdmin: true });
@@ -236,7 +352,16 @@ export async function getRechargeOrderPublic(orderNo) {
     `select id, order_no, mobile, company, circle, amount_inr, payment_method, status,
             refund_pending, transaction_id, customer_email, created_at, updated_at, completed_at,
             coalesce(service_type, 'mobile') as service_type,
-            coalesce(customer_mobile, '') as customer_mobile
+            coalesce(customer_mobile, '') as customer_mobile,
+            coalesce(bbps_category, '') as bbps_category,
+            coalesce(bbps_biller_id, '') as bbps_biller_id,
+            coalesce(bbps_reference_id, '') as bbps_reference_id,
+            coalesce(bbps_params_json, '') as bbps_params_json,
+            coalesce(bbps_fetch_amount, '') as bbps_fetch_amount,
+            coalesce(bbps_customer_name, '') as bbps_customer_name,
+            coalesce(bbps_bill_number, '') as bbps_bill_number,
+            coalesce(bbps_due_date, '') as bbps_due_date,
+            coalesce(bbps_payment_by, '') as bbps_payment_by
      from recharge_orders where order_no = $1 limit 1`,
     [no],
   );
@@ -313,14 +438,20 @@ export async function getAdminWalletDashboard({ fetchImpl } = {}) {
      order by 1, 2`,
   );
 
-  const byService = { mobile: {}, dth: {}, all: { count: 0, amountInr: 0 } };
+  const byService = {
+    mobile: {},
+    dth: {},
+    bill: {},
+    fastag: {},
+    all: { count: 0, amountInr: 0 },
+  };
   const byStatus = {};
   for (const row of totalsRows) {
-    const service =
-      String(row.service_type || "mobile").toLowerCase() === "dth" ? "dth" : "mobile";
+    const service = normalizeServiceType(row.service_type || "mobile");
     const status = String(row.status || "UNKNOWN").toUpperCase();
     const count = Number(row.order_count) || 0;
     const amountInr = Number(row.amount_inr) || 0;
+    if (!byService[service]) byService[service] = {};
     if (!byService[service][status]) {
       byService[service][status] = { count: 0, amountInr: 0 };
     }
@@ -378,11 +509,13 @@ export async function getAdminWalletDashboard({ fetchImpl } = {}) {
       byService: {
         mobile: byService.mobile,
         dth: byService.dth,
+        bill: byService.bill,
+        fastag: byService.fastag,
       },
     },
     historySource: "local",
     historyNote:
-      "Pay2All has no public wallet statement/ledger endpoint in the developer docs. Showing our recharge order debit history (Pay2All client_id / status).",
+      "Pay2All has no public wallet statement/ledger endpoint in the developer docs. Showing our recharge / bill debit history (Pay2All client_id / status).",
     history,
   };
 }
@@ -441,9 +574,9 @@ async function applyPay2allMapped(orderNo, mapped) {
 }
 
 /**
- * Submit to Pay2All once per order (idempotent client_id = SH-RC-{orderNo}).
- * Never called before admin approve. Safe to call again — skips terminal; Pay2All
- * also keys on client_id.
+ * Submit to Pay2All once per order (idempotent client_id).
+ * Mobile/DTH → POST /recharge; Bill/FASTag → POST /bbps/pay.
+ * Never called before admin approve.
  */
 export async function submitPay2allForOrder(orderNo, { fetchImpl } = {}) {
   if (!pay2allConfigured()) {
@@ -463,14 +596,33 @@ export async function submitPay2allForOrder(orderNo, { fetchImpl } = {}) {
     return checkPay2allStatusForOrder(orderNo, { fetchImpl });
   }
 
-  const providerId = providerIdForCompany(row.company);
-  if (!providerId) {
-    const err = new Error(`No Pay2All provider_id mapped for ${row.company}.`);
-    err.status = 400;
-    throw err;
+  const serviceType = normalizeServiceType(row.service_type || "mobile");
+  const bbps = isBbpsServiceType(serviceType);
+
+  let providerId = null;
+  if (!bbps) {
+    providerId = providerIdForCompany(row.company);
+    if (!providerId) {
+      const err = new Error(`No Pay2All provider_id mapped for ${row.company}.`);
+      err.status = 400;
+      throw err;
+    }
+  } else {
+    if (!row.bbps_biller_id || !row.bbps_reference_id) {
+      const err = new Error("Bill payment order is missing biller or fetch reference.");
+      err.status = 400;
+      throw err;
+    }
+    if (String(row.bbps_payment_by || "wallet").toLowerCase() === "gateway") {
+      const err = new Error(
+        "This biller is gateway-only on Pay2All (not wallet). Mark Successful/Failed manually after paying outside the wallet API.",
+      );
+      err.status = 409;
+      throw err;
+    }
   }
 
-  const clientId = row.pay2all_client_id || pay2allClientIdForOrder(row.order_no);
+  const clientId = row.pay2all_client_id || pay2allClientIdForOrder(row.order_no, serviceType);
 
   // Claim submit slot once — prevents double-click parallel submits before client_id is stored.
   if (!row.pay2all_client_id) {
@@ -499,17 +651,33 @@ export async function submitPay2allForOrder(orderNo, { fetchImpl } = {}) {
 
   let envelope;
   try {
-    envelope = await pay2allSubmitRecharge(
-      {
-        clientId: useClientId,
-        providerId,
-        number: fresh.mobile,
-        amount: Number(fresh.amount_inr),
-        serviceType: fresh.service_type || "mobile",
-        customerMobile: fresh.customer_mobile || "",
-      },
-      { fetchImpl },
-    );
+    if (bbps) {
+      const params = parseBbpsParams(fresh.bbps_params_json);
+      const payAmount = Number(fresh.bbps_fetch_amount || fresh.amount_inr);
+      envelope = await pay2allBbpsPay(
+        {
+          clientId: useClientId,
+          billerId: fresh.bbps_biller_id,
+          referenceId: fresh.bbps_reference_id,
+          params,
+          amount: Number.isFinite(payAmount) ? payAmount : Number(fresh.amount_inr),
+          mobile: fresh.customer_mobile || "",
+        },
+        { fetchImpl },
+      );
+    } else {
+      envelope = await pay2allSubmitRecharge(
+        {
+          clientId: useClientId,
+          providerId,
+          number: fresh.mobile,
+          amount: Number(fresh.amount_inr),
+          serviceType: fresh.service_type || "mobile",
+          customerMobile: fresh.customer_mobile || "",
+        },
+        { fetchImpl },
+      );
+    }
   } catch (err) {
     await sql(
       `update recharge_orders
@@ -531,7 +699,7 @@ export async function submitPay2allForOrder(orderNo, { fetchImpl } = {}) {
     throw err;
   }
 
-  const mapped = mapPay2allResult(envelope);
+  const mapped = bbps ? mapPay2allBbpsResult(envelope) : mapPay2allResult(envelope);
   return applyPay2allMapped(orderNo, mapped);
 }
 
@@ -542,12 +710,17 @@ export async function checkPay2allStatusForOrder(orderNo, { fetchImpl } = {}) {
     throw err;
   }
   const row = await loadOrderByNo(orderNo);
-  const clientId = row.pay2all_client_id || pay2allClientIdForOrder(row.order_no);
+  const serviceType = normalizeServiceType(row.service_type || "mobile");
+  const clientId = row.pay2all_client_id || pay2allClientIdForOrder(row.order_no, serviceType);
   if (!row.pay2all_client_id) {
     await sql(
       `update recharge_orders set pay2all_client_id = $2, updated_at = now() where order_no = $1`,
       [orderNo, clientId],
     );
+  }
+  if (isBbpsServiceType(serviceType)) {
+    const envelope = await pay2allBbpsCheckStatus({ clientId }, { fetchImpl });
+    return applyPay2allMapped(orderNo, mapPay2allBbpsResult(envelope));
   }
   const envelope = await pay2allCheckStatus(
     { clientId, txnId: row.pay2all_txn_id || undefined },

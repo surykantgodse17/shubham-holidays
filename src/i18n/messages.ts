@@ -7,6 +7,17 @@ export type MessageKey =
   | "nav.recharge"
   | "nav.rechargeMobile"
   | "nav.rechargeDth"
+  | "nav.rechargeFastag"
+  | "nav.bills"
+  | "nav.billsAll"
+  | "nav.billsElectricity"
+  | "nav.billsWater"
+  | "nav.billsGas"
+  | "nav.billsLpg"
+  | "nav.billsBroadband"
+  | "nav.billsMobilePostpaid"
+  | "nav.billsLandline"
+  | "nav.billsCable"
   | "nav.packages"
   | "nav.explore"
   | "nav.bookings"
@@ -91,6 +102,17 @@ const en: Dictionary = {
   "nav.recharge": "Recharge",
   "nav.rechargeMobile": "Mobile Recharge",
   "nav.rechargeDth": "DTH Recharge",
+  "nav.rechargeFastag": "FASTag",
+  "nav.bills": "Bill Payment",
+  "nav.billsAll": "All categories",
+  "nav.billsElectricity": "Electricity",
+  "nav.billsWater": "Water",
+  "nav.billsGas": "Gas",
+  "nav.billsLpg": "LPG Gas",
+  "nav.billsBroadband": "Broadband Postpaid",
+  "nav.billsMobilePostpaid": "Mobile Postpaid",
+  "nav.billsLandline": "Landline Postpaid",
+  "nav.billsCable": "Cable TV",
   "nav.packages": "Packages",
   "nav.explore": "Explore",
   "nav.bookings": "My bookings",
@@ -176,6 +198,17 @@ const mr: Dictionary = {
   "nav.recharge": "रिचार्ज",
   "nav.rechargeMobile": "मोबाइल रिचार्ज",
   "nav.rechargeDth": "DTH रिचार्ज",
+  "nav.rechargeFastag": "FASTag",
+  "nav.bills": "बिल पेमेंट",
+  "nav.billsAll": "सर्व श्रेणी",
+  "nav.billsElectricity": "वीज",
+  "nav.billsWater": "पाणी",
+  "nav.billsGas": "गॅस",
+  "nav.billsLpg": "LPG गॅस",
+  "nav.billsBroadband": "ब्रॉडबँड पोस्टपेड",
+  "nav.billsMobilePostpaid": "मोबाइल पोस्टपेड",
+  "nav.billsLandline": "लँडलाइन पोस्टपेड",
+  "nav.billsCable": "केबल टीव्ही",
   "nav.packages": "पॅकेजेस",
   "nav.explore": "एक्सप्लोर",
   "nav.bookings": "माझ्या बुकिंग्ज",
@@ -261,6 +294,17 @@ const hi: Dictionary = {
   "nav.recharge": "रिचार्ज",
   "nav.rechargeMobile": "मोबाइल रिचार्ज",
   "nav.rechargeDth": "DTH रिचार्ज",
+  "nav.rechargeFastag": "FASTag",
+  "nav.bills": "बिल पेमेंट",
+  "nav.billsAll": "सभी श्रेणियाँ",
+  "nav.billsElectricity": "बिजली",
+  "nav.billsWater": "पानी",
+  "nav.billsGas": "गैस",
+  "nav.billsLpg": "LPG गैस",
+  "nav.billsBroadband": "ब्रॉडबैंड पोस्टपेड",
+  "nav.billsMobilePostpaid": "मोबाइल पोस्टपेड",
+  "nav.billsLandline": "लैंडलाइन पोस्टपेड",
+  "nav.billsCable": "केबल टीवी",
   "nav.packages": "पैकेज",
   "nav.explore": "एक्सप्लोर",
   "nav.bookings": "मेरी बुकिंग",
