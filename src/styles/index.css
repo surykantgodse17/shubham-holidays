@@ -1384,7 +1384,7 @@ p {
   box-shadow: 0 2px 10px rgba(15, 110, 117, 0.18);
 }
 
-/* Home search: four tabs — scroll on narrow phones instead of wrapping awkwardly */
+/* Home search: five tabs — scroll on narrow phones instead of wrapping awkwardly */
 .search-panel > .search-tabs {
   flex-wrap: nowrap;
   overflow-x: auto;

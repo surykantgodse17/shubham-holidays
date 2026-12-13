@@ -37,6 +37,7 @@ export type MessageKey =
   | "hero.searchHotel"
   | "search.flights"
   | "search.hotels"
+  | "search.buses"
   | "search.recharge"
   | "search.bills"
   | "search.packages"
@@ -101,7 +102,7 @@ const en: Dictionary = {
   "nav.home": "Home",
   "nav.flights": "Flights",
   "nav.hotels": "Hotels",
-  "nav.busBooking": "Bus Booking",
+  "nav.busBooking": "Bus",
   "nav.recharge": "Recharge",
   "nav.rechargeMobile": "Mobile Recharge",
   "nav.rechargeDth": "DTH Recharge",
@@ -134,6 +135,7 @@ const en: Dictionary = {
   "hero.searchHotel": "Search hotel",
   "search.flights": "Flights",
   "search.hotels": "Hotels",
+  "search.buses": "Bus",
   "search.recharge": "Recharge",
   "search.bills": "Bill Payment",
   "search.packages": "Packages",
@@ -199,7 +201,7 @@ const mr: Dictionary = {
   "nav.home": "मुख्यपृष्ठ",
   "nav.flights": "फ्लाइट्स",
   "nav.hotels": "हॉटेल्स",
-  "nav.busBooking": "बस बुकिंग",
+  "nav.busBooking": "बस",
   "nav.recharge": "रिचार्ज",
   "nav.rechargeMobile": "मोबाइल रिचार्ज",
   "nav.rechargeDth": "DTH रिचार्ज",
@@ -232,6 +234,7 @@ const mr: Dictionary = {
   "hero.searchHotel": "हॉटेल शोधा",
   "search.flights": "फ्लाइट्स",
   "search.hotels": "हॉटेल्स",
+  "search.buses": "बस",
   "search.recharge": "रिचार्ज",
   "search.bills": "बिल पेमेंट",
   "search.packages": "पॅकेजेस",
@@ -297,7 +300,7 @@ const hi: Dictionary = {
   "nav.home": "होम",
   "nav.flights": "फ्लाइट्स",
   "nav.hotels": "होटल्स",
-  "nav.busBooking": "बस बुकिंग",
+  "nav.busBooking": "बस",
   "nav.recharge": "रिचार्ज",
   "nav.rechargeMobile": "मोबाइल रिचार्ज",
   "nav.rechargeDth": "DTH रिचार्ज",
@@ -330,6 +333,7 @@ const hi: Dictionary = {
   "hero.searchHotel": "होटल खोजें",
   "search.flights": "फ्लाइट्स",
   "search.hotels": "होटल्स",
+  "search.buses": "बस",
   "search.recharge": "रिचार्ज",
   "search.bills": "बिल पेमेंट",
   "search.packages": "पैकेज",

@@ -44,7 +44,7 @@ export function Buses() {
   return (
     <div className="page">
       <div className="shell page-hero">
-        <span className="eyebrow">Bus Booking</span>
+        <span className="eyebrow">Bus</span>
         <h1>Find a bus in India</h1>
         <p>Choose From, To, travel date and passengers, then continue to booking and Pi payment.</p>
         <Steps
