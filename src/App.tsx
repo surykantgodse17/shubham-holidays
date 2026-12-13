@@ -7,6 +7,9 @@ import { Flights } from "./pages/Flights";
 import { Hotels } from "./pages/Hotels";
 import { HotelResults } from "./pages/HotelResults";
 import { HotelBook } from "./pages/HotelBook";
+import { Buses } from "./pages/Buses";
+import { BusResults } from "./pages/BusResults";
+import { BusBook } from "./pages/BusBook";
 import { Explore } from "./pages/Explore";
 import { ExploreDetail } from "./pages/ExploreDetail";
 import { Checkout } from "./pages/Checkout";
@@ -42,6 +45,9 @@ function AppChrome() {
         <Route path="/hotels" element={<Hotels />} />
         <Route path="/hotels/results" element={<HotelResults />} />
         <Route path="/hotels/book" element={<HotelBook />} />
+        <Route path="/buses" element={<Buses />} />
+        <Route path="/buses/results" element={<BusResults />} />
+        <Route path="/buses/book" element={<BusBook />} />
         <Route path="/explore" element={<Explore />} />
         <Route path="/explore/:id" element={<ExploreDetail />} />
         <Route path="/checkout" element={<Checkout />} />

@@ -298,6 +298,12 @@ async function createApp() {
     try {
       const src = req.method === "POST" ? req.body || {} : req.query;
       const purpose = String(src.purpose || "").trim().toLowerCase();
+      const travelKind = (() => {
+        const raw = String(src.kind || src.bookingType || "hotel")
+          .trim()
+          .toLowerCase();
+        return raw === "bus" ? "bus" : "hotel";
+      })();
       if (purpose === "pending-book") {
         const bookingId = String(src.bookingId || src.orderId || "")
           .trim()
@@ -307,8 +313,10 @@ async function createApp() {
           res.status(400).json({ ok: false, error: "bookingId is required." });
           return;
         }
-        const kind = "hotel";
-        const title = String(src.title || "Hotel booking").slice(0, 200);
+        const kind = travelKind;
+        const title = String(
+          src.title || (kind === "bus" ? "Bus booking" : "Hotel booking"),
+        ).slice(0, 200);
         const subtitle = String(src.subtitle || "").slice(0, 300);
         const guestName = String(src.guestName || src.customerName || "Guest").slice(0, 120);
         const email = String(src.email || src.customerEmail || "").slice(0, 160);
@@ -316,7 +324,10 @@ async function createApp() {
         const amountPi = Number(src.amountPi) || 0;
         const status = String(src.status || "pending").slice(0, 40) || "pending";
         const nights = Math.min(14, Math.max(1, Number(src.nights) || 1));
-        const guests = Math.min(6, Math.max(1, Number(src.guests || src.adults) || 1));
+        const guests = Math.min(
+          6,
+          Math.max(1, Number(src.guests || src.adults || src.passengers) || 1),
+        );
         let persisted = null;
         try {
           persisted = await savePendingClientBooking({
@@ -338,8 +349,12 @@ async function createApp() {
             meta: {
               phone: src.mobile || src.phone || "",
               mobile: src.mobile || src.phone || "",
-              checkin: src.checkin || "",
+              checkin: src.checkin || src.date || "",
               checkout: src.checkout || "",
+              travelDate: src.date || src.checkin || "",
+              from: src.from || "",
+              to: src.to || "",
+              passengers: src.passengers || guests,
               piPaymentId: src.piPaymentId || "",
               piTxid: src.piTxid || "",
             },
@@ -384,6 +399,7 @@ async function createApp() {
           res.status(400).json({ ok: false, error: "bookingId is required." });
           return;
         }
+        const kind = travelKind;
         const updated = await updateBookingByBookingId(bookingId, {
           status: "confirmed",
           subtitle: src.subtitle,
@@ -394,8 +410,8 @@ async function createApp() {
         });
         try {
           await notifyAdminNewOrder({
-            bookingType: "hotel",
-            kind: "hotel",
+            bookingType: kind,
+            kind,
             bookingId,
             orderId: bookingId,
             customerName: src.guestName,
@@ -403,7 +419,7 @@ async function createApp() {
             paymentMethod: "Pi",
             amountInr: src.amountInr,
             amountPi: src.amountPi,
-            details: `Admin confirmed hotel Pi payment · ${bookingId}`,
+            details: `Admin confirmed ${kind} Pi payment · ${bookingId}`,
             status: "confirmed",
             notifyCustomer: true,
           });
@@ -411,6 +427,16 @@ async function createApp() {
           /* fail-soft */
         }
         res.json({ ok: true, booking: updated });
+        return;
+      }
+      if (purpose === "bus-search" || purpose === "buses") {
+        const { searchBuses, normalizeBusCity } = await import("./server/buses.js");
+        const from = normalizeBusCity(src.from, "DEL");
+        const to = normalizeBusCity(src.to, "BOM");
+        const date = String(src.date || "").slice(0, 10);
+        const passengers = Math.min(6, Math.max(1, Number(src.passengers || src.guests) || 1));
+        const result = await searchBuses({ from, to, date, passengers });
+        res.json(result);
         return;
       }
       const { normalizeIndiaHotelCity } = await import("./server/travel.js");
@@ -427,7 +453,7 @@ async function createApp() {
         res.status(status).json({ ok: false, error: err.message || "Request failed." });
         return;
       }
-      res.status(500).json({ ...safeApiError(err), hotels: [] });
+      res.status(500).json({ ...safeApiError(err), hotels: [], buses: [] });
     }
   }
 
@@ -444,6 +470,7 @@ async function createApp() {
         ),
       );
     }
+    // bus-search uses the same light origin + session guard as hotel search
     return rateLimit(req, res, () =>
       sameAppOrigin(req, res, () => requireBrowserSession(req, res, () => next())),
     );

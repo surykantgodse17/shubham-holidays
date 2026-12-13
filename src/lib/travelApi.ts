@@ -1,8 +1,9 @@
 import { flights as sampleFlights, hotels as sampleHotels, type Flight, type Hotel } from "../data/mock";
 import { applyHotelLiveRateMarkup, indiaTopHotels, normalizeIndiaCityCode } from "../data/indiaHotels";
+import { busesForRoute, type Bus } from "../data/indiaBuses";
 import { browserSessionHeaders, clearBrowserSession, ensureCsrfToken } from "./csrf";
 
-export type TravelSource = "live" | "sample" | "error";
+export type TravelSource = "live" | "sample" | "error" | "catalog";
 
 export type FlightSearchResponse = {
   source: TravelSource;
@@ -22,8 +23,16 @@ export type HotelSearchResponse = {
   hotels: Hotel[];
 };
 
+export type BusSearchResponse = {
+  source: TravelSource;
+  message?: string;
+  piRate?: string;
+  buses: Bus[];
+};
+
 const FLIGHT_KEY = "shubham-selected-flight";
 const HOTEL_KEY = "shubham-selected-hotel";
+const BUS_KEY = "shubham-selected-bus";
 const PI_RATE = "1 Pi = $314159";
 
 function sampleFlightResponse(from: string, to: string): FlightSearchResponse {
@@ -137,6 +146,36 @@ export async function fetchHotels(opts: {
   }
 }
 
+function localBusResponse(from: string, to: string, passengers: number): BusSearchResponse {
+  const matched = busesForRoute(from, to).filter((b) => b.seatsLeft >= passengers);
+  return {
+    source: "catalog",
+    message: "Buses · Pi Payment Only",
+    piRate: PI_RATE,
+    buses: matched,
+  };
+}
+
+export async function fetchBuses(opts: {
+  from: string;
+  to: string;
+  date: string;
+  passengers: string | number;
+}): Promise<BusSearchResponse> {
+  const pax = Math.min(6, Math.max(1, Number(opts.passengers) || 1));
+  try {
+    return await postJson("/api/hotels", {
+      purpose: "bus-search",
+      from: opts.from,
+      to: opts.to,
+      date: opts.date || "",
+      passengers: pax,
+    });
+  } catch {
+    return localBusResponse(opts.from, opts.to, pax);
+  }
+}
+
 export function rememberFlight(flight: Flight) {
   sessionStorage.setItem(FLIGHT_KEY, JSON.stringify(flight));
 }
@@ -162,6 +201,21 @@ export function recallHotel(id: string): Hotel | null {
     if (!raw) return null;
     const hotel = JSON.parse(raw) as Hotel;
     return hotel.id === id ? hotel : null;
+  } catch {
+    return null;
+  }
+}
+
+export function rememberBus(bus: Bus) {
+  sessionStorage.setItem(BUS_KEY, JSON.stringify(bus));
+}
+
+export function recallBus(id: string): Bus | null {
+  try {
+    const raw = sessionStorage.getItem(BUS_KEY);
+    if (!raw) return null;
+    const bus = JSON.parse(raw) as Bus;
+    return bus.id === id ? bus : null;
   } catch {
     return null;
   }

@@ -4,6 +4,7 @@ export type MessageKey =
   | "nav.home"
   | "nav.flights"
   | "nav.hotels"
+  | "nav.busBooking"
   | "nav.recharge"
   | "nav.rechargeMobile"
   | "nav.rechargeDth"
@@ -100,6 +101,7 @@ const en: Dictionary = {
   "nav.home": "Home",
   "nav.flights": "Flights",
   "nav.hotels": "Hotels",
+  "nav.busBooking": "Bus Booking",
   "nav.recharge": "Recharge",
   "nav.rechargeMobile": "Mobile Recharge",
   "nav.rechargeDth": "DTH Recharge",
@@ -197,6 +199,7 @@ const mr: Dictionary = {
   "nav.home": "मुख्यपृष्ठ",
   "nav.flights": "फ्लाइट्स",
   "nav.hotels": "हॉटेल्स",
+  "nav.busBooking": "बस बुकिंग",
   "nav.recharge": "रिचार्ज",
   "nav.rechargeMobile": "मोबाइल रिचार्ज",
   "nav.rechargeDth": "DTH रिचार्ज",
@@ -294,6 +297,7 @@ const hi: Dictionary = {
   "nav.home": "होम",
   "nav.flights": "फ्लाइट्स",
   "nav.hotels": "होटल्स",
+  "nav.busBooking": "बस बुकिंग",
   "nav.recharge": "रिचार्ज",
   "nav.rechargeMobile": "मोबाइल रिचार्ज",
   "nav.rechargeDth": "DTH रिचार्ज",

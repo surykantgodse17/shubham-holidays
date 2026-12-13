@@ -58,6 +58,8 @@ export function bookingTypeLabel(kind) {
       return "Flights";
     case "hotel":
       return "Hotels";
+    case "bus":
+      return "Bus Booking";
     case "recharge":
       return "Mobile Recharge";
     case "dth":

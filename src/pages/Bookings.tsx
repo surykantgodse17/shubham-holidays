@@ -27,13 +27,16 @@ export function Bookings() {
         <div className="panel">
           {bookings.length === 0 ? (
             <div className="empty">
-              <p>No bookings yet. Search a flight, hotel, experience, or recharge to get started.</p>
+              <p>No bookings yet. Search a flight, hotel, bus, experience, or recharge to get started.</p>
               <div className="btn-row btn-row-center mt-1">
                 <Link to="/flights" className="btn btn-sea">
                   Flights
                 </Link>
                 <Link to="/hotels" className="btn btn-ghost">
                   Hotels
+                </Link>
+                <Link to="/buses" className="btn btn-ghost">
+                  Buses
                 </Link>
                 <Link to="/explore" className="btn btn-ghost">
                   Explore

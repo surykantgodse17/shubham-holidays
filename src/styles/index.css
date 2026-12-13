@@ -739,6 +739,20 @@ p {
   box-shadow: 0 4px 12px rgba(23, 136, 146, 0.28);
 }
 
+.nav-link-buses {
+  color: #3d2a12;
+  background: #f3ebe0;
+  border-color: rgba(120, 80, 40, 0.4);
+}
+.nav-link-buses::before { background: #8a5a2b; }
+.nav-link-buses:hover,
+.nav-link-buses.active {
+  color: #fff;
+  background: #8a5a2b;
+  border-color: #5c3a18;
+  box-shadow: 0 4px 12px rgba(120, 80, 40, 0.28);
+}
+
 .nav-link-recharge {
   color: #5c380c;
   background: #fff0da;
