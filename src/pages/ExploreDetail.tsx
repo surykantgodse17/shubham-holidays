@@ -75,7 +75,7 @@ export function ExploreDetail() {
             <p className="ink-soft line-1-65">{listing.description}</p>
             <p className="sample-banner">
               <span className="badge badge-sample">Sample listing</span>
-              Partner and experience inventory is mocked for this demo.
+              Partner and experience inventory is sample content for this listing.
             </p>
           </div>
 

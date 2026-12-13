@@ -29,6 +29,20 @@ import {
 const BODY_MAX_CREATE = 64 * 1024;
 const BODY_MAX_COMPLETE = Math.ceil(RECHARGE_SCREENSHOT_MAX_BYTES * 1.4) + 8192;
 
+/** Neutralize internal provider/test wording before returning errors to the customer UI. */
+function customerSafeError(raw, fallback = "Service temporarily unavailable, please try again.") {
+  const msg = String(raw || "").trim();
+  if (!msg) return fallback;
+  if (
+    /pay2all|uat\b|mock|testnet|wallet debit blocked|not live utility settlement|test only/i.test(
+      msg,
+    )
+  ) {
+    return fallback;
+  }
+  return msg.slice(0, 240);
+}
+
 async function handleBbpsGet(purpose, url) {
   try {
     if (purpose === "bbps-categories") {
@@ -36,11 +50,24 @@ async function handleBbpsGet(purpose, url) {
       return Response.json(
         data.ok
           ? data
-          : { ok: false, blocked: true, categories: [], error: data.message || "Categories unavailable." },
+          : {
+              ok: false,
+              blocked: true,
+              categories: [],
+              error: customerSafeError(data.message, "Categories unavailable."),
+            },
       );
     }
     if (purpose === "bbps-menu") {
       const data = await pay2allBbpsMenu({ includeFastag: true });
+      if (!data.ok) {
+        return Response.json({
+          ...data,
+          error: customerSafeError(data.error || data.message || data.blockReason),
+          message: customerSafeError(data.message, "Bill payment menu unavailable."),
+          blockReason: customerSafeError(data.blockReason),
+        });
+      }
       return Response.json(data);
     }
     if (purpose === "bbps-billers") {
@@ -53,7 +80,12 @@ async function handleBbpsGet(purpose, url) {
       return Response.json(
         data.ok
           ? data
-          : { ok: false, billers: [], error: data.message || "Billers unavailable.", category },
+          : {
+              ok: false,
+              billers: [],
+              error: customerSafeError(data.message, "Billers unavailable."),
+              category,
+            },
       );
     }
     // bbps-biller
@@ -64,7 +96,12 @@ async function handleBbpsGet(purpose, url) {
       "";
     const data = await pay2allBbpsBillerDetails({ billerId });
     return Response.json(
-      data.ok ? data : { ok: false, error: data.message || data.error || "Biller details unavailable." },
+      data.ok
+        ? data
+        : {
+            ok: false,
+            error: customerSafeError(data.message || data.error, "Biller details unavailable."),
+          },
     );
   } catch (err) {
     const httpStatus = Number(err?.httpStatus || err?.status || 0);
@@ -74,12 +111,11 @@ async function handleBbpsGet(purpose, url) {
         : httpStatus === 503
           ? 503
           : 200;
-    const msg = err?.message || "BBPS unavailable.";
     return Response.json(
       {
         ok: false,
         blocked: httpStatus === 403 || httpStatus === 401,
-        error: String(msg).slice(0, 240),
+        error: customerSafeError(err?.message),
         categories: [],
         billers: [],
       },
@@ -97,7 +133,10 @@ export async function GET(request) {
 
   // Testnet: no Plan Lookup, no customer-facing wallet.
   if (purpose === "plans" || purpose === "circles" || purpose === "wallet") {
-    return Response.json({ ok: false, error: "Not available on Testnet." }, { status: 404 });
+    return Response.json(
+      { ok: false, error: "Service temporarily unavailable, please try again." },
+      { status: 404 },
+    );
   }
 
   if (admin) {
@@ -189,7 +228,9 @@ export async function POST(request) {
           mobileNumber: body.mobileNumber || body.mobile_number || body.mobile,
         });
         return Response.json(
-          data.ok ? data : { ok: false, error: data.message || "Bill fetch failed." },
+          data.ok
+            ? data
+            : { ok: false, error: customerSafeError(data.message, "Bill fetch failed.") },
         );
       } catch (err) {
         const httpStatus = Number(err?.httpStatus || err?.status || 0);
@@ -203,7 +244,7 @@ export async function POST(request) {
           {
             ok: false,
             blocked: httpStatus === 403 || httpStatus === 401,
-            error: String(err?.message || "Bill fetch failed.").slice(0, 240),
+            error: customerSafeError(err?.message, "Bill fetch failed."),
           },
           { status: status === 200 ? 200 : status },
         );

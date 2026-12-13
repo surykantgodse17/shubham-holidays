@@ -157,7 +157,7 @@ export function A2uUnlock() {
   return (
     <div className="page">
       <div className="shell page-hero">
-        <span className="eyebrow">Staging · Testnet 02</span>
+        <span className="eyebrow">Staging</span>
         <h1>A2U unlock (5 unique wallets)</h1>
         <p>
           Complete <strong>App-to-User</strong> Test Pi payouts to <strong>5 different Pi accounts</strong>{" "}
@@ -175,10 +175,10 @@ export function A2uUnlock() {
           </p>
           {!status?.enabled ? (
             <p className="error-text">
-              Server A2U is not enabled yet. Add Vercel env on project{" "}
-              <code>shubham-holidays-testnet-02</code>: <code>PI_A2U_ENABLED=true</code>, Staging{" "}
-              <code>PI_NETWORK_API_KEY</code>, and <code>PI_WALLET_PRIVATE_SEED</code> (wallet seed starting
-              with S, 56 chars). Redeploy, then retry.
+              Server A2U is not enabled yet. Add Vercel env on this Staging project:{" "}
+              <code>PI_A2U_ENABLED=true</code>, Staging <code>PI_NETWORK_API_KEY</code>, and{" "}
+              <code>PI_WALLET_PRIVATE_SEED</code> (wallet seed starting with S, 56 chars). Redeploy, then
+              retry.
             </p>
           ) : (
             <p className="ink-soft text-092">
