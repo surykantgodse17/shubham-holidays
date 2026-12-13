@@ -1,12 +1,18 @@
 {
-  "name": "SHUBHAM HOLIDAYS",
-  "short_name": "Shubham",
-  "description": "Book flights, hotels, and holiday packages with Pi on Mainnet.",
+  "name": "Shubham Holidays",
+  "short_name": "Shubham Holidays",
+  "description": "Book Flights, Hotels, Bus, Mobile Recharge & Bill Payment with Pi - Fast & Secure",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#fff8ee",
   "theme_color": "#0f5233",
   "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
@@ -16,12 +22,6 @@
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/pi-app-icon.png",
-      "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "any"
     }
