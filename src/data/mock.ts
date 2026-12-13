@@ -156,6 +156,102 @@ export const hotels: Hotel[] = [
   },
 ];
 
+export type Bus = {
+  id: string;
+  operator: string;
+  busNo: string;
+  from: string;
+  to: string;
+  depart: string;
+  arrive: string;
+  duration: string;
+  seatsLeft: number;
+  busType: string;
+  price: number;
+};
+
+/** Seed coaches — same ids/prices as server catalog for Pi checkout. */
+export const buses: Bus[] = [
+  {
+    id: "b1",
+    operator: "Shubham Travels",
+    busNo: "ST 210",
+    from: "BOM",
+    to: "GOI",
+    depart: "21:30",
+    arrive: "06:45",
+    duration: "9h 15m",
+    seatsLeft: 18,
+    busType: "AC Sleeper",
+    price: 1299,
+  },
+  {
+    id: "b2",
+    operator: "Konkan Express",
+    busNo: "KE 118",
+    from: "BOM",
+    to: "GOI",
+    depart: "22:15",
+    arrive: "07:30",
+    duration: "9h 15m",
+    seatsLeft: 12,
+    busType: "Volvo AC Seater",
+    price: 999,
+  },
+  {
+    id: "b3",
+    operator: "Deccan Rider",
+    busNo: "DR 442",
+    from: "BLR",
+    to: "GOI",
+    depart: "20:00",
+    arrive: "08:20",
+    duration: "12h 20m",
+    seatsLeft: 22,
+    busType: "AC Sleeper",
+    price: 1499,
+  },
+  {
+    id: "b4",
+    operator: "Capital Link",
+    busNo: "CL 901",
+    from: "DEL",
+    to: "BOM",
+    depart: "18:45",
+    arrive: "11:30",
+    duration: "16h 45m",
+    seatsLeft: 9,
+    busType: "Volvo Multi-Axle",
+    price: 2199,
+  },
+  {
+    id: "b5",
+    operator: "Garden City Coach",
+    busNo: "GC 55",
+    from: "BLR",
+    to: "MAA",
+    depart: "23:00",
+    arrive: "06:10",
+    duration: "7h 10m",
+    seatsLeft: 26,
+    busType: "AC Seater",
+    price: 799,
+  },
+  {
+    id: "b6",
+    operator: "Western Star",
+    busNo: "WS 330",
+    from: "DEL",
+    to: "GOI",
+    depart: "16:30",
+    arrive: "14:00",
+    duration: "21h 30m",
+    seatsLeft: 14,
+    busType: "AC Sleeper",
+    price: 2599,
+  },
+];
+
 export type Listing = {
   id: string;
   title: string;

@@ -17,6 +17,7 @@ import {
   payWithSandboxDemo,
   type PiConnectionState,
 } from "../lib/pi";
+import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
 import {
   addBooking,
   clearCart,
@@ -24,6 +25,26 @@ import {
   makeBookingId,
   type CartItem,
 } from "../lib/storage";
+
+/** Persist bus as pending + send admin/customer email (same pipeline as hotels on Mainnet). */
+async function submitPendingBus(body: Record<string, unknown>) {
+  await ensureCsrfToken();
+  const res = await fetch("/api/hotels", {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...browserSessionHeaders(),
+    },
+    body: JSON.stringify({ purpose: "bus-pending-book", ...body }),
+  });
+  const data = (await res.json()) as { ok?: boolean; error?: string };
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || "Could not save pending bus booking.");
+  }
+  return data;
+}
 
 function statusLabel(state: PiConnectionState): string {
   switch (state.status) {
@@ -96,13 +117,16 @@ export function Checkout() {
     return (
       <div className="page shell empty">
         <BrandLogo size="lg" />
-        <p>Your checkout is empty. Search a flight, hotel, experience, or recharge first.</p>
+        <p>Your checkout is empty. Search a flight, hotel, bus, experience, or recharge first.</p>
         <div className="btn-row btn-row-center">
           <Link to="/flights" className="btn btn-sea">
             Flights
           </Link>
           <Link to="/hotels" className="btn btn-ghost">
             Hotels
+          </Link>
+          <Link to="/buses" className="btn btn-ghost">
+            Bus Booking
           </Link>
           <Link to="/explore" className="btn btn-ghost">
             Explore
@@ -115,11 +139,40 @@ export function Checkout() {
     );
   }
 
+  async function persistBusPending(
+    bookingId: string,
+    amountPiPaid: number,
+    opts: { paymentId?: string; txid?: string; paymentMethod: string; status: string },
+  ) {
+    await submitPendingBus({
+      bookingId,
+      productId: cart!.id,
+      title: cart!.title,
+      subtitle: cart!.subtitle,
+      guestName: cart!.meta?.guest || cart!.meta?.passenger || "Guest",
+      email: cart!.meta?.email || "",
+      amountInr: cart!.amount,
+      amountPi: amountPiPaid,
+      guests: Number(cart!.meta?.guests || 1),
+      paymentMethod: opts.paymentMethod,
+      status: opts.status,
+      details: cart!.subtitle || cart!.title,
+      phone: cart!.meta?.phone || "",
+      mobile: cart!.meta?.phone || "",
+      from: cart!.meta?.from || "",
+      to: cart!.meta?.to || "",
+      date: cart!.meta?.date || "",
+      seatPref: cart!.meta?.seatPref || "",
+      piPaymentId: opts.paymentId || "",
+      piTxid: opts.txid || "",
+    });
+  }
+
   async function finishBooking(
     bookingId: string,
     paymentMethod: string,
     amountPiPaid: number,
-    opts: { status: "confirmed" | "demo"; paymentId?: string; txid?: string },
+    opts: { status: "confirmed" | "demo" | "pending"; paymentId?: string; txid?: string },
   ) {
     const guestName = cart!.meta?.guest || cart!.meta?.passenger || "Guest";
     const email = cart!.meta?.email || "guest@example.com";
@@ -166,8 +219,22 @@ export function Checkout() {
         subtitle: cart!.subtitle,
         amountInr: cart!.amount,
       });
-      await finishBooking(bookingId, "Pi (Mainnet)", result.amountPi, {
-        status: "confirmed",
+      let bookingStatus: "confirmed" | "pending" =
+        cart!.kind === "bus" ? "pending" : "confirmed";
+      if (cart!.kind === "bus") {
+        try {
+          await persistBusPending(bookingId, result.amountPi, {
+            paymentId: result.paymentId,
+            txid: result.txid,
+            paymentMethod: "Pi",
+            status: "pending",
+          });
+        } catch (persistErr) {
+          console.warn(persistErr);
+        }
+      }
+      await finishBooking(bookingId, isPiSandbox() ? "Pi (Testnet)" : "Pi (Mainnet)", result.amountPi, {
+        status: bookingStatus,
         paymentId: result.paymentId,
         txid: result.txid,
       });
@@ -187,10 +254,22 @@ export function Checkout() {
         amountInr: cart!.amount,
         bookingId,
       });
-      await finishBooking(bookingId, "Local demo — not a Pi payment", result.amountPi, {
-        status: "demo",
-        paymentId: result.paymentId,
-      });
+      if (cart!.kind === "bus") {
+        await persistBusPending(bookingId, result.amountPi, {
+          paymentId: result.paymentId,
+          paymentMethod: "Local demo",
+          status: "pending",
+        });
+        await finishBooking(bookingId, "Local demo — not a Pi payment", result.amountPi, {
+          status: "pending",
+          paymentId: result.paymentId,
+        });
+      } else {
+        await finishBooking(bookingId, "Local demo — not a Pi payment", result.amountPi, {
+          status: "demo",
+          paymentId: result.paymentId,
+        });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Local demo failed.");
     } finally {

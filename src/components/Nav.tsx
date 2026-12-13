@@ -71,6 +71,9 @@ export function Nav({ belowHero = false }: NavProps) {
           <NavLink to="/hotels" onClick={closeAll}>
             Hotels
           </NavLink>
+          <NavLink to="/buses" onClick={closeAll}>
+            Bus Booking
+          </NavLink>
           <div
             className={`nav-item-has-sub${rechargeOpen ? " open" : ""}${rechargeActive ? " active" : ""}`}
             onMouseEnter={() => setRechargeOpen(true)}

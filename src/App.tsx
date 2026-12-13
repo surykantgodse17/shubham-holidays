@@ -8,6 +8,9 @@ import { FlightBook } from "./pages/FlightBook";
 import { Hotels } from "./pages/Hotels";
 import { HotelResults } from "./pages/HotelResults";
 import { HotelBook } from "./pages/HotelBook";
+import { Buses } from "./pages/Buses";
+import { BusResults } from "./pages/BusResults";
+import { BusBook } from "./pages/BusBook";
 import { Explore } from "./pages/Explore";
 import { ExploreDetail } from "./pages/ExploreDetail";
 import { Checkout } from "./pages/Checkout";
@@ -23,6 +26,7 @@ import { BillPayment } from "./pages/BillPayment";
 import { AdminHub } from "./pages/AdminHub";
 import { AdminFlightTickets } from "./pages/AdminFlightTickets";
 import { AdminHotelOrders } from "./pages/AdminHotelOrders";
+import { AdminBusOrders } from "./pages/AdminBusOrders";
 import { AdminRechargeOrders } from "./pages/AdminRechargeOrders";
 import { FloatingWhatsApp } from "./components/FloatingWhatsApp";
 import { A2uUnlock } from "./pages/A2uUnlock";
@@ -42,6 +46,9 @@ function AppChrome() {
         <Route path="/hotels" element={<Hotels />} />
         <Route path="/hotels/results" element={<HotelResults />} />
         <Route path="/hotels/book" element={<HotelBook />} />
+        <Route path="/buses" element={<Buses />} />
+        <Route path="/buses/results" element={<BusResults />} />
+        <Route path="/buses/book" element={<BusBook />} />
         <Route path="/explore" element={<Explore />} />
         <Route path="/explore/:id" element={<ExploreDetail />} />
         <Route path="/checkout" element={<Checkout />} />
@@ -66,6 +73,7 @@ function AppChrome() {
         <Route path="/admin" element={<AdminHub />} />
         <Route path="/admin/flight-tickets" element={<AdminFlightTickets />} />
         <Route path="/admin/hotel-orders" element={<AdminHotelOrders />} />
+        <Route path="/admin/bus-orders" element={<AdminBusOrders />} />
         <Route path="/admin/recharge-orders" element={<AdminRechargeOrders />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/privacy" element={<Privacy />} />

@@ -1,4 +1,12 @@
-export type BookingKind = "flight" | "hotel" | "listing" | "recharge" | "bill" | "fastag" | "dth";
+export type BookingKind =
+  | "flight"
+  | "hotel"
+  | "bus"
+  | "listing"
+  | "recharge"
+  | "bill"
+  | "fastag"
+  | "dth";
 
 export type CartItem = {
   kind: BookingKind;

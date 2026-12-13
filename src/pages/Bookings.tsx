@@ -30,6 +30,7 @@ function kindLabel(kind: string) {
   const k = kind.toLowerCase();
   if (k === "flight") return "Flight";
   if (k === "hotel") return "Hotel";
+  if (k === "bus") return "Bus";
   if (k === "listing" || k === "package") return "Tour package";
   if (k === "recharge") return "Mobile recharge";
   return kind || "Booking";

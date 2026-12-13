@@ -166,7 +166,7 @@ export async function savePendingClientBooking({
     .trim()
     .toLowerCase()
     .slice(0, 40);
-  if (!bid || (k !== "hotel" && k !== "flight" && k !== "listing")) {
+  if (!bid || (k !== "hotel" && k !== "flight" && k !== "listing" && k !== "bus")) {
     return { skipped: true };
   }
 
@@ -231,6 +231,56 @@ export async function savePendingClientBooking({
   );
 
   return { id, bookingId: bid, paymentId: payId, duplicate: false };
+}
+
+/** Admin confirm / reject pending client booking by booking_id. */
+export async function updateBookingByBookingId(bookingId, { status, metaPatch, subtitle }) {
+  const bid = String(bookingId || "")
+    .trim()
+    .toUpperCase()
+    .slice(0, 64);
+  if (!bid) {
+    const err = new Error("bookingId is required.");
+    err.status = 400;
+    throw err;
+  }
+  const rows = await sql(
+    `select id, booking_id, payment_id, meta, status, subtitle from bookings where booking_id = $1 limit 1`,
+    [bid],
+  );
+  const row = rows[0];
+  if (!row) {
+    const err = new Error("Booking not found.");
+    err.status = 404;
+    throw err;
+  }
+  let meta = row.meta;
+  if (typeof meta === "string") {
+    try {
+      meta = JSON.parse(meta);
+    } catch {
+      meta = {};
+    }
+  }
+  if (!meta || typeof meta !== "object") meta = {};
+  const merged = sanitizeBookingMeta({ ...meta, ...(metaPatch || {}) });
+  const st = String(status || row.status || "confirmed").slice(0, 40);
+  const nextSubtitle =
+    subtitle != null ? String(subtitle).slice(0, 300) : String(row.subtitle || "").slice(0, 300);
+  await sql(`update bookings set status = $2, meta = $3::jsonb, subtitle = $4, txid = $5 where id = $1`, [
+    row.id,
+    st,
+    JSON.stringify(merged),
+    nextSubtitle,
+    st === "confirmed" ? `client-${bid}` : st === "rejected" || st === "failed" ? `rejected-${bid}` : `pending-${bid}`,
+  ]);
+  return {
+    bookingId: row.booking_id,
+    paymentId: row.payment_id,
+    status: st,
+    subtitle: nextSubtitle,
+    meta: merged,
+  };
 }
 
 /** Admin list of hotel (or other kind) bookings — newest first. */

@@ -3,7 +3,7 @@
  * Live Amadeus calls are disabled on this public app.
  */
 
-import { SAMPLE_FLIGHT, getHotel } from "./catalog.js";
+import { SAMPLE_FLIGHT, SAMPLE_BUSES, getHotel } from "./catalog.js";
 
 const SAMPLE_HOTEL_ROWS = [
   {
@@ -113,5 +113,30 @@ export async function searchHotels({ city, checkin: _checkin, nights: _nights, a
       "Sample hotel data only. Live Amadeus search is disabled on this public app to prevent unauthenticated use of operator API credentials.",
     piRate: "1 Pi = $314159",
     hotels: priced,
+  };
+}
+
+export async function searchBuses({ from, to, date: _date, adults: _adults }) {
+  const origin = normalizeAirport(from, "BOM");
+  const dest = normalizeAirport(to, "GOI");
+  const buses = SAMPLE_BUSES.filter((b) => b.from === origin && b.to === dest).map((b) => ({
+    id: b.id,
+    operator: b.operator,
+    busNo: b.busNo,
+    from: b.from,
+    to: b.to,
+    depart: b.depart,
+    arrive: b.arrive,
+    duration: b.duration,
+    seatsLeft: b.seatsLeft,
+    busType: b.busType,
+    price: b.price,
+  }));
+
+  return {
+    source: "sample",
+    message: "Browse available coaches for this route, then continue to passenger details.",
+    piRate: "1 Pi = $314159",
+    buses,
   };
 }
