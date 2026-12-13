@@ -120,6 +120,16 @@ export function Home() {
               height={70}
               decoding="async"
             />
+            {/* Dedicated plane in the logo→title gap — reliable on mobile (bg crop is fragile). */}
+            <img
+              src="/hero-plane.png"
+              alt=""
+              className="hero-plane"
+              width={313}
+              height={93}
+              decoding="async"
+              aria-hidden="true"
+            />
             <h1 className="hero-copy-brand">Shubham Holidays</h1>
             <p className="hero-copy-lead">{t("hero.tagline")}</p>
             <p className="hero-copy-desc">{t("hero.desc")}</p>
