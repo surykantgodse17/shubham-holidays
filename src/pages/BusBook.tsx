@@ -2,10 +2,10 @@ import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { busCityName, findBusById } from "../data/indiaBuses";
-import { formatCatalogPi, formatPiUsdRate } from "../lib/pi";
+import { formatPiUsdRate } from "../lib/pi";
 import { recallBus } from "../lib/travelApi";
 import { setCart } from "../lib/storage";
-import { PiGcvPrice } from "../components/PiGcvPrice";
+import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
 
 export function BusBook() {
@@ -166,11 +166,10 @@ export function BusBook() {
             <span>Passengers</span>
             <span>{pax}</span>
           </div>
-          <div className="summary-row">
+          <div className="summary-row summary-row-stack">
             <span>Total</span>
-            <span>{formatCatalogPi(total)}</span>
+            <TriplePrice inr={total} className="triple-price triple-price--end" />
           </div>
-          <PiGcvPrice inr={total} className="pi-gcv-price pi-gcv-price--end" />
         </aside>
       </div>
     </div>

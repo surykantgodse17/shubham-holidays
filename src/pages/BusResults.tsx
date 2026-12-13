@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { type Bus, busCityName } from "../data/indiaBuses";
-import { formatCatalogPi, formatPiUsdRate } from "../lib/pi";
+import { formatPiUsdRate } from "../lib/pi";
 import { fetchBuses, rememberBus, type TravelSource } from "../lib/travelApi";
-import { PiGcvPrice } from "../components/PiGcvPrice";
+import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
 
 export function BusResults() {
@@ -156,8 +156,10 @@ export function BusResults() {
                   </div>
                   <div className="result-price">
                     <div className="per">per passenger</div>
-                    <div className="amount">{formatCatalogPi(b.price)}</div>
-                    <PiGcvPrice inr={b.price} />
+                    <TriplePrice
+                      inr={b.price}
+                      className="triple-price triple-price--end"
+                    />
                     <button
                       type="button"
                       className="btn btn-sea mt-055"

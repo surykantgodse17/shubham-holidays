@@ -104,7 +104,8 @@ export function Confirmation() {
             <span>Price</span>
             <TriplePrice inr={booking.amount} className="triple-price triple-price--end" />
           </div>
-          {booking.meta?.amountPi && !isPending ? (
+          {/* Bus already shows π via TriplePrice; keep Paid-in-Pi for other kinds only. */}
+          {booking.kind !== "bus" && booking.meta?.amountPi && !isPending ? (
             <div className="summary-row">
               <span>{isDemo ? "Demo Pi amount" : "Paid in Pi"}</span>
               <span>{formatPi(Number(booking.meta.amountPi))}</span>
