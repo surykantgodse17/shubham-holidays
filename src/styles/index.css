@@ -156,7 +156,7 @@ p {
 }
 
 .nav.nav-over-hero .nav-brand-row {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
 }
 
 .nav.nav-over-hero .nav-links {
@@ -236,7 +236,7 @@ p {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-width: 0;
   align-self: center;
 }

@@ -200,9 +200,6 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           <NavLink to="/bookings" className="nav-link nav-link-bookings" onClick={closeAll}>
             {t("nav.bookings")}
           </NavLink>
-          <NavLink to="/contact" className="nav-link nav-link-contact" onClick={closeAll}>
-            {t("nav.contact")}
-          </NavLink>
           <NavLink to="/admin" className="nav-link nav-link-admin" onClick={closeAll}>
             {t("nav.admin")}
           </NavLink>
