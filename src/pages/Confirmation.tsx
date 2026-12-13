@@ -22,23 +22,32 @@ export function Confirmation() {
   }
 
   const isDemo = booking.status === "demo";
+  const isPending = booking.status === "pending";
 
   return (
     <div className="page">
       <div className="shell confirm-wrap">
         <BrandLogo size="lg" />
         <div className="check" aria-hidden>
-          {isDemo ? "i" : "✓"}
+          {isDemo ? "i" : isPending ? "…" : "✓"}
         </div>
-        <h1>{isDemo ? "Local demo saved" : "Booking confirmed"}</h1>
+        <h1>
+          {isDemo ? "Local demo saved" : isPending ? "Booking received" : "Booking confirmed"}
+        </h1>
         <p>
           {isDemo ? (
             <>
-              Reference <strong>{booking.bookingId}</strong> · sample only in this browser · not a Pi payment or real reservation
+              Reference <strong>{booking.bookingId}</strong> · sample only in this browser · not a Pi
+              payment or real reservation
+            </>
+          ) : isPending ? (
+            <>
+              Reference <strong>{booking.bookingId}</strong> · pending review · {formatPiUsdRate()}
             </>
           ) : (
             <>
-              Reference <strong>{booking.bookingId}</strong> · saved in this browser · {formatPiUsdRate()}
+              Reference <strong>{booking.bookingId}</strong> · saved in this browser ·{" "}
+              {formatPiUsdRate()}
             </>
           )}
         </p>
@@ -47,6 +56,12 @@ export function Confirmation() {
           <p className="sample-banner confirm-demo-banner">
             <span className="badge badge-sample">Demo</span>
             No Pi was charged and no supplier booking was created. Open in Pi Browser to pay for real.
+          </p>
+        )}
+        {isPending && (
+          <p className="sample-banner confirm-demo-banner">
+            <span className="badge badge-amber">Pending</span>
+            Our team will confirm your booking shortly. A confirmation email is sent when available.
           </p>
         )}
 

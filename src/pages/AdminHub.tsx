@@ -3,18 +3,20 @@ import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { AdminFlightTickets } from "./AdminFlightTickets";
 import { AdminHotelOrders } from "./AdminHotelOrders";
+import { AdminBusOrders } from "./AdminBusOrders";
 import { AdminRechargeOrders } from "./AdminRechargeOrders";
 
-type Tab = "flights" | "hotels" | "recharge";
+type Tab = "flights" | "hotels" | "buses" | "recharge";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "flights", label: "Flights" },
   { id: "hotels", label: "Hotels" },
+  { id: "buses", label: "Buses" },
   { id: "recharge", label: "Recharge" },
 ];
 
 /**
- * Combined admin: one key for Flights / Hotels / Recharge (Mobile, DTH, Bill, FASTag).
+ * Combined admin: one key for Flights / Hotels / Buses / Recharge (Mobile, DTH, Bill, FASTag).
  */
 export function AdminHub() {
   const [adminKey, setAdminKey] = useState(() => {
@@ -46,7 +48,7 @@ export function AdminHub() {
         <span className="eyebrow">Admin</span>
         <h1>Operations</h1>
         <p>
-          One admin key for Flights, Hotels, and Recharge (Mobile, DTH, Bill Payment, FASTag —
+          One admin key for Flights, Hotels, Buses, and Recharge (Mobile, DTH, Bill Payment, FASTag —
           Testnet).
         </p>
       </div>
@@ -76,6 +78,8 @@ export function AdminHub() {
             {" · "}
             <Link to="/admin/hotel-orders">Hotel orders</Link>
             {" · "}
+            <Link to="/admin/bus-orders">Bus orders</Link>
+            {" · "}
             <Link to="/admin/recharge-orders">Recharge orders</Link>
           </p>
         </form>
@@ -99,6 +103,7 @@ export function AdminHub() {
             <div className="mt-125" role="tabpanel">
               {tab === "flights" ? <AdminFlightTickets embedded adminKey={key} /> : null}
               {tab === "hotels" ? <AdminHotelOrders embedded adminKey={key} /> : null}
+              {tab === "buses" ? <AdminBusOrders embedded adminKey={key} /> : null}
               {tab === "recharge" ? <AdminRechargeOrders embedded adminKey={key} /> : null}
             </div>
           </div>

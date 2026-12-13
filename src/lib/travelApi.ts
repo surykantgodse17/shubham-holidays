@@ -1,4 +1,11 @@
-import { flights as sampleFlights, hotels as sampleHotels, type Flight, type Hotel } from "../data/mock";
+import {
+  buses as sampleBuses,
+  flights as sampleFlights,
+  hotels as sampleHotels,
+  type Bus,
+  type Flight,
+  type Hotel,
+} from "../data/mock";
 import { browserSessionHeaders, clearBrowserSession, ensureCsrfToken } from "./csrf";
 
 export type TravelSource = "live" | "sample" | "error";
@@ -17,8 +24,16 @@ export type HotelSearchResponse = {
   hotels: Hotel[];
 };
 
+export type BusSearchResponse = {
+  source: TravelSource;
+  message?: string;
+  piRate?: string;
+  buses: Bus[];
+};
+
 const FLIGHT_KEY = "shubham-selected-flight";
 const HOTEL_KEY = "shubham-selected-hotel";
+const BUS_KEY = "shubham-selected-bus";
 const PI_RATE = "1 Pi = $314159";
 
 function sampleFlightResponse(from: string, to: string): FlightSearchResponse {
@@ -43,6 +58,18 @@ function sampleHotelResponse(city: string): HotelSearchResponse {
       "Sample hotel data only. Live Amadeus search is disabled on this public app to prevent unauthenticated use of operator API credentials.",
     piRate: PI_RATE,
     hotels: matched.length ? matched : sampleHotels.slice(0, 2).map((h) => ({ ...h, city: code })),
+  };
+}
+
+function sampleBusResponse(from: string, to: string): BusSearchResponse {
+  const origin = from.toUpperCase();
+  const dest = to.toUpperCase();
+  const matched = sampleBuses.filter((b) => b.from === origin && b.to === dest);
+  return {
+    source: "sample",
+    message: "Browse available coaches for this route, then continue to passenger details.",
+    piRate: PI_RATE,
+    buses: matched,
   };
 }
 
@@ -116,6 +143,25 @@ export async function fetchHotels(opts: {
   }
 }
 
+export async function fetchBuses(opts: {
+  from: string;
+  to: string;
+  date: string;
+  adults: string | number;
+}): Promise<BusSearchResponse> {
+  try {
+    return await postJson("/api/hotels", {
+      purpose: "bus-search",
+      from: opts.from,
+      to: opts.to,
+      date: opts.date,
+      adults: Number(opts.adults || 1),
+    });
+  } catch {
+    return sampleBusResponse(opts.from, opts.to);
+  }
+}
+
 export function rememberFlight(flight: Flight) {
   sessionStorage.setItem(FLIGHT_KEY, JSON.stringify(flight));
 }
@@ -141,6 +187,21 @@ export function recallHotel(id: string): Hotel | null {
     if (!raw) return null;
     const hotel = JSON.parse(raw) as Hotel;
     return hotel.id === id ? hotel : null;
+  } catch {
+    return null;
+  }
+}
+
+export function rememberBus(bus: Bus) {
+  sessionStorage.setItem(BUS_KEY, JSON.stringify(bus));
+}
+
+export function recallBus(id: string): Bus | null {
+  try {
+    const raw = sessionStorage.getItem(BUS_KEY);
+    if (!raw) return null;
+    const bus = JSON.parse(raw) as Bus;
+    return bus.id === id ? bus : null;
   } catch {
     return null;
   }

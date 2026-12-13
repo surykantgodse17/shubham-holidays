@@ -2,12 +2,13 @@ import express from "express";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { searchFlights, searchHotels, normalizeAirport } from "./server/travel.js";
+import { searchFlights, searchHotels, searchBuses, normalizeAirport } from "./server/travel.js";
 import { approvePayment, completePayment, requirePiCaller } from "./server/payments.js";
 import { createOrderTicket } from "./server/orders.js";
 import {
   sanitizeBookingMeta,
   savePendingClientBooking,
+  updateBookingByBookingId,
   listBookingsAdmin,
 } from "./server/bookings.js";
 import {
@@ -17,7 +18,7 @@ import {
   requireFlightTicketAdmin,
   FLIGHT_TICKET_MAX_PDF_BYTES,
 } from "./server/flightTickets.js";
-import { notifyAdminNewOrder } from "./server/rechargeNotify.js";
+import { notifyAdminNewOrder, rechargeNotifyEnvStatus } from "./server/rechargeNotify.js";
 import { listMyBookings } from "./server/myBookings.js";
 import { createCheckoutSession, consumeCheckoutSession } from "./server/checkout.js";
 import { claimA2uPayout, getA2uStatus, resolveIncompleteA2u } from "./server/a2u.js";
@@ -171,6 +172,152 @@ async function createApp() {
   async function hotelsHandler(req, res) {
     try {
       const src = req.method === "POST" ? req.body || {} : req.query;
+      const purpose = String(src.purpose || "")
+        .trim()
+        .toLowerCase();
+      const type = String(src.type || "")
+        .trim()
+        .toLowerCase();
+
+      if (purpose === "bus-search" || type === "bus") {
+        const from = normalizeAirport(src.from, "BOM");
+        const to = normalizeAirport(src.to, "GOI");
+        const date = String(src.date || "").slice(0, 10);
+        const adults = Math.min(6, Math.max(1, Number(src.adults || src.passengers) || 1));
+        const result = await searchBuses({ from, to, date, adults });
+        res.json(result);
+        return;
+      }
+
+      if (purpose === "bus-pending-book") {
+        const bookingId = String(src.bookingId || src.orderId || "")
+          .trim()
+          .toUpperCase()
+          .slice(0, 64);
+        if (!bookingId) {
+          res.status(400).json({ ok: false, error: "bookingId is required." });
+          return;
+        }
+        const kind = "bus";
+        const title = String(src.title || "Bus booking").slice(0, 200);
+        const subtitle = String(src.subtitle || "").slice(0, 300);
+        const guestName = String(src.guestName || src.customerName || "Guest").slice(0, 120);
+        const email = String(src.email || src.customerEmail || "").slice(0, 160);
+        const amountInr = Number(src.amountInr ?? src.amount) || 0;
+        const amountPi = Number(src.amountPi) || 0;
+        const status = String(src.status || "pending").slice(0, 40) || "pending";
+        const guests = Math.min(6, Math.max(1, Number(src.guests || src.passengers || src.adults) || 1));
+        let persisted = null;
+        try {
+          persisted = await savePendingClientBooking({
+            bookingId,
+            kind,
+            productId: src.productId,
+            title,
+            subtitle,
+            guestName,
+            email,
+            amountInr,
+            amountPi,
+            amountUsd: src.amountUsd,
+            guests,
+            nights: 1,
+            paymentMethod: src.paymentMethod || "Pi",
+            status,
+            details: src.details || subtitle,
+            meta: {
+              phone: src.mobile || src.phone || "",
+              mobile: src.mobile || src.phone || "",
+              travelDate: src.date || src.travelDate || "",
+              from: src.from || "",
+              to: src.to || "",
+              seatPref: src.seatPref || src.requests || "",
+              piPaymentId: src.piPaymentId || "",
+              piTxid: src.piTxid || "",
+            },
+          });
+        } catch {
+          persisted = { error: true };
+        }
+        let notify = {
+          emailSent: false,
+          adminEmailSent: false,
+          customerEmailSent: false,
+          skipped: true,
+        };
+        if (!persisted?.duplicate) {
+          notify = await notifyAdminNewOrder({
+            bookingType: kind,
+            kind,
+            bookingId,
+            orderId: bookingId,
+            customerName: guestName,
+            customerEmail: email,
+            paymentMethod: src.paymentMethod || "Pi",
+            amountInr,
+            amountPi,
+            amountUsd: src.amountUsd,
+            mobile: src.mobile || src.phone,
+            details: src.details || title,
+            status,
+            notifyCustomer: src.notifyCustomer !== false,
+          });
+        }
+        res.json({
+          ok: true,
+          bookingId,
+          status: "PENDING",
+          persisted,
+          ...notify,
+          env: rechargeNotifyEnvStatus(),
+        });
+        return;
+      }
+
+      if (purpose === "bus-admin-confirm" || purpose === "bus-admin-reject") {
+        requireFlightTicketAdmin(req.headers["x-admin-key"] || req.headers.authorization);
+        const bookingId = String(src.bookingId || src.orderId || "")
+          .trim()
+          .toUpperCase();
+        if (!bookingId) {
+          res.status(400).json({ ok: false, error: "bookingId is required." });
+          return;
+        }
+        const nextStatus = purpose === "bus-admin-reject" ? "rejected" : "confirmed";
+        const label = nextStatus === "rejected" ? "rejected" : "confirmed";
+        const updated = await updateBookingByBookingId(bookingId, {
+          status: nextStatus,
+          subtitle: src.subtitle,
+          metaPatch: {
+            adminDecision: nextStatus,
+            adminNote: String(
+              src.note ||
+                (nextStatus === "rejected" ? "Rejected by admin" : "Pi payment verified by admin"),
+            ).slice(0, 200),
+          },
+        });
+        try {
+          await notifyAdminNewOrder({
+            bookingType: "bus",
+            kind: "bus",
+            bookingId,
+            orderId: bookingId,
+            customerName: src.guestName,
+            customerEmail: src.email,
+            paymentMethod: "Pi",
+            amountInr: src.amountInr,
+            amountPi: src.amountPi,
+            details: `Admin ${label} bus booking · ${bookingId}`,
+            status: nextStatus,
+            notifyCustomer: true,
+          });
+        } catch {
+          /* fail-soft */
+        }
+        res.json({ ok: true, booking: updated, status: nextStatus });
+        return;
+      }
+
       const city = normalizeAirport(src.city, "GOI");
       const checkin = String(src.checkin || "").slice(0, 10);
       const nights = Math.min(14, Math.max(1, Number(src.nights) || 3));
@@ -178,14 +325,41 @@ async function createApp() {
       const result = await searchHotels({ city, checkin, nights, adults });
       res.json(result);
     } catch (err) {
-      res.status(500).json({ ...safeApiError(err), hotels: [] });
+      const status = err?.status || 500;
+      res.status(status).json({
+        ok: false,
+        ...safeApiError(err),
+        hotels: [],
+        buses: [],
+        error: err?.message || "Request failed.",
+      });
     }
   }
 
+  function hotelsPostStack(req, res, next) {
+    const purpose = String(req.body?.purpose || req.query?.purpose || "")
+      .trim()
+      .toLowerCase();
+    const stack =
+      purpose === "bus-pending-book" ||
+      purpose === "bus-admin-confirm" ||
+      purpose === "bus-admin-reject"
+        ? protectPay
+        : protect;
+    let i = 0;
+    const run = (err) => {
+      if (err) return next(err);
+      const mw = stack[i++];
+      if (!mw) return next();
+      return mw(req, res, run);
+    };
+    return run();
+  }
+
+  app.post("/api/hotels", hotelsPostStack, hotelsHandler);
+  app.get("/api/hotels", ...protect, hotelsHandler);
   app.post("/api/flights", ...protect, flightsHandler);
   app.get("/api/flights", ...protect, flightsHandler);
-  app.post("/api/hotels", ...protect, hotelsHandler);
-  app.get("/api/hotels", ...protect, hotelsHandler);
 
   app.post("/api/checkout/sessions", ...protectCheckout, async (req, res) => {
     try {
