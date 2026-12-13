@@ -17,6 +17,10 @@ const FLIGHT_BOOK_INR = /^fb-inr-([1-9]\d*)$/;
 const FLIGHT_BOOK_USD = /^fb-usd-([1-9]\d*)$/;
 const FLIGHT_BOOK_MIN_INR = 500;
 const FLIGHT_BOOK_MAX_INR = 500000;
+const BUS_BOOK_INR = /^bus-inr-([1-9]\d*)$/;
+const BUS_LIVE_ID = /^bl-(\d+)-(.+)$/;
+const BUS_BOOK_MIN_INR = 100;
+const BUS_BOOK_MAX_INR = 500000;
 const FLIGHT_BOOK_MIN_USD_CENTS = 500; // $5.00
 const FLIGHT_BOOK_MAX_USD_CENTS = 1_000_000; // $10,000.00
 
@@ -168,6 +172,31 @@ export function getRecharge(id) {
   return rechargeFromProductId(String(id || "").trim());
 }
 
+export function busBookingFromProductId(productId) {
+  const id = String(productId || "").trim();
+  const inrMatch = BUS_BOOK_INR.exec(id);
+  if (inrMatch) {
+    const amountInr = Number(inrMatch[1]);
+    if (
+      !Number.isInteger(amountInr) ||
+      amountInr < BUS_BOOK_MIN_INR ||
+      amountInr > BUS_BOOK_MAX_INR
+    ) {
+      return null;
+    }
+    return { id, amountInr, pricedTotal: true };
+  }
+  const liveMatch = BUS_LIVE_ID.exec(id);
+  if (liveMatch) {
+    const perPax = Number(liveMatch[1]);
+    if (!Number.isInteger(perPax) || perPax < BUS_BOOK_MIN_INR || perPax > BUS_BOOK_MAX_INR) {
+      return null;
+    }
+    return { id, amountInr: perPax, pricedTotal: false };
+  }
+  return null;
+}
+
 export function flightBookingFromProductId(productId) {
   const id = String(productId || "").trim();
   const inrMatch = FLIGHT_BOOK_INR.exec(id);
@@ -302,6 +331,19 @@ export async function priceFromCatalog(input) {
   }
 
   if (kind === "bus") {
+    const custom = busBookingFromProductId(productId);
+    if (custom) {
+      const pax = Math.min(6, Math.max(1, Number(guests) || 1));
+      const amountInr = custom.pricedTotal ? custom.amountInr : custom.amountInr * pax;
+      return withUsd({
+        kind: "bus",
+        productId: custom.id,
+        title: "Bus booking",
+        amountInr,
+        guests: pax,
+        nights: 1,
+      });
+    }
     const bus = getBus(productId);
     if (!bus) {
       const err = new Error("Unknown bus.");

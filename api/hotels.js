@@ -1,5 +1,9 @@
 import { searchHotels, normalizeIndiaHotelCity } from "../server/travel.js";
 import { searchBuses, normalizeBusCity } from "../server/buses.js";
+import { fetchPay2allBusSeatLayout, listPay2allBusCitiesCatalog } from "../server/pay2allBuses.js";
+import { submitPay2allForBusBooking } from "../server/busPay2allSubmit.js";
+import { loadBookingByBookingId } from "../server/bookings.js";
+import { pay2allConfigured } from "../server/pay2all.js";
 import {
   savePendingClientBooking,
   updateBookingByBookingId,
@@ -209,6 +213,49 @@ async function handlePendingBook(request, body) {
   });
 }
 
+async function handleBusSeatLayout(request, body) {
+  const limited = await rateLimitWeb(request);
+  if (limited) return limited;
+  const forbidden = sameAppOriginWeb(request);
+  if (forbidden) return forbidden;
+  const browser = requireBrowserSessionWeb(request);
+  if (browser.error) return browser.error;
+
+  const tripId = String(body.tripId || body.id || "").trim();
+  if (!tripId) {
+    return Response.json({ ok: false, error: "Bus service is temporarily unavailable." }, { status: 400 });
+  }
+  try {
+    const layout = await fetchPay2allBusSeatLayout(tripId);
+    return Response.json({ ok: true, ...layout });
+  } catch (err) {
+    const status = err?.status === 503 ? 503 : 502;
+    return Response.json(
+      { ok: false, error: "Bus service is temporarily unavailable." },
+      { status },
+    );
+  }
+}
+
+async function handleBusCities(request) {
+  const limited = await rateLimitWeb(request);
+  if (limited) return limited;
+  const forbidden = sameAppOriginWeb(request);
+  if (forbidden) return forbidden;
+  const browser = requireBrowserSessionWeb(request);
+  if (browser.error) return browser.error;
+
+  if (!pay2allConfigured()) {
+    return Response.json({ ok: true, source: "catalog", cities: [] });
+  }
+  try {
+    const cities = await listPay2allBusCitiesCatalog();
+    return Response.json({ ok: true, source: "live", cities });
+  } catch {
+    return Response.json({ ok: true, source: "catalog", cities: [] });
+  }
+}
+
 async function handleAdminConfirm(request, body) {
   const limited = await paymentRateLimitWeb(request);
   if (limited) return limited;
@@ -234,6 +281,25 @@ async function handleAdminConfirm(request, body) {
   }
 
   const kind = resolveTravelKind(body, "hotel");
+
+  if (kind === "bus" && pay2allConfigured()) {
+    const row = await loadBookingByBookingId(bookingId);
+    const tripId = String(row?.meta?.liveTripId || row?.meta?.pay2allTripId || "").trim();
+    const pending = String(row?.status || "").toLowerCase() === "pending";
+    if (tripId && pending) {
+      try {
+        const updated = await submitPay2allForBusBooking(bookingId);
+        return Response.json({ ok: true, booking: updated });
+      } catch (err) {
+        const status = err?.status || 502;
+        return Response.json(
+          { ok: false, error: err instanceof Error ? err.message : "Pay2All bus book failed." },
+          { status },
+        );
+      }
+    }
+  }
+
   const updated = await updateBookingByBookingId(bookingId, {
     status: "confirmed",
     subtitle: body.subtitle,
@@ -300,6 +366,12 @@ async function handleRequest(request) {
   }
   if (purpose === "bus-search" || purpose === "buses") {
     return handleBusSearch(request, body);
+  }
+  if (purpose === "bus-seat-layout" || purpose === "bus-seats") {
+    return handleBusSeatLayout(request, body);
+  }
+  if (purpose === "bus-cities") {
+    return handleBusCities(request);
   }
 
   return handleSearch(request, body);

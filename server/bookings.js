@@ -197,7 +197,30 @@ export async function updateBookingStatus(paymentId, { status, metaPatch }) {
   return { id: row.id, status: st, meta: merged };
 }
 
-/** Admin confirm pending client booking by booking_id (no Pay2All book/ticket call). */
+export async function loadBookingByBookingId(bookingId) {
+  const bid = String(bookingId || "")
+    .trim()
+    .toUpperCase()
+    .slice(0, 64);
+  const rows = await sql(
+    `select booking_id, kind, status, meta, guest_name, email, amount_inr, amount_pi, subtitle
+     from bookings where booking_id = $1 limit 1`,
+    [bid],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  let meta = row.meta;
+  if (typeof meta === "string") {
+    try {
+      meta = JSON.parse(meta);
+    } catch {
+      meta = {};
+    }
+  }
+  return { ...row, meta: meta || {} };
+}
+
+/** Admin confirm pending client booking by booking_id (catalog or post-submit). */
 export async function updateBookingByBookingId(bookingId, { status, metaPatch, subtitle }) {
   const bid = String(bookingId || "")
     .trim()
@@ -277,7 +300,7 @@ export async function savePendingClientBooking({
     .trim()
     .toLowerCase()
     .slice(0, 40);
-  if (!bid || (k !== "hotel" && k !== "flight" && k !== "listing")) {
+  if (!bid || (k !== "hotel" && k !== "flight" && k !== "listing" && k !== "bus")) {
     return { skipped: true };
   }
 
@@ -384,6 +407,8 @@ export async function listBookingsAdmin({ kind = "hotel", limit = 100 } = {}) {
         tboPnr: meta.tboPnr || "",
         tboConfirmation: meta.tboConfirmation || "",
         tboError: meta.tboError || "",
+        pay2allPnr: meta.pay2allPnr || "",
+        pay2allLastMessage: meta.pay2allLastMessage || "",
         createdAt: row.created_at,
       };
     }),
