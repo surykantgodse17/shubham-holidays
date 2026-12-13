@@ -209,7 +209,7 @@ export const listings: Listing[] = [
     place: "Jaipur · Jodhpur",
     duration: "5 nights",
     price: 42500,
-    image: "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1200&q=80",
+    image: "/rajasthan-amber-fort.jpg",
     highlights: ["Palace hotels", "Private guide", "Desert sunset"],
     description: "Forts by day, courtyard dinners by night — classic Rajasthan without the rush.",
   },
