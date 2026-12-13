@@ -84,6 +84,76 @@ function formatDurationMin(mins) {
   return `${m}m`;
 }
 
+function toMinutes(hhmm) {
+  const m = String(hhmm || "").match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return -1;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+function parseDurationMinutes(row) {
+  const n = Number(row?.durationMin ?? row?.duration_min);
+  if (Number.isFinite(n) && n > 0) return Math.round(n);
+  const raw = row?.duration;
+  if (typeof raw === "number" && raw > 0) return Math.round(raw);
+  const s = String(raw || "");
+  const hm = s.match(/(\d+)\s*h(?:ours?)?\s*(\d+)?/i);
+  if (hm) return Number(hm[1]) * 60 + Number(hm[2] || 0);
+  const min = s.match(/(\d+)\s*m/i);
+  if (min) return Number(min[1]);
+  return 0;
+}
+
+function overnightDays(depart, arrive, durationMin) {
+  const dep = toMinutes(depart);
+  if (Number.isFinite(durationMin) && durationMin > 0 && dep >= 0) {
+    return Math.max(0, Math.floor((dep + durationMin) / (24 * 60)));
+  }
+  const arr = toMinutes(arrive);
+  if (dep >= 0 && arr >= 0 && arr < dep) return 1;
+  return 0;
+}
+
+function mapPoints(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((p) => ({
+      id: String(p?.id || p?.pointId || "").slice(0, 32),
+      name: String(p?.name || p?.location || "").slice(0, 120),
+      time: parseTime(p?.time || p?.timeStr),
+    }))
+    .filter((p) => p.name);
+}
+
+function sanitizePolicy(raw) {
+  const s = String(raw || "").replace(/\s+/g, " ").trim().slice(0, 800);
+  if (!s) return "";
+  if (/pay2all|uat\b|wallet|subscription/i.test(s)) return "";
+  return s;
+}
+
+/** Only attach rating/reviews when the provider actually sent them. */
+function liveReviews(row) {
+  const rating = Number(row?.rating ?? row?.ratings ?? row?.operatorRating);
+  const reviewCount = Math.max(
+    0,
+    Number(row?.reviewCount ?? row?.review_count ?? row?.totalReviews ?? row?.reviewsCount) || 0,
+  );
+  const reviews = Array.isArray(row?.reviews)
+    ? row.reviews
+        .map((r) => String(r?.text || r?.comment || r || "").replace(/\s+/g, " ").trim().slice(0, 280))
+        .filter((t) => t && !/pay2all/i.test(t))
+        .slice(0, 5)
+        .map((text) => ({ text }))
+    : [];
+  const hasRating = Number.isFinite(rating) && rating > 0 && rating <= 5;
+  if (!hasRating && !reviewCount && !reviews.length) return {};
+  return {
+    ...(hasRating ? { rating: Math.round(rating * 10) / 10 } : {}),
+    ...(reviewCount ? { reviewCount } : {}),
+    ...(reviews.length ? { reviews } : {}),
+  };
+}
+
 function tripSlug(tripId) {
   return String(tripId || "trip")
     .replace(/[^a-zA-Z0-9-]+/g, "-")
@@ -152,20 +222,40 @@ function mapPay2allBusRow(row, i, { from, to }) {
     0,
     Number(row.seatsAvailable ?? row.seats_available ?? row.availableSeats ?? 0) || 0,
   );
+  const durationMin = parseDurationMinutes(row);
+  const depart = parseTime(row.departure ?? row.depart ?? row.departureTime);
+  const arrive = parseTime(row.arrival ?? row.arrive ?? row.arrivalTime);
+  const singleSeats = Math.max(
+    0,
+    Number(row.singleSeats ?? row.single_seats ?? row.singleSeatCount ?? 0) || 0,
+  );
+  const amenities = Array.isArray(row.amenities)
+    ? row.amenities.slice(0, 12).map((a) => String(a).slice(0, 40)).filter(Boolean)
+    : [];
+  const policy = sanitizePolicy(
+    row.cancellationPolicy || row.cancellation_policy || row.policy || row.policies,
+  );
   return {
     id: liveProductId(price, tripId),
     operator,
     busNo: String(row.busNo || row.bus_no || "").slice(0, 24) || `Trip ${i + 1}`,
     from,
     to,
-    depart: parseTime(row.departure ?? row.depart ?? row.departureTime),
-    arrive: parseTime(row.arrival ?? row.arrive ?? row.arrivalTime),
-    duration: formatDurationMin(row.durationMin ?? row.duration_min ?? row.duration),
+    depart,
+    arrive,
+    duration: formatDurationMin(durationMin) || formatDurationMin(row.duration) || "",
+    durationMin,
+    overnightDays: overnightDays(depart, arrive, durationMin),
     busType,
-    seatsLeft: seatsLeft || 12,
+    seatsLeft,
+    ...(singleSeats ? { singleSeats } : {}),
+    ...(row.isNew || row.new || row.is_new ? { isNew: true } : {}),
     price,
-    rating: 4.2,
-    amenities: Array.isArray(row.amenities) ? row.amenities.slice(0, 8).map(String) : ["AC"],
+    ...liveReviews(row),
+    amenities,
+    ...(policy ? { policy } : {}),
+    boardingPoints: mapPoints(row.boardingPoints || row.boarding_points),
+    droppingPoints: mapPoints(row.droppingPoints || row.dropping_points),
     image: pickProviderBusImage(row),
     live: true,
     tripId,
