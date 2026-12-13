@@ -170,7 +170,7 @@ export function BillPayment({
   );
 
   useEffect(() => {
-    if (!categorySlug || (!categoryMeta && !isFastag)) return;
+    if (!categorySlug || (!isFastag && !billCategoryBySlug(categorySlug))) return;
     let cancelled = false;
     setBillersLoading(true);
     setBillersError("");
@@ -196,7 +196,8 @@ export function BillPayment({
     return () => {
       cancelled = true;
     };
-  }, [categorySlug, categoryMeta, isFastag]);
+    // Only re-fetch when the category slug changes (not on every render).
+  }, [categorySlug, isFastag]);
 
   useEffect(() => {
     if (!billerId) {
