@@ -19,6 +19,8 @@ export const indiaBusCities: BusCity[] = [
 
 export type BusType = "AC Sleeper" | "AC Seater" | "Non-AC Seater" | "Volvo Multi-Axle";
 
+export type BusPoint = { id: string; name: string; time: string };
+
 export type Bus = {
   id: string;
   operator: string;
@@ -28,12 +30,22 @@ export type Bus = {
   depart: string;
   arrive: string;
   duration: string;
-  busType: BusType;
+  durationMin?: number;
+  overnightDays?: number;
+  busType: BusType | string;
   seatsLeft: number;
+  singleSeats?: number;
+  isNew?: boolean;
   /** Catalog fare per passenger (INR). */
   price: number;
-  rating: number;
+  /** Provider rating only — omit when unknown. Never invent. */
+  rating?: number;
+  reviewCount?: number;
+  reviews?: { text: string }[];
   amenities: string[];
+  policy?: string;
+  boardingPoints?: BusPoint[];
+  droppingPoints?: BusPoint[];
   image: string;
   /** Live inventory (server); provider name never shown in UI. */
   live?: boolean;
