@@ -1339,7 +1339,8 @@ p {
   .hero-media.hero-media-mainnet02 {
     /* Mild oversize (not 170%) so whole plane fits; high Y% lifts mid-image plane into the gap */
     background-size: auto 128%;
-    background-position: 36% 92%;
+    /* X lower = show more of the nose; Y slightly lower = a bit more air under the badge */
+    background-position: 28% 88%;
     /* Kill vertical drift on mobile so the plane stays in the gap */
     animation: none;
     transform: none;
