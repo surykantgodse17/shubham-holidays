@@ -3590,6 +3590,17 @@ p {
   max-height: 88vh;
   overflow: auto;
   border-radius: var(--radius) var(--radius) 0 0;
+  background: #fff;
+}
+
+.filters.bus-filter-sheet-panel {
+  background: #fff;
+}
+
+.bus-filters-desktop input[type="range"],
+.bus-filter-sheet-panel input[type="range"] {
+  accent-color: var(--sea);
+  width: 100%;
 }
 
 @media (max-width: 840px) {
