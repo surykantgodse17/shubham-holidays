@@ -391,7 +391,11 @@ async function createApp() {
       }
       if (purpose === "admin-confirm") {
         requireFlightTicketAdmin(req.headers["x-admin-key"] || req.headers.authorization);
-        const { updateBookingByBookingId } = await import("./server/bookings.js");
+        const { updateBookingByBookingId, loadBookingByBookingId } = await import(
+          "./server/bookings.js"
+        );
+        const { submitPay2allForBusBooking } = await import("./server/busPay2allSubmit.js");
+        const { pay2allConfigured } = await import("./server/pay2all.js");
         const bookingId = String(src.bookingId || src.orderId || "")
           .trim()
           .toUpperCase();
@@ -400,6 +404,25 @@ async function createApp() {
           return;
         }
         const kind = travelKind;
+        if (kind === "bus" && pay2allConfigured()) {
+          const row = await loadBookingByBookingId(bookingId);
+          const tripId = String(row?.meta?.liveTripId || row?.meta?.pay2allTripId || "").trim();
+          const pending = String(row?.status || "").toLowerCase() === "pending";
+          if (tripId && pending) {
+            try {
+              const updated = await submitPay2allForBusBooking(bookingId);
+              res.json({ ok: true, booking: updated });
+              return;
+            } catch (err) {
+              const status = err?.status || 502;
+              res.status(status).json({
+                ok: false,
+                error: err instanceof Error ? err.message : "Pay2All bus book failed.",
+              });
+              return;
+            }
+          }
+        }
         const updated = await updateBookingByBookingId(bookingId, {
           status: "confirmed",
           subtitle: src.subtitle,
@@ -427,6 +450,37 @@ async function createApp() {
           /* fail-soft */
         }
         res.json({ ok: true, booking: updated });
+        return;
+      }
+      if (purpose === "bus-seat-layout" || purpose === "bus-seats") {
+        const { fetchPay2allBusSeatLayout } = await import("./server/pay2allBuses.js");
+        const tripId = String(src.tripId || src.id || "").trim();
+        if (!tripId) {
+          res.status(400).json({ ok: false, error: "Bus service is temporarily unavailable." });
+          return;
+        }
+        try {
+          const layout = await fetchPay2allBusSeatLayout(tripId);
+          res.json({ ok: true, ...layout });
+        } catch (err) {
+          const status = err?.status === 503 ? 503 : 502;
+          res.status(status).json({ ok: false, error: "Bus service is temporarily unavailable." });
+        }
+        return;
+      }
+      if (purpose === "bus-cities") {
+        const { listPay2allBusCitiesCatalog } = await import("./server/pay2allBuses.js");
+        const { pay2allConfigured } = await import("./server/pay2all.js");
+        if (!pay2allConfigured()) {
+          res.json({ ok: true, source: "catalog", cities: [] });
+          return;
+        }
+        try {
+          const cities = await listPay2allBusCitiesCatalog();
+          res.json({ ok: true, source: "live", cities });
+        } catch {
+          res.json({ ok: true, source: "catalog", cities: [] });
+        }
         return;
       }
       if (purpose === "bus-search" || purpose === "buses") {

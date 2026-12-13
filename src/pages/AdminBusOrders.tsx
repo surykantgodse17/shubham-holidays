@@ -20,6 +20,8 @@ type BusBooking = {
   details?: string;
   createdAt: string;
   refundStatus?: string;
+  pay2allPnr?: string;
+  pay2allLastMessage?: string;
 };
 
 type Props = {
@@ -318,6 +320,18 @@ export function AdminBusOrders({ adminKey: keyProp, embedded = false }: Props) {
                 <div className="summary-row">
                   <span>Refund</span>
                   <span>{b.refundStatus}</span>
+                </div>
+              ) : null}
+              {b.pay2allPnr ? (
+                <div className="summary-row">
+                  <span>Bus PNR</span>
+                  <span>{b.pay2allPnr}</span>
+                </div>
+              ) : null}
+              {b.pay2allLastMessage ? (
+                <div className="summary-row">
+                  <span>Provider</span>
+                  <span>{b.pay2allLastMessage}</span>
                 </div>
               ) : null}
               {String(b.status || "").toLowerCase() === "pending" ? (

@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { busCityName, findBusById } from "../data/indiaBuses";
 import { formatPiUsdRate } from "../lib/pi";
-import { recallBus } from "../lib/travelApi";
+import { fetchBusSeatLayout, recallBus } from "../lib/travelApi";
 import { setCart } from "../lib/storage";
 import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
@@ -21,6 +21,49 @@ export function BusBook() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [requests, setRequests] = useState("");
+  const [seatLayoutLoading, setSeatLayoutLoading] = useState(false);
+  const [seatLayoutError, setSeatLayoutError] = useState("");
+  const [availableSeats, setAvailableSeats] = useState<
+    { no: string; fare: number; available: boolean }[]
+  >([]);
+  const [boardingPoints, setBoardingPoints] = useState<
+    { id: string; name: string; time: string }[]
+  >([]);
+  const [droppingPoints, setDroppingPoints] = useState<
+    { id: string; name: string; time: string }[]
+  >([]);
+  const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
+  const [boardingId, setBoardingId] = useState("");
+  const [droppingId, setDroppingId] = useState("");
+
+  const pax = Math.min(6, Math.max(1, Number(passengers) || 1));
+  const isLive = Boolean(bus?.live && bus?.tripId);
+
+  useEffect(() => {
+    if (!bus?.tripId || !bus.live) return;
+    let cancelled = false;
+    setSeatLayoutLoading(true);
+    setSeatLayoutError("");
+    fetchBusSeatLayout(bus.tripId)
+      .then((layout) => {
+        if (cancelled) return;
+        setAvailableSeats(layout.seats.filter((s) => s.available));
+        setBoardingPoints(layout.boardingPoints);
+        setDroppingPoints(layout.droppingPoints);
+        setBoardingId(layout.boardingPoints[0]?.id || "");
+        setDroppingId(layout.droppingPoints[0]?.id || "");
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setSeatLayoutError("Bus service is temporarily unavailable.");
+      })
+      .finally(() => {
+        if (!cancelled) setSeatLayoutLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [bus?.live, bus?.tripId]);
 
   if (!bus) {
     return (
@@ -33,16 +76,37 @@ export function BusBook() {
     );
   }
 
-  const pax = Math.min(6, Math.max(1, Number(passengers) || 1));
-  const total = bus.price * pax;
   const origin = from || bus.from;
   const dest = to || bus.to;
 
+  const seatFares = selectedSeats.map(
+    (no) => availableSeats.find((s) => s.no === no)?.fare || bus.price,
+  );
+  const totalFromSeats =
+    isLive && selectedSeats.length === pax
+      ? seatFares.reduce((a, b) => a + b, 0)
+      : bus.price * pax;
+  const total = totalFromSeats;
+  const checkoutProductId =
+    isLive && selectedSeats.length === pax ? `bus-inr-${total}` : bus.id;
+
+  function toggleSeat(no: string) {
+    setSelectedSeats((prev) => {
+      if (prev.includes(no)) return prev.filter((s) => s !== no);
+      if (prev.length >= pax) return prev;
+      return [...prev, no];
+    });
+  }
+
   function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (isLive && selectedSeats.length !== pax) {
+      setSeatLayoutError(`Select ${pax} seat${pax === 1 ? "" : "s"} to continue.`);
+      return;
+    }
     setCart({
       kind: "bus",
-      id: bus!.id,
+      id: checkoutProductId,
       title: `${bus!.operator} ${bus!.busNo}`,
       subtitle: `${busCityName(origin)} → ${busCityName(dest)} · ${date || "Flexible"} · ${bus!.depart}–${bus!.arrive} · ${pax} passenger${pax === 1 ? "" : "s"}`,
       amount: total,
@@ -61,6 +125,15 @@ export function BusBook() {
         phone: phone.trim(),
         mobile: phone.trim(),
         requests: requests.trim(),
+        ...(isLive
+          ? {
+              liveTripId: bus!.tripId || "",
+              boardingId: boardingId || "",
+              droppingId: droppingId || "",
+              seatNos: selectedSeats.join(","),
+              seatFares: seatFares.join(","),
+            }
+          : {}),
       },
     });
     navigate("/checkout");
@@ -110,6 +183,60 @@ export function BusBook() {
                 required
               />
             </div>
+            {isLive ? (
+              <>
+                <div className="field full">
+                  <label>Seats ({pax} required)</label>
+                  {seatLayoutLoading ? <p className="ink-soft">Loading seats…</p> : null}
+                  {seatLayoutError ? <p className="error-text">{seatLayoutError}</p> : null}
+                  <div className="seat-pick-grid">
+                    {availableSeats.slice(0, 48).map((s) => (
+                      <button
+                        key={s.no}
+                        type="button"
+                        className={`btn btn-ghost seat-pick${selectedSeats.includes(s.no) ? " seat-pick--on" : ""}`}
+                        onClick={() => toggleSeat(s.no)}
+                      >
+                        {s.no}
+                        <span className="seat-pick-fare">₹{s.fare}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {boardingPoints.length > 0 ? (
+                  <div className="field full">
+                    <label htmlFor="boarding">Boarding point</label>
+                    <select
+                      id="boarding"
+                      value={boardingId}
+                      onChange={(e) => setBoardingId(e.target.value)}
+                    >
+                      {boardingPoints.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} · {p.time}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : null}
+                {droppingPoints.length > 0 ? (
+                  <div className="field full">
+                    <label htmlFor="dropping">Dropping point</label>
+                    <select
+                      id="dropping"
+                      value={droppingId}
+                      onChange={(e) => setDroppingId(e.target.value)}
+                    >
+                      {droppingPoints.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} · {p.time}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : null}
+              </>
+            ) : null}
             <div className="field full">
               <label htmlFor="requests">Special requests</label>
               <textarea
@@ -166,6 +293,12 @@ export function BusBook() {
             <span>Passengers</span>
             <span>{pax}</span>
           </div>
+          {selectedSeats.length > 0 ? (
+            <div className="summary-row">
+              <span>Seats</span>
+              <span>{selectedSeats.join(", ")}</span>
+            </div>
+          ) : null}
           <div className="summary-row summary-row-stack">
             <span>Total</span>
             <TriplePrice inr={total} className="triple-price triple-price--end" />

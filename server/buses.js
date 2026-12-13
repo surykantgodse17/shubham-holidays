@@ -1,7 +1,8 @@
 /**
- * Self-hosted India bus inventory (mirrors src/data/indiaBuses.ts).
- * No third-party bus API — seed catalog only.
+ * India bus search — Pay2All live when configured, seed catalog fallback.
  */
+import { pay2allConfigured } from "./pay2all.js";
+import { customerBusMessage, searchPay2allBuses } from "./pay2allBuses.js";
 
 const BUSES = [
   {
@@ -316,7 +317,7 @@ export function listCatalogBuses() {
   }));
 }
 
-export async function searchBuses({ from, to, date, passengers = 1 } = {}) {
+export function searchCatalogBuses({ from, to, date, passengers = 1 } = {}) {
   const origin = normalizeBusCity(from, "DEL");
   const dest = normalizeBusCity(to, "BOM");
   const pax = Math.min(6, Math.max(1, Number(passengers) || 1));
@@ -344,4 +345,20 @@ export async function searchBuses({ from, to, date, passengers = 1 } = {}) {
     passengers: pax,
     buses: matched.map((b) => ({ ...b })),
   };
+}
+
+export async function searchBuses(opts = {}) {
+  if (pay2allConfigured()) {
+    const live = await searchPay2allBuses(opts);
+    if (live?.source === "live" && Array.isArray(live.buses) && live.buses.length) {
+      return live;
+    }
+    if (live?.source === "error") {
+      return {
+        ...live,
+        message: customerBusMessage(live.message),
+      };
+    }
+  }
+  return searchCatalogBuses(opts);
 }

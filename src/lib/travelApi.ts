@@ -164,16 +164,59 @@ export async function fetchBuses(opts: {
 }): Promise<BusSearchResponse> {
   const pax = Math.min(6, Math.max(1, Number(opts.passengers) || 1));
   try {
-    return await postJson("/api/hotels", {
+    const data = await postJson<BusSearchResponse>("/api/hotels", {
       purpose: "bus-search",
       from: opts.from,
       to: opts.to,
       date: opts.date || "",
       passengers: pax,
     });
+    return {
+      ...data,
+      message: sanitizeBusCustomerMessage(data.message),
+      buses: data.buses || [],
+    };
   } catch {
     return localBusResponse(opts.from, opts.to, pax);
   }
+}
+
+function sanitizeBusCustomerMessage(msg?: string) {
+  const s = String(msg || "").trim();
+  if (!s) return "Buses · Pi Payment Only";
+  if (/pay2all|uat\b|sandbox|wallet|subscription|api\s*token/i.test(s)) {
+    return "Bus service is temporarily unavailable.";
+  }
+  return s;
+}
+
+export type BusSeatLayout = {
+  seats: { no: string; fare: number; available: boolean; ladies?: boolean; sleeper?: boolean }[];
+  boardingPoints: { id: string; name: string; time: string }[];
+  droppingPoints: { id: string; name: string; time: string }[];
+};
+
+export async function fetchBusSeatLayout(tripId: string): Promise<BusSeatLayout> {
+  await ensureCsrfToken();
+  const res = await fetch("/api/hotels", {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...browserSessionHeaders(),
+    },
+    body: JSON.stringify({ purpose: "bus-seat-layout", tripId }),
+  });
+  const data = (await res.json()) as BusSeatLayout & { ok?: boolean; error?: string };
+  if (!res.ok || data.ok === false) {
+    throw new Error("Bus service is temporarily unavailable.");
+  }
+  return {
+    seats: data.seats || [],
+    boardingPoints: data.boardingPoints || [],
+    droppingPoints: data.droppingPoints || [],
+  };
 }
 
 export function rememberFlight(flight: Flight) {

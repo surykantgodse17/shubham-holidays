@@ -19,6 +19,10 @@ export const PAY2ALL_ENDPOINTS = {
   PLANS: "/plans",
   PLANS_CIRCLES: "/plans/circles",
   FLIGHTS_SEARCH: "/flights/search",
+  BUSES_CITIES: "/buses/cities",
+  BUSES_SEARCH: "/buses/search",
+  BUSES_SEAT_LAYOUT: "/buses/seat-layout",
+  BUSES_BOOK: "/buses/book",
   BBPS_CATEGORIES: "/bbps/categories",
   BBPS_BILLERS: "/bbps/billers",
   BBPS_FETCH: "/bbps/fetch",
@@ -111,6 +115,11 @@ export function pay2allMode() {
   return m === "UAT" ? "UAT" : "LIVE";
 }
 
+/** Bus booking uses the same mode switch as recharge (`PAY2ALL_MODE`, default LIVE). */
+export function pay2allBusMode() {
+  return pay2allMode();
+}
+
 /** Flight search defaults to UAT (sandbox). Override with PAY2ALL_FLIGHT_MODE or PAY2ALL_MODE. */
 export function pay2allFlightMode() {
   const m = String(
@@ -154,6 +163,16 @@ export function pay2allClientIdForOrder(orderNo, serviceType = "mobile") {
   if (st === "bill") return `SH-BP-${Number(orderNo)}`.slice(0, 64);
   if (st === "fastag") return `SH-FT-${Number(orderNo)}`.slice(0, 64);
   return `SH-RC-${Number(orderNo)}`.slice(0, 64);
+}
+
+/** Idempotent Pay2All client_id for a bus booking row (booking_id is already unique). */
+export function pay2allClientIdForBusBooking(bookingId) {
+  const bid = String(bookingId || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, "")
+    .slice(0, 48);
+  return `SH-BUS-${bid}`.slice(0, 64);
 }
 
 export function isBbpsServiceType(serviceType) {

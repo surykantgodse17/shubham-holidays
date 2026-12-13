@@ -35,6 +35,9 @@ export type Bus = {
   rating: number;
   amenities: string[];
   image: string;
+  /** Live inventory (server); provider name never shown in UI. */
+  live?: boolean;
+  tripId?: string;
 };
 
 const BUS_IMG =
