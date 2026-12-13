@@ -1332,8 +1332,17 @@ p {
   .hero-copy-logo {
     margin-bottom: clamp(7rem, 32vw, 11rem);
   }
-  .hero-media-mainnet02 {
-    background-position: center 32%;
+  /*
+   * Tall phones + landscape hero: `cover` maps nearly full image height → plane stuck mid-viewport.
+   * Oversize the bg so we can pan the airplane into the logo→title gap.
+   */
+  .hero-media.hero-media-mainnet02 {
+    /* Oversize + high Y% pans the mid-image plane up into the logo→title gap */
+    background-size: auto 170%;
+    background-position: 40% 78%;
+    /* Kill vertical drift on mobile so the plane stays in the gap */
+    animation: none;
+    transform: none;
   }
 }
 
