@@ -502,8 +502,8 @@ export function DthRecharge() {
               Pay <strong>{formatPi(amountPi)}</strong> for Rs. {amount} DTH · {formatPiUsdRate()}.
             </p>
             <p className="pay-note mt-055">
-              Approve the Pi payment, then tap I Have Paid. Admin verifies Pi and runs Pay2All once —
-              no auto ticket before approval.
+              Approve the Pi payment, then tap I Have Paid. Your order stays pending until payment is
+              verified — no auto completion before approval.
             </p>
             {error ? <p className="error-text">{error}</p> : null}
             <button
@@ -522,8 +522,7 @@ export function DthRecharge() {
             {canSandboxDemo ? (
               <div className="demo-pay-block">
                 <p className="demo-pay-warning">
-                  Local demo only — creates a PENDING DTH order. Not a real Pi payment. Does not call
-                  Pay2All.
+                  Local demo only — creates a PENDING DTH order. Not a real Pi payment.
                 </p>
                 <button
                   type="button"

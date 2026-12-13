@@ -29,6 +29,20 @@ import {
 
 const BODY_MAX = 64 * 1024;
 
+/** Neutralize internal provider/test wording before returning errors to the customer UI. */
+function customerSafeError(raw, fallback = "Service temporarily unavailable, please try again.") {
+  const msg = String(raw || "").trim();
+  if (!msg) return fallback;
+  if (
+    /pay2all|uat\b|mock|testnet|wallet debit blocked|not live utility settlement|test only/i.test(
+      msg,
+    )
+  ) {
+    return fallback;
+  }
+  return msg.slice(0, 240);
+}
+
 async function handlePlansGet(url) {
   if (!pay2allConfigured()) {
     return Response.json(
@@ -48,7 +62,7 @@ async function handlePlansGet(url) {
         ok: false,
         plans: [],
         categories: [],
-        error: data.message || "Plans unavailable.",
+        error: customerSafeError(data.message, "Plans unavailable."),
       });
     }
     return Response.json(data);
@@ -56,7 +70,12 @@ async function handlePlansGet(url) {
     const status = Number(err?.status || err?.httpStatus || 0);
     if (status === 400) {
       return Response.json(
-        { ok: false, plans: [], categories: [], error: err.message || "Invalid plan request." },
+        {
+          ok: false,
+          plans: [],
+          categories: [],
+          error: customerSafeError(err.message, "Invalid plan request."),
+        },
         { status: 400 },
       );
     }
@@ -79,7 +98,7 @@ async function handleCirclesGet() {
       return Response.json({
         ok: false,
         circles: [],
-        error: data.message || "Circles unavailable.",
+        error: customerSafeError(data.message, "Circles unavailable."),
       });
     }
     return Response.json(data);
@@ -178,11 +197,24 @@ async function handleBbpsGet(purpose, url) {
       return Response.json(
         data.ok
           ? data
-          : { ok: false, blocked: true, categories: [], error: data.message || "Categories unavailable." },
+          : {
+              ok: false,
+              blocked: true,
+              categories: [],
+              error: customerSafeError(data.message, "Categories unavailable."),
+            },
       );
     }
     if (purpose === "bbps-menu") {
       const data = await pay2allBbpsMenu({ includeFastag: true });
+      if (!data.ok) {
+        return Response.json({
+          ...data,
+          error: customerSafeError(data.error || data.message || data.blockReason),
+          message: customerSafeError(data.message, "Bill payment menu unavailable."),
+          blockReason: customerSafeError(data.blockReason),
+        });
+      }
       return Response.json(data);
     }
     if (purpose === "bbps-billers") {
@@ -195,7 +227,12 @@ async function handleBbpsGet(purpose, url) {
       return Response.json(
         data.ok
           ? data
-          : { ok: false, billers: [], error: data.message || "Billers unavailable.", category },
+          : {
+              ok: false,
+              billers: [],
+              error: customerSafeError(data.message, "Billers unavailable."),
+              category,
+            },
       );
     }
     // bbps-biller
@@ -206,20 +243,21 @@ async function handleBbpsGet(purpose, url) {
       "";
     const data = await pay2allBbpsBillerDetails({ billerId });
     return Response.json(
-      data.ok ? data : { ok: false, error: data.message || "Biller details unavailable." },
+      data.ok
+        ? data
+        : {
+            ok: false,
+            error: customerSafeError(data.message || data.error, "Biller details unavailable."),
+          },
     );
   } catch (err) {
     const httpStatus = Number(err?.httpStatus || err?.status || 0);
     const status = httpStatus === 403 || httpStatus === 401 ? httpStatus : 200;
-    const msg =
-      httpStatus === 403
-        ? err.message || "BBPS subscription required on Pay2All."
-        : err?.message || "Bill payment unavailable.";
     return Response.json(
       {
         ok: false,
         blocked: httpStatus === 403 || httpStatus === 401,
-        error: String(msg).slice(0, 240),
+        error: customerSafeError(err?.message),
         categories: [],
         billers: [],
       },
@@ -260,7 +298,7 @@ export async function POST(request) {
         return Response.json(
           data.ok
             ? data
-            : { ok: false, error: data.message || "Bill fetch failed." },
+            : { ok: false, error: customerSafeError(data.message, "Bill fetch failed.") },
         );
       } catch (err) {
         const httpStatus = Number(err?.httpStatus || err?.status || 0);
@@ -274,7 +312,7 @@ export async function POST(request) {
           {
             ok: false,
             blocked: httpStatus === 403 || httpStatus === 401,
-            error: String(err?.message || "Bill fetch failed.").slice(0, 240),
+            error: customerSafeError(err?.message, "Bill fetch failed."),
           },
           { status: status === 200 ? 200 : status },
         );

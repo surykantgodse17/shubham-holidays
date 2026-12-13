@@ -95,7 +95,7 @@ export function Flights() {
   const sampleBanner = useMemo(() => {
     if (!result) return "";
     if (result.source === "sample" || result.subscriptionRequired) {
-      return result.message || "Sample fares — labelled until Pay2All FLIGHTS subscription is active.";
+      return result.message || "Sample fares — labelled until live flight search is available.";
     }
     return result.message || "";
   }, [result]);
@@ -288,8 +288,8 @@ export function Flights() {
               <span className="badge badge-amber">PENDING</span>
             </div>
             <p className="pay-note mt-085">
-              We do not auto-ticket via Pay2All. After admin confirms your Pi payment in the Admin
-              hub Flights tab, your booking will be confirmed.
+              We do not auto-ticket. After your Pi payment is confirmed, your booking will be
+              confirmed.
             </p>
             <button type="button" className="btn btn-sea mt-115" onClick={() => window.location.reload()}>
               Search again
@@ -359,11 +359,11 @@ export function Flights() {
                 : canPayWithPi
                   ? "Pi Browser ready — "
                   : "Outside Pi Browser you can still declare payment for admin verify — "}
-              Send Pi, then tap I Have Paid. Status stays PENDING until admin confirms. We never call
-              Pay2All book/ticket automatically.
+              Send Pi, then tap I Have Paid. Status stays PENDING until payment is confirmed. We never
+              auto-ticket.
             </p>
             {isPiSandbox() ? (
-              <p className="pay-note mt-055">Testnet / sandbox mode.</p>
+              <p className="pay-note mt-055">Sandbox mode.</p>
             ) : null}
             {error ? <p className="error-text">{error}</p> : null}
             <button
@@ -391,8 +391,7 @@ export function Flights() {
         <span className="eyebrow">Flights</span>
         <h1>Search flights</h1>
         <p>
-          Pay2All fare search (mode {result?.mode || "UAT"}). Prices in INR and Pi — same live GCV
-          rate as Recharge ({formatPiUsdRate()}).
+          Search fares in INR and Pi — same live GCV rate as Recharge ({formatPiUsdRate()}).
         </p>
       </div>
 
@@ -528,7 +527,7 @@ export function Flights() {
             ) : null}
             {result.source === "live" ? (
               <p className="pay-note">
-                <span className="badge">Live</span> {result.message || "Pay2All live fares."}
+                <span className="badge">Live</span> {result.message || "Live fares."}
               </p>
             ) : null}
 

@@ -43,8 +43,8 @@ export function BillPaymentHub() {
         <span className="eyebrow">Bill Payment</span>
         <h1>Pay utility bills</h1>
         <p>
-          Broadband, gas, electricity, cable TV, landline, mobile postpaid, LPG, and water — fetch
-          your bill, pay with Pi, then we complete it after admin approval.
+          Broadband, gas, electricity, cable TV, landline, mobile postpaid, LPG, and water — choose
+          your biller, fetch the outstanding bill, then pay securely with Pi.
         </p>
       </div>
 
@@ -52,8 +52,7 @@ export function BillPaymentHub() {
         {loading ? <p className="pay-note">Loading categories…</p> : null}
         {blocked ? (
           <p className="error-text">
-            {error ||
-              "Pay2All BBPS is not available on this account yet. Categories stay listed; operator lists unlock once BBPS is activated."}
+            {error || "Service temporarily unavailable, please try again."}
           </p>
         ) : null}
         {!blocked && error ? <p className="pay-note">{error}</p> : null}
@@ -74,7 +73,7 @@ export function BillPaymentHub() {
                   {item.available
                     ? "Select biller → fetch bill → pay with Pi"
                     : blocked
-                      ? "Listed — BBPS activation pending"
+                      ? "Listed — service activation pending"
                       : "Open to try this category"}
                 </p>
               </Link>

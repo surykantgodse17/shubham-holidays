@@ -139,7 +139,7 @@ export function buildSampleFlightResults({ from, to, date, cabinClass, adults })
   return {
     source: "sample",
     message:
-      "Sample fares (Pay2All FLIGHTS subscription not active yet). Live search will appear here once the subscription is enabled.",
+      "Sample fares — labelled until live flight search is available.",
     piRate: "1 Pi = $314159",
     provider: "pay2all",
     mode: pay2allFlightMode(),
@@ -230,8 +230,7 @@ export async function searchPay2allFlights(opts, { fetchImpl } = {}) {
   if (!pay2allConfigured()) {
     return {
       ...buildSampleFlightResults({ from, to, date, cabinClass, adults }),
-      message:
-        "Sample fares (Pay2All token not configured). Live search will appear once PAY2ALL_API_TOKEN and FLIGHTS subscription are set.",
+      message: "Sample fares — labelled until live flight search is available.",
     };
   }
 
@@ -279,10 +278,7 @@ export async function searchPay2allFlights(opts, { fetchImpl } = {}) {
     if (statusId === 2 || /subscription\s+required|not\s+subscribed|inactive\s+api\s+token/i.test(providerMessage)) {
       return {
         ...buildSampleFlightResults({ from, to, date: body.depart_date, cabinClass, adults }),
-        message:
-          /subscription/i.test(providerMessage)
-            ? "Sample fares (Pay2All FLIGHTS subscription not active yet). Live search will appear here once the subscription is enabled."
-            : `Sample fares (${providerMessage || "Pay2All search unavailable"}).`,
+        message: "Sample fares — labelled until live flight search is available.",
         mode,
         pay2allStatusId: Number.isFinite(statusId) ? statusId : undefined,
       };
@@ -295,20 +291,26 @@ export async function searchPay2allFlights(opts, { fetchImpl } = {}) {
 
     if (!flights.length) {
       // Empty live set — still prefer sample so the page stays usable.
+      const safeProvider = /pay2all|uat\b|mock|wallet/i.test(providerMessage)
+        ? ""
+        : providerMessage;
       return {
         ...buildSampleFlightResults({ from, to, date: body.depart_date, cabinClass, adults }),
-        message: providerMessage
-          ? `Sample fares (${providerMessage}).`
-          : "No live fares returned. Showing labelled sample results until Pay2All returns offers.",
+        message: safeProvider
+          ? `Sample fares (${safeProvider}).`
+          : "No live fares returned. Showing labelled sample results.",
         mode,
         subscriptionRequired: /subscription/i.test(providerMessage),
         pay2allStatusId: Number.isFinite(statusId) ? statusId : undefined,
       };
     }
 
+    const safeLiveMessage = /pay2all|uat\b|mock|wallet/i.test(providerMessage)
+      ? `${flights.length} flight(s) found.`
+      : providerMessage || `${flights.length} flight(s) found.`;
     return {
       source: "live",
-      message: providerMessage || `${flights.length} flight(s) found.`,
+      message: safeLiveMessage,
       piRate: "1 Pi = $314159",
       provider: "pay2all",
       mode,

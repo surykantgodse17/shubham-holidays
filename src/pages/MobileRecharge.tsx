@@ -554,9 +554,8 @@ export function MobileRecharge() {
               Pay <strong>{formatPi(amountPi)}</strong> for Rs. {amount} Recharge · {formatPiUsdRate()}.
             </p>
             <p className="pay-note mt-055">
-              Pi payment goes to Shubham Holidays&apos; existing merchant wallet via the Pi Network
-              payment screen (same setup used for other bookings). No wallet address is requested from
-              you — approve the Pi payment, then tap I Have Paid.
+              Pi payment goes to Shubham Holidays via the Pi Network payment screen (same setup used
+              for other bookings). Approve the Pi payment, then tap I Have Paid.
             </p>
             {error && <p className="error-text">{error}</p>}
             <button
@@ -576,7 +575,7 @@ export function MobileRecharge() {
               <div className="demo-pay-block">
                 <p className="demo-pay-warning">
                   Local demo only — creates a PENDING recharge order in this environment. Not a real Pi
-                  payment. Does not call Pay2All.
+                  payment.
                 </p>
                 <button
                   type="button"

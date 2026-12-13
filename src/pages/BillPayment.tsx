@@ -186,7 +186,7 @@ export function BillPayment({
         setBillersError(
           result.error ||
             (result.blocked
-              ? "BBPS is blocked on this Pay2All account (subscription required)."
+              ? "Service temporarily unavailable, please try again."
               : "Could not load billers."),
         );
         return;
@@ -350,7 +350,7 @@ export function BillPayment({
     }
     if (details && !details.walletAllowed) {
       setError(
-        "This biller is gateway-only on Pay2All. Wallet bill pay is not available for it yet.",
+        "This biller is not available for bill pay right now. Please choose another biller.",
       );
       return;
     }
@@ -651,7 +651,7 @@ export function BillPayment({
         <p>
           {isFastag
             ? "Choose your FASTag issuer, fetch the tag balance bill, then pay with Pi."
-            : "Choose your biller, fetch the outstanding bill, then pay with Pi. Admin completes Pay2All after verifying payment."}
+            : "Choose your biller, fetch the outstanding bill, then pay securely with Pi."}
         </p>
         {!isFastag ? (
           <p className="pay-note">
@@ -754,8 +754,7 @@ export function BillPayment({
               </div>
               {details.walletAllowed ? null : (
                 <p className="error-text">
-                  This biller is marked gateway-only — Pay2All wallet pay may not work. Prefer another
-                  biller if listed.
+                  This biller is not available for bill pay right now. Prefer another biller if listed.
                 </p>
               )}
             </>
