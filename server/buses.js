@@ -19,7 +19,7 @@ const BUSES = [
     rating: 4.5,
     amenities: ["Wi‑Fi", "Blanket", "Charging point", "Water bottle"],
     image:
-      "https://images.unsplash.com/photo-1544620341-1adc1baa1b40?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1557223562-6c77ef16210f?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "bus-del-bom-2",
@@ -70,7 +70,7 @@ const BUSES = [
     rating: 4.0,
     amenities: ["Water bottle"],
     image:
-      "https://images.unsplash.com/photo-1544620341-1adc1baa1b40?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1557223562-6c77ef16210f?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "bus-del-jai-1",
@@ -121,7 +121,7 @@ const BUSES = [
     rating: 4.5,
     amenities: ["Wi‑Fi", "Blanket", "Charging point"],
     image:
-      "https://images.unsplash.com/photo-1544620341-1adc1baa1b40?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1557223562-6c77ef16210f?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "bus-blr-maa-2",
@@ -172,7 +172,7 @@ const BUSES = [
     rating: 4.2,
     amenities: ["Charging point"],
     image:
-      "https://images.unsplash.com/photo-1544620341-1adc1baa1b40?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1557223562-6c77ef16210f?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "bus-amd-bom-1",
@@ -223,7 +223,7 @@ const BUSES = [
     rating: 4.3,
     amenities: ["Blanket", "Charging point"],
     image:
-      "https://images.unsplash.com/photo-1544620341-1adc1baa1b40?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1557223562-6c77ef16210f?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "bus-pnq-goi-1",
@@ -274,7 +274,7 @@ const BUSES = [
     rating: 4.4,
     amenities: ["Blanket", "Charging point", "Water bottle"],
     image:
-      "https://images.unsplash.com/photo-1544620341-1adc1baa1b40?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1557223562-6c77ef16210f?auto=format&fit=crop&w=900&q=80",
   },
 ];
 

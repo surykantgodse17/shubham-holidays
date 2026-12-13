@@ -38,7 +38,7 @@ export type Bus = {
 };
 
 const BUS_IMG =
-  "https://images.unsplash.com/photo-1544620341-1adc1baa1b40?auto=format&fit=crop&w=900&q=80";
+  "https://images.unsplash.com/photo-1557223562-6c77ef16210f?auto=format&fit=crop&w=900&q=80";
 const BUS_IMG_2 =
   "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=900&q=80";
 const BUS_IMG_3 =
