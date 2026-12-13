@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BrandLogo } from "../components/BrandLogo";
+import { CatalogTriplePrice } from "../components/CatalogTriplePrice";
 import { formatINR } from "../data/mock";
 import { formatPi, formatPiUsdRate } from "../lib/pi";
 import { getBookings } from "../lib/storage";
@@ -86,16 +87,28 @@ export function Confirmation() {
             <span>Status</span>
             <span>{isDemo ? "demo (local only)" : booking.status}</span>
           </div>
-          <div className="summary-row">
-            <span>Catalog (INR)</span>
-            <span>{formatINR(booking.amount)}</span>
-          </div>
-          {booking.meta?.amountPi ? (
-            <div className="summary-row">
-              <span>{isDemo ? "Demo Pi amount" : "Paid in Pi"}</span>
-              <span>{formatPi(Number(booking.meta.amountPi))}</span>
+          {booking.kind === "bus" ? (
+            <div className="summary-row summary-row-stack">
+              <span>Amount</span>
+              <CatalogTriplePrice
+                inr={booking.amount}
+                className="triple-price triple-price--end"
+              />
             </div>
-          ) : null}
+          ) : (
+            <>
+              <div className="summary-row">
+                <span>Catalog (INR)</span>
+                <span>{formatINR(booking.amount)}</span>
+              </div>
+              {booking.meta?.amountPi ? (
+                <div className="summary-row">
+                  <span>{isDemo ? "Demo Pi amount" : "Paid in Pi"}</span>
+                  <span>{formatPi(Number(booking.meta.amountPi))}</span>
+                </div>
+              ) : null}
+            </>
+          )}
         </div>
 
         <div className="btn-row btn-row-center">

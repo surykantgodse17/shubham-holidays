@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
-import { PiGcvPrice } from "../components/PiGcvPrice";
+import { CatalogTriplePrice } from "../components/CatalogTriplePrice";
 
 type BusBooking = {
   bookingId: string;
@@ -275,11 +275,12 @@ export function AdminBusOrders({ adminKey: keyProp, embedded = false }: Props) {
                 <span>Seats</span>
                 <span>{b.guests}</span>
               </div>
-              <div className="summary-row">
+              <div className="summary-row summary-row-stack">
                 <span>Amount</span>
-                <span>
-                  <PiGcvPrice inr={b.amountInr} />
-                </span>
+                <CatalogTriplePrice
+                  inr={b.amountInr}
+                  className="triple-price triple-price--end"
+                />
               </div>
               <div className="summary-row">
                 <span>Payment</span>

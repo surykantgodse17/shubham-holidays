@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BrandLogo } from "../components/BrandLogo";
+import { CatalogTriplePrice } from "../components/CatalogTriplePrice";
 import { Steps } from "../components/Steps";
 import { formatINR } from "../data/mock";
 import {
@@ -427,18 +428,27 @@ export function Checkout() {
             <span>Details</span>
             <span className="summary-value-wrap">{cart.subtitle}</span>
           </div>
-          <div className="summary-row">
-            <span>Catalog (INR)</span>
-            <span>{formatINR(cart.amount)}</span>
-          </div>
-          <div className="summary-row">
-            <span>≈ USD (demo)</span>
-            <span>${amountUsd.toFixed(2)}</span>
-          </div>
-          <div className="summary-row">
-            <span>Payable in Pi</span>
-            <span>{formatPi(amountPi)}</span>
-          </div>
+          {cart.kind === "bus" ? (
+            <div className="summary-row summary-row-stack">
+              <span>Amount</span>
+              <CatalogTriplePrice inr={cart.amount} className="triple-price triple-price--end" />
+            </div>
+          ) : (
+            <>
+              <div className="summary-row">
+                <span>Catalog (INR)</span>
+                <span>{formatINR(cart.amount)}</span>
+              </div>
+              <div className="summary-row">
+                <span>≈ USD (demo)</span>
+                <span>${amountUsd.toFixed(2)}</span>
+              </div>
+              <div className="summary-row">
+                <span>Payable in Pi</span>
+                <span>{formatPi(amountPi)}</span>
+              </div>
+            </>
+          )}
         </aside>
       </div>
     </div>
