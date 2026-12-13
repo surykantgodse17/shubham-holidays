@@ -17,7 +17,10 @@
     { "source": "/api/recharge-orders/complete", "destination": "/api/recharge-orders/complete" },
     { "source": "/api/recharge-orders", "destination": "/api/recharge-orders" },
     { "source": "/api/admin-notify/order", "destination": "/api/recharge-orders" },
-    { "source": "/((?!api/|validation-key\\.txt$).*)", "destination": "/index.html" }
+    {
+      "source": "/((?!api/|validation-key\\.txt$|.*\\.(?:js|css|map|png|jpe?g|gif|webp|svg|ico|txt|json|webmanifest|woff2?|ttf|eot|mp4|webm)$).*)",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {
