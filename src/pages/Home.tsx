@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Nav } from "../components/Nav";
 import { PiGcvPrice } from "../components/PiGcvPrice";
+import { BILL_CATEGORIES, type BillCategorySlug } from "../data/billCategories";
 import {
   cities,
   domesticPackages,
@@ -10,7 +11,7 @@ import {
   internationalPackages,
 } from "../data/mock";
 
-type Tab = "flights" | "hotels" | "recharge";
+type Tab = "flights" | "hotels" | "recharge" | "bills";
 
 export function Home() {
   const navigate = useNavigate();
@@ -20,6 +21,7 @@ export function Home() {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [city, setCity] = useState("GOI");
   const [guests, setGuests] = useState("2");
+  const [billCategory, setBillCategory] = useState<BillCategorySlug>("electricity");
 
   function onSearch(e: FormEvent) {
     e.preventDefault();
@@ -27,6 +29,8 @@ export function Home() {
       navigate(`/flights/results?from=${from}&to=${to}&date=${date}&guests=${guests}`);
     } else if (tab === "hotels") {
       navigate(`/hotels/results?city=${city}&checkin=${date}&guests=${guests}`);
+    } else if (tab === "bills") {
+      navigate(`/bills/${billCategory}`);
     } else {
       navigate("/recharge");
     }
@@ -48,6 +52,7 @@ export function Home() {
                 ["flights", "Flights"],
                 ["hotels", "Hotels"],
                 ["recharge", "Mobile Recharge"],
+                ["bills", "Bill Payment"],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -166,6 +171,28 @@ export function Home() {
                   DTH Recharge
                 </Link>
               </p>
+            </div>
+          )}
+
+          {tab === "bills" && (
+            <div className="search-grid search-grid-compact">
+              <div className="field">
+                <label htmlFor="bill-category">Category</label>
+                <select
+                  id="bill-category"
+                  value={billCategory}
+                  onChange={(e) => setBillCategory(e.target.value as BillCategorySlug)}
+                >
+                  {BILL_CATEGORIES.map((c) => (
+                    <option key={c.slug} value={c.slug}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button className="btn btn-primary" type="submit">
+                Open Bill Payment
+              </button>
             </div>
           )}
 
