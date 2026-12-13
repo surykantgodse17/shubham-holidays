@@ -2,7 +2,7 @@ import { flights as sampleFlights, hotels as sampleHotels, type Flight, type Hot
 import { applyHotelLiveRateMarkup, indiaTopHotels, normalizeIndiaCityCode } from "../data/indiaHotels";
 import { browserSessionHeaders, clearBrowserSession, ensureCsrfToken } from "./csrf";
 
-export type TravelSource = "live" | "sample" | "error";
+export type TravelSource = "live" | "test" | "sample" | "error";
 
 export type FlightSearchResponse = {
   source: TravelSource;
@@ -12,6 +12,7 @@ export type FlightSearchResponse = {
   mode?: string;
   subscriptionRequired?: boolean;
   traceId?: string;
+  pay2allMessage?: string;
   flights: Flight[];
 };
 

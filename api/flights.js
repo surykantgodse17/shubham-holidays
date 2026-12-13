@@ -67,7 +67,7 @@ async function handleSearch(request, body) {
     );
   }
 
-  // Default: Pay2All search (UAT mode). Falls back to labelled sample on 403.
+  // Default: Pay2All search (UAT / test API). Sample fallback only if the test API fails.
   if (params.provider === "pay2all" || pay2allConfigured()) {
     const result = await searchPay2allFlights({
       from: params.from,
