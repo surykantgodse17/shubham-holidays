@@ -710,6 +710,81 @@ async function createApp() {
         }
         return;
       }
+      if (
+        purpose === "bbps-categories" ||
+        purpose === "bbps-menu" ||
+        purpose === "bbps-billers" ||
+        purpose === "bbps-biller"
+      ) {
+        const {
+          pay2allConfigured,
+          pay2allBbpsCategories,
+          pay2allBbpsMenu,
+          pay2allBbpsBillers,
+          pay2allBbpsBillerDetails,
+        } = await import("./server/pay2all.js");
+        if (!pay2allConfigured()) {
+          res.json({
+            ok: false,
+            blocked: true,
+            error: "Bill payment unavailable.",
+            categories: [],
+            billers: [],
+          });
+          return;
+        }
+        try {
+          if (purpose === "bbps-categories") {
+            const data = await pay2allBbpsCategories();
+            res.json(
+              data.ok
+                ? data
+                : {
+                    ok: false,
+                    blocked: true,
+                    categories: [],
+                    error: data.message || "Categories unavailable.",
+                  },
+            );
+            return;
+          }
+          if (purpose === "bbps-menu") {
+            res.json(await pay2allBbpsMenu({ includeFastag: true }));
+            return;
+          }
+          if (purpose === "bbps-billers") {
+            const category =
+              req.query?.category || req.query?.slug || req.query?.billerSlug || "";
+            const data = await pay2allBbpsBillers({ category });
+            res.json(
+              data.ok
+                ? data
+                : {
+                    ok: false,
+                    billers: [],
+                    error: data.message || "Billers unavailable.",
+                    category,
+                  },
+            );
+            return;
+          }
+          const billerId = req.query?.biller_id || req.query?.billerId || req.query?.id || "";
+          const data = await pay2allBbpsBillerDetails({ billerId });
+          res.json(
+            data.ok ? data : { ok: false, error: data.message || "Biller details unavailable." },
+          );
+        } catch (err) {
+          const httpStatus = Number(err?.httpStatus || err?.status || 0);
+          res.status(httpStatus === 403 || httpStatus === 401 ? httpStatus : 200).json({
+            ok: false,
+            blocked: httpStatus === 403 || httpStatus === 401,
+            error: String(err?.message || "Bill payment unavailable.").slice(0, 240),
+            categories: [],
+            billers: [],
+          });
+        }
+        return;
+      }
       const order = await getRechargeOrderPublic(req.query?.orderNo || req.query?.id || "");
       res.json({ ok: true, order });
     } catch (err) {
@@ -724,6 +799,33 @@ async function createApp() {
 
   app.post("/api/recharge-orders", ...protectPay, async (req, res) => {
     try {
+      if (String(req.body?.purpose || "") === "bbps-fetch") {
+        const { pay2allConfigured, pay2allBbpsFetch } = await import("./server/pay2all.js");
+        if (!pay2allConfigured()) {
+          res.json({ ok: false, blocked: true, error: "Bill fetch unavailable." });
+          return;
+        }
+        try {
+          const data = await pay2allBbpsFetch({
+            billerId: req.body?.billerId || req.body?.biller_id,
+            params: req.body?.params,
+            mobileNumber: req.body?.mobileNumber || req.body?.mobile_number || req.body?.mobile,
+          });
+          res.json(data.ok ? data : { ok: false, error: data.message || "Bill fetch failed." });
+        } catch (err) {
+          const httpStatus = Number(err?.httpStatus || err?.status || 0);
+          const status =
+            httpStatus === 400 || httpStatus === 401 || httpStatus === 403 || httpStatus === 503
+              ? httpStatus
+              : 200;
+          res.status(status).json({
+            ok: false,
+            blocked: httpStatus === 403 || httpStatus === 401,
+            error: String(err?.message || "Bill fetch failed.").slice(0, 240),
+          });
+        }
+        return;
+      }
       if (String(req.body?.purpose || "") === "admin-notify") {
         const kind = String(req.body?.bookingType || req.body?.kind || req.body?.serviceType || "").trim();
         const orderId = String(req.body?.orderId || req.body?.bookingId || "")
@@ -782,7 +884,7 @@ async function createApp() {
         serviceType: req.body?.serviceType || req.body?.type,
         mobile: req.body?.mobile,
         subscriberId: req.body?.subscriberId || req.body?.number,
-        company: req.body?.company,
+        company: req.body?.company || req.body?.billerName,
         circle: req.body?.circle,
         customerMobile: req.body?.customerMobile,
         amountInr: req.body?.amountInr ?? req.body?.amount,
@@ -790,6 +892,16 @@ async function createApp() {
         piPaymentId: req.body?.piPaymentId,
         piTxid: req.body?.piTxid,
         customerEmail: req.body?.customerEmail || req.body?.email,
+        bbpsCategory: req.body?.bbpsCategory || req.body?.category,
+        bbpsBillerId: req.body?.bbpsBillerId || req.body?.billerId,
+        bbpsReferenceId: req.body?.bbpsReferenceId || req.body?.referenceId,
+        bbpsParams: req.body?.bbpsParams || req.body?.params,
+        bbpsFetchAmount: req.body?.bbpsFetchAmount || req.body?.fetchAmount,
+        bbpsCustomerName: req.body?.bbpsCustomerName || req.body?.customerName,
+        bbpsBillNumber: req.body?.bbpsBillNumber || req.body?.billNumber,
+        bbpsDueDate: req.body?.bbpsDueDate || req.body?.dueDate,
+        bbpsPaymentBy: req.body?.bbpsPaymentBy || req.body?.paymentBy,
+        billerName: req.body?.billerName,
       });
       res.json({ ok: true, ...result });
     } catch (err) {

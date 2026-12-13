@@ -17,6 +17,8 @@ import { Privacy } from "./pages/Privacy";
 import { Terms } from "./pages/Terms";
 import { MobileRecharge } from "./pages/MobileRecharge";
 import { DthRecharge } from "./pages/DthRecharge";
+import { BillPayment, FastagRecharge } from "./pages/BillPayment";
+import { BillPaymentHub } from "./pages/BillPaymentHub";
 import { AdminHub } from "./pages/AdminHub";
 import { AdminFlightTickets } from "./pages/AdminFlightTickets";
 import { AdminHotelOrders } from "./pages/AdminHotelOrders";
@@ -47,6 +49,9 @@ function AppChrome() {
         <Route path="/bookings" element={<Bookings />} />
         <Route path="/recharge" element={<MobileRecharge />} />
         <Route path="/recharge/dth" element={<DthRecharge />} />
+        <Route path="/recharge/fastag" element={<FastagRecharge />} />
+        <Route path="/bills" element={<BillPaymentHub />} />
+        <Route path="/bills/:categorySlug" element={<BillPayment />} />
         <Route path="/admin" element={<AdminHub />} />
         <Route path="/admin/flight-tickets" element={<AdminFlightTickets />} />
         <Route path="/admin/hotel-orders" element={<AdminHotelOrders />} />

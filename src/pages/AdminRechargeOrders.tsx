@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
 import { TriplePrice } from "../components/TriplePrice";
 
-type ServiceFilter = "mobile" | "dth";
+type ServiceFilter = "mobile" | "dth" | "bill" | "fastag";
 type StatusFilter = "all" | "pending" | "success" | "failed";
 
 type AdminOrder = {
@@ -30,10 +30,29 @@ type AdminOrder = {
   pay2allTxnId?: string;
   pay2allUtr?: string;
   pay2allLastMessage?: string;
+  bbpsCategory?: string;
+  bbpsBillerId?: string;
+  bbpsReferenceId?: string;
+  bbpsCustomerName?: string;
+  bbpsBillNumber?: string;
+  bbpsDueDate?: string;
+  bbpsPaymentBy?: string;
 };
 
 function orderServiceType(o: AdminOrder): ServiceFilter {
-  return String(o.serviceType || "mobile").toLowerCase() === "dth" ? "dth" : "mobile";
+  const st = String(o.serviceType || "mobile").toLowerCase();
+  if (st === "dth") return "dth";
+  if (st === "bill") return "bill";
+  if (st === "fastag") return "fastag";
+  return "mobile";
+}
+
+function serviceTypeLabel(st: string) {
+  const s = String(st || "mobile").toLowerCase();
+  if (s === "dth") return "DTH";
+  if (s === "bill") return "Bill";
+  if (s === "fastag") return "FASTag";
+  return "Mobile";
 }
 
 /** Bucket for All / Pending / Success / Failed filters (refund-pending → Failed). */
@@ -112,6 +131,14 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
   );
   const dthCount = useMemo(
     () => orders.filter((o) => orderServiceType(o) === "dth").length,
+    [orders],
+  );
+  const billCount = useMemo(
+    () => orders.filter((o) => orderServiceType(o) === "bill").length,
+    [orders],
+  );
+  const fastagCount = useMemo(
+    () => orders.filter((o) => orderServiceType(o) === "fastag").length,
     [orders],
   );
   const statusCounts = useMemo(() => {
@@ -265,8 +292,8 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
           <h1>Recharge</h1>
           <p>
             {pay2allConfigured
-              ? "Mobile and DTH sub-sections. Verify Pi, then Approve & Recharge once to Pay2All (idempotent). Check status while provider-pending; mark refunded after a failed recharge."
-              : "Mobile and DTH sub-sections. Enter Transaction ID, upload a screenshot, then mark Successful or Failed. Same admin key as flight tickets (FLIGHT_TICKET_ADMIN_KEY)."}
+              ? "Mobile, DTH, Bill Payment, and FASTag. Verify Pi, then Approve once to Pay2All (idempotent). Check status while provider-pending; mark refunded after a failed payment."
+              : "Mobile, DTH, Bill Payment, and FASTag. Enter Transaction ID, upload a screenshot, then mark Successful or Failed. Same admin key as flight tickets (FLIGHT_TICKET_ADMIN_KEY)."}
           </p>
         </div>
       )}
@@ -341,6 +368,28 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
           >
             DTH Recharge ({dthCount})
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={serviceFilter === "bill"}
+            onClick={() => {
+              setServiceFilter("bill");
+              setStatusFilter("all");
+            }}
+          >
+            Bill Payment ({billCount})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={serviceFilter === "fastag"}
+            onClick={() => {
+              setServiceFilter("fastag");
+              setStatusFilter("all");
+            }}
+          >
+            FASTag ({fastagCount})
+          </button>
         </div>
 
         <div className="search-tabs mt-085" role="tablist" aria-label="Order status">
@@ -367,9 +416,9 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
         <div className="listing-grid mt-1">
           {visibleOrders.length === 0 ? (
             <p className="pay-note">
-              No {serviceFilter === "dth" ? "DTH" : "mobile"}{" "}
+              No {serviceTypeLabel(serviceFilter)}{" "}
               {statusFilter === "all" ? "" : `${statusFilter} `}
-              recharge orders yet.
+              orders yet.
             </p>
           ) : null}
           {visibleOrders.map((o) => {
@@ -398,17 +447,46 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
                 </div>
                 <div className="summary-row">
                   <span>Type</span>
-                  <span>{o.serviceType === "dth" ? "DTH" : "Mobile"}</span>
+                  <span>{serviceTypeLabel(o.serviceType || "mobile")}</span>
                 </div>
                 <div className="summary-row">
-                  <span>{o.serviceType === "dth" ? "VC / Subscriber" : "Number"}</span>
+                  <span>
+                    {o.serviceType === "dth"
+                      ? "VC / Subscriber"
+                      : o.serviceType === "bill" || o.serviceType === "fastag"
+                        ? "Account"
+                        : "Number"}
+                  </span>
                   <span>{o.mobile}</span>
                 </div>
                 <div className="summary-row">
-                  <span>Operator</span>
+                  <span>
+                    {o.serviceType === "bill" || o.serviceType === "fastag" ? "Biller" : "Operator"}
+                  </span>
                   <span>{o.company}</span>
                 </div>
-                {o.serviceType === "dth" && o.customerMobile ? (
+                {o.bbpsCategory ? (
+                  <div className="summary-row">
+                    <span>Category</span>
+                    <span>{o.bbpsCategory}</span>
+                  </div>
+                ) : null}
+                {o.bbpsBillNumber ? (
+                  <div className="summary-row">
+                    <span>Bill no.</span>
+                    <span>{o.bbpsBillNumber}</span>
+                  </div>
+                ) : null}
+                {o.bbpsCustomerName ? (
+                  <div className="summary-row">
+                    <span>Bill name</span>
+                    <span>{o.bbpsCustomerName}</span>
+                  </div>
+                ) : null}
+                {(o.serviceType === "dth" ||
+                  o.serviceType === "bill" ||
+                  o.serviceType === "fastag") &&
+                o.customerMobile ? (
                   <div className="summary-row">
                     <span>Customer mobile</span>
                     <span>{o.customerMobile}</span>
@@ -419,6 +497,11 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
                     <span>Circle</span>
                     <span>{o.circle}</span>
                   </div>
+                ) : null}
+                {o.bbpsPaymentBy === "gateway" ? (
+                  <p className="pay-note mt-055">
+                    Gateway-only biller — use manual Successful/Failed (wallet Approve disabled).
+                  </p>
                 ) : null}
                 <div className="summary-row summary-row-stack">
                   <span>Amount</span>
@@ -477,7 +560,7 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
                     {d.error && <p className="error-text">{d.error}</p>}
                     {d.status && <p className="pay-note">{d.status}</p>}
                     <div className="btn-row">
-                      {pay2allConfigured ? (
+                      {pay2allConfigured && o.bbpsPaymentBy !== "gateway" ? (
                         <button
                           type="button"
                           className="btn btn-sea"
@@ -489,7 +572,9 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
                             })
                           }
                         >
-                          Approve &amp; Recharge
+                          {o.serviceType === "bill" || o.serviceType === "fastag"
+                            ? "Approve & Pay bill"
+                            : "Approve & Recharge"}
                         </button>
                       ) : (
                         <>

@@ -19,6 +19,32 @@ export const PAY2ALL_ENDPOINTS = {
   PLANS: "/plans",
   PLANS_CIRCLES: "/plans/circles",
   FLIGHTS_SEARCH: "/flights/search",
+  BBPS_CATEGORIES: "/bbps/categories",
+  BBPS_BILLERS: "/bbps/billers",
+  BBPS_FETCH: "/bbps/fetch",
+  BBPS_PAY: "/bbps/pay",
+  BBPS_TRANSACTIONS: "/bbps/transactions",
+};
+
+/**
+ * App menu categories (Bill Payment) + FASTag (Recharge).
+ * Slugs match Pay2All `billerSlug` when possible; resolveCategorySlug remaps aliases.
+ */
+export const BILL_PAYMENT_CATEGORIES = [
+  { slug: "broadband-postpaid", label: "Broadband Postpaid", aliases: ["broadband postpaid", "broadband"] },
+  { slug: "gas", label: "Gas", aliases: ["piped natural gas", "piped gas", "gas"] },
+  { slug: "electricity", label: "Electricity", aliases: ["electricity"] },
+  { slug: "cable-tv", label: "Cable TV", aliases: ["cable tv", "cable"] },
+  { slug: "landline-postpaid", label: "Landline Postpaid", aliases: ["landline postpaid", "landline"] },
+  { slug: "mobile-postpaid", label: "Mobile Postpaid", aliases: ["mobile postpaid", "postpaid"] },
+  { slug: "lpg-gas", label: "LPG Gas", aliases: ["lpg gas", "lpg cylinder", "lpg"] },
+  { slug: "water", label: "Water", aliases: ["water"] },
+];
+
+export const FASTAG_CATEGORY = {
+  slug: "fastag",
+  label: "FASTag",
+  aliases: ["fastag", "fas tag", "fast tag"],
 };
 
 /** Keys that must never leave the server toward customer-facing responses. */
@@ -123,8 +149,16 @@ export function pay2allRechargeType(serviceType) {
 }
 
 /** Stable idempotent client_id for an order (≤64 chars). */
-export function pay2allClientIdForOrder(orderNo) {
+export function pay2allClientIdForOrder(orderNo, serviceType = "mobile") {
+  const st = String(serviceType || "mobile").trim().toLowerCase();
+  if (st === "bill") return `SH-BP-${Number(orderNo)}`.slice(0, 64);
+  if (st === "fastag") return `SH-FT-${Number(orderNo)}`.slice(0, 64);
   return `SH-RC-${Number(orderNo)}`.slice(0, 64);
+}
+
+export function isBbpsServiceType(serviceType) {
+  const st = String(serviceType || "").trim().toLowerCase();
+  return st === "bill" || st === "fastag";
 }
 
 /**
@@ -416,6 +450,401 @@ export function mapPay2allResult(envelope) {
   };
 }
 
+/** Normalize slug for fuzzy category match. */
+function normSlug(s) {
+  return String(s || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[_/]+/g, "-")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-");
+}
+
+/**
+ * Map our menu slug → live Pay2All billerSlug from categories list.
+ * @returns {{ slug: string, name: string } | null}
+ */
+export function resolveCategorySlug(wantedSlug, liveCategories) {
+  const want = normSlug(wantedSlug);
+  const list = Array.isArray(liveCategories) ? liveCategories : [];
+  const exact = list.find((c) => normSlug(c.billerSlug || c.slug) === want);
+  if (exact) {
+    return {
+      slug: String(exact.billerSlug || exact.slug),
+      name: String(exact.name || exact.billerSlug || ""),
+    };
+  }
+  const known =
+    BILL_PAYMENT_CATEGORIES.find((c) => c.slug === want) ||
+    (want === FASTAG_CATEGORY.slug ? FASTAG_CATEGORY : null);
+  const aliases = known
+    ? [known.slug, known.label, ...(known.aliases || [])].map(normSlug)
+    : [want];
+  for (const c of list) {
+    const slug = normSlug(c.billerSlug || c.slug);
+    const name = normSlug(c.name);
+    if (aliases.some((a) => a && (slug === a || name === a || slug.includes(a) || name.includes(a)))) {
+      return { slug: String(c.billerSlug || c.slug), name: String(c.name || c.billerSlug || "") };
+    }
+  }
+  return null;
+}
+
+/** GET /bbps/categories — read-only; never returns wallet/token. */
+export async function pay2allBbpsCategories({ mode } = {}, { fetchImpl } = {}) {
+  const envelope = await pay2allRequest(PAY2ALL_ENDPOINTS.BBPS_CATEGORIES, {
+    method: "GET",
+    mode: mode || pay2allMode(),
+    fetchImpl,
+  });
+  return sanitizeBbpsCategoriesEnvelope(envelope);
+}
+
+export function sanitizeBbpsCategoriesEnvelope(envelope) {
+  const statusId = Number(envelope?.status_id);
+  const message = String(envelope?.message || "").slice(0, 240);
+  const raw = Array.isArray(envelope?.data) ? envelope.data : [];
+  const categories = raw
+    .map((c) => {
+      const slug = String(c?.billerSlug || c?.slug || "").trim().slice(0, 80);
+      const name = String(c?.name || slug).trim().slice(0, 120);
+      if (!slug) return null;
+      return { name, billerSlug: slug };
+    })
+    .filter(Boolean)
+    .slice(0, 80);
+  return {
+    ok: statusId === 1 && categories.length > 0,
+    statusId: Number.isFinite(statusId) ? statusId : 0,
+    message: message || (categories.length ? `${categories.length} categor${categories.length === 1 ? "y" : "ies"}.` : "Categories unavailable."),
+    categories,
+    count: categories.length,
+  };
+}
+
+/** Menu + live availability for Bill Payment / FASTag. */
+export async function pay2allBbpsMenu({ includeFastag = true } = {}, { fetchImpl } = {}) {
+  const live = await pay2allBbpsCategories({}, { fetchImpl });
+  const items = BILL_PAYMENT_CATEGORIES.map((c) => {
+    const resolved = live.ok ? resolveCategorySlug(c.slug, live.categories) : null;
+    return {
+      slug: c.slug,
+      label: c.label,
+      available: Boolean(resolved),
+      liveSlug: resolved?.slug || "",
+      liveName: resolved?.name || "",
+    };
+  });
+  let fastag = null;
+  if (includeFastag) {
+    const resolved = live.ok ? resolveCategorySlug(FASTAG_CATEGORY.slug, live.categories) : null;
+    fastag = {
+      slug: FASTAG_CATEGORY.slug,
+      label: FASTAG_CATEGORY.label,
+      available: Boolean(resolved),
+      liveSlug: resolved?.slug || "",
+      liveName: resolved?.name || "",
+    };
+  }
+  return {
+    ok: live.ok,
+    statusId: live.statusId,
+    message: live.message,
+    blocked: !live.ok,
+    blockReason: live.ok ? "" : live.message,
+    categories: items,
+    fastag,
+    liveCategories: live.categories,
+  };
+}
+
+/** GET /bbps/billers?category= — read-only. */
+export async function pay2allBbpsBillers({ category, mode } = {}, { fetchImpl } = {}) {
+  const cat = String(category || "").trim();
+  if (!cat) {
+    const err = new Error("category is required.");
+    err.status = 400;
+    throw err;
+  }
+  // Resolve menu slug → live slug when possible.
+  let liveSlug = cat;
+  try {
+    const cats = await pay2allBbpsCategories({ mode }, { fetchImpl });
+    if (cats.ok) {
+      const resolved = resolveCategorySlug(cat, cats.categories);
+      if (resolved) liveSlug = resolved.slug;
+    }
+  } catch {
+    /* use requested slug */
+  }
+  const envelope = await pay2allRequest(PAY2ALL_ENDPOINTS.BBPS_BILLERS, {
+    method: "GET",
+    query: { category: liveSlug },
+    mode: mode || pay2allMode(),
+    fetchImpl,
+  });
+  return sanitizeBbpsBillersEnvelope(envelope, liveSlug);
+}
+
+export function sanitizeBbpsBillersEnvelope(envelope, categorySlug = "") {
+  const statusId = Number(envelope?.status_id);
+  const message = String(envelope?.message || "").slice(0, 240);
+  const raw = envelope?.data && typeof envelope.data === "object" ? envelope.data : {};
+  const billersIn = Array.isArray(raw.billers) ? raw.billers : [];
+  const billers = billersIn
+    .map((b) => {
+      const billerId = String(b?.billerId || b?.biller_id || "").trim().slice(0, 80);
+      const billerName = String(b?.billerName || b?.biller_name || "").trim().slice(0, 160);
+      if (!billerId || !billerName) return null;
+      return { billerId, billerName };
+    })
+    .filter(Boolean)
+    .slice(0, 500);
+  return {
+    ok: statusId === 1 && billers.length > 0,
+    statusId: Number.isFinite(statusId) ? statusId : 0,
+    message: message || (billers.length ? `${billers.length} biller(s).` : "Billers unavailable."),
+    category: String(categorySlug || raw.title || "").slice(0, 80),
+    title: String(raw.title || categorySlug || "").slice(0, 120),
+    billers,
+    count: billers.length,
+  };
+}
+
+/** GET /bbps/billers/:billerId — form fields; read-only. */
+export async function pay2allBbpsBillerDetails({ billerId, mode } = {}, { fetchImpl } = {}) {
+  const id = String(billerId || "").trim();
+  if (!id) {
+    const err = new Error("biller_id is required.");
+    err.status = 400;
+    throw err;
+  }
+  const path = `${PAY2ALL_ENDPOINTS.BBPS_BILLERS}/${encodeURIComponent(id)}`;
+  const envelope = await pay2allRequest(path, {
+    method: "GET",
+    mode: mode || pay2allMode(),
+    fetchImpl,
+  });
+  return sanitizeBbpsBillerDetailsEnvelope(envelope);
+}
+
+export function sanitizeBbpsBillerDetailsEnvelope(envelope) {
+  const statusId = Number(envelope?.status_id);
+  const message = String(envelope?.message || "").slice(0, 240);
+  const raw = envelope?.data && typeof envelope.data === "object" ? envelope.data : {};
+  const paramsIn = Array.isArray(raw.params) ? raw.params : [];
+  const params = paramsIn
+    .map((p) => ({
+      paramName: String(p?.paramName || p?.name || "").slice(0, 120),
+      dataType: String(p?.dataType || "ALPHANUMERIC").slice(0, 40),
+      optional: String(p?.optional ?? "false").toLowerCase() === "true",
+      minLength: String(p?.minLength ?? "").slice(0, 10),
+      maxLength: String(p?.maxLength ?? "").slice(0, 10),
+      regex: p?.regex != null ? String(p.regex).slice(0, 200) : "",
+      values: Array.isArray(p?.values)
+        ? p.values.map((v) => String(v).slice(0, 80)).slice(0, 40)
+        : [],
+    }))
+    .filter((p) => p.paramName)
+    .slice(0, 40);
+  const paymentBy = String(raw.payment_by || raw.payment?.paymentBy || "").toLowerCase().slice(0, 20);
+  const walletLimit = raw.payment?.walletLimit && typeof raw.payment.walletLimit === "object"
+    ? {
+        min: Number(raw.payment.walletLimit.min) || null,
+        max: Number(raw.payment.walletLimit.max) || null,
+      }
+    : null;
+  const gatewayLimit = raw.payment?.gatewayLimit && typeof raw.payment.gatewayLimit === "object"
+    ? {
+        min: Number(raw.payment.gatewayLimit.min) || null,
+        max: Number(raw.payment.gatewayLimit.max) || null,
+      }
+    : null;
+  return {
+    ok: statusId === 1 && Boolean(raw.billerId || raw.biller_id),
+    statusId: Number.isFinite(statusId) ? statusId : 0,
+    message: message || "Biller details.",
+    billerId: String(raw.billerId || raw.biller_id || "").slice(0, 80),
+    billerName: String(raw.billerName || raw.biller_name || "").slice(0, 160),
+    fetchRequirement: String(raw.fetchRequirement || "MANDATORY").slice(0, 40),
+    params,
+    paymentBy: paymentBy || "wallet",
+    walletAllowed: paymentBy !== "gateway",
+    walletLimit,
+    gatewayLimit,
+  };
+}
+
+/**
+ * POST /bbps/fetch — read-only (no wallet debit).
+ * Never returns wallet balance.
+ */
+export async function pay2allBbpsFetch(
+  { billerId, params, mobileNumber, mode },
+  { fetchImpl } = {},
+) {
+  const id = String(billerId || "").trim();
+  if (!id) {
+    const err = new Error("biller_id is required.");
+    err.status = 400;
+    throw err;
+  }
+  if (!params || typeof params !== "object" || Array.isArray(params)) {
+    const err = new Error("params object is required.");
+    err.status = 400;
+    throw err;
+  }
+  const cleanParams = {};
+  for (const [k, v] of Object.entries(params)) {
+    const key = String(k).slice(0, 120);
+    if (!key) continue;
+    cleanParams[key] = String(v ?? "").slice(0, 200);
+  }
+  const body = {
+    biller_id: id,
+    params: cleanParams,
+  };
+  const mobile = String(mobileNumber || "").replace(/\D/g, "").slice(0, 10);
+  if (mobile.length === 10) body.mobile_number = mobile;
+
+  const envelope = await pay2allRequest(PAY2ALL_ENDPOINTS.BBPS_FETCH, {
+    method: "POST",
+    body,
+    mode: mode || pay2allMode(),
+    fetchImpl,
+  });
+  return sanitizeBbpsFetchEnvelope(envelope);
+}
+
+export function sanitizeBbpsFetchEnvelope(envelope) {
+  const statusId = Number(envelope?.status_id);
+  const message = String(envelope?.message || "").slice(0, 240);
+  const raw = envelope?.data && typeof envelope.data === "object" ? envelope.data : {};
+  const amountRaw = Number(raw.amount);
+  const amount = Number.isFinite(amountRaw) ? Math.round(amountRaw * 100) / 100 : null;
+  const referenceId = String(raw.referenceId || raw.reference_id || "").slice(0, 120);
+  const ok = statusId === 1 && Boolean(referenceId) && amount != null && amount > 0;
+  return {
+    ok,
+    statusId: Number.isFinite(statusId) ? statusId : 0,
+    message: ok ? message || "Bill fetched." : message || "Bill fetch failed.",
+    amount,
+    /** Integer INR for Pi order (ceil paise). */
+    amountInr: amount != null ? Math.max(1, Math.ceil(amount)) : null,
+    currentBalance: raw.currentBalance != null ? Number(raw.currentBalance) : null,
+    dueDate: raw.dueDate != null ? String(raw.dueDate).slice(0, 40) : "",
+    billDate: raw.billDate != null ? String(raw.billDate).slice(0, 40) : "",
+    customerName: raw.customerName != null ? String(raw.customerName).slice(0, 160) : "",
+    billNumber: raw.billNumber != null ? String(raw.billNumber).slice(0, 80) : "",
+    billPeriod: raw.billPeriod != null ? String(raw.billPeriod).slice(0, 80) : "",
+    referenceId,
+    additionalInfo: Array.isArray(raw.additionalInfo)
+      ? raw.additionalInfo
+          .map((x) => ({
+            name: String(x?.name || x?.key || "").slice(0, 80),
+            value: String(x?.value ?? "").slice(0, 160),
+          }))
+          .filter((x) => x.name)
+          .slice(0, 20)
+      : [],
+  };
+}
+
+/**
+ * POST /bbps/pay — LIVE wallet debit. Admin-only via order submit.
+ * Strips walletBalance from mapped results.
+ */
+export async function pay2allBbpsPay(
+  { clientId, billerId, referenceId, params, amount, mobile, mode },
+  { fetchImpl } = {},
+) {
+  const body = {
+    client_id: String(clientId).slice(0, 64),
+    biller_id: String(billerId).slice(0, 80),
+    reference_id: String(referenceId).slice(0, 120),
+    params: params && typeof params === "object" ? params : {},
+    amount: Number(amount),
+    mobile: String(mobile || "").replace(/\D/g, "").slice(0, 10),
+  };
+  if (!body.client_id || !body.biller_id || !body.reference_id) {
+    const err = new Error("client_id, biller_id and reference_id are required.");
+    err.status = 400;
+    throw err;
+  }
+  if (!Number.isFinite(body.amount) || body.amount <= 0) {
+    const err = new Error("amount must be a positive number.");
+    err.status = 400;
+    throw err;
+  }
+  if (!/^[6-9]\d{9}$/.test(body.mobile)) {
+    const err = new Error("mobile must be a valid 10-digit Indian number.");
+    err.status = 400;
+    throw err;
+  }
+  return pay2allRequest(PAY2ALL_ENDPOINTS.BBPS_PAY, {
+    method: "POST",
+    body,
+    mode: mode || pay2allMode(),
+    fetchImpl,
+  });
+}
+
+/** GET /bbps/transactions/:clientId */
+export async function pay2allBbpsCheckStatus({ clientId, mode } = {}, { fetchImpl } = {}) {
+  const id = String(clientId || "").trim().slice(0, 64);
+  if (!id) {
+    const err = new Error("client_id is required.");
+    err.status = 400;
+    throw err;
+  }
+  const path = `${PAY2ALL_ENDPOINTS.BBPS_TRANSACTIONS}/${encodeURIComponent(id)}`;
+  return pay2allRequest(path, {
+    method: "GET",
+    mode: mode || pay2allMode(),
+    fetchImpl,
+  });
+}
+
+/**
+ * Map BBPS pay / status envelope → same shape as mapPay2allResult.
+ * Never maps walletBalance.
+ */
+export function mapPay2allBbpsResult(envelope) {
+  const topStatus = Number(envelope?.status_id);
+  const data = envelope?.data && typeof envelope.data === "object" ? envelope.data : {};
+  const nestedStatus = Number(data.statusId ?? data.status_id);
+  const statusId = Number.isFinite(nestedStatus) && nestedStatus > 0 ? nestedStatus : topStatus;
+  const message = String(envelope?.message || data.message || data.status || "").slice(0, 400);
+  const txnId = String(data.id || data.txn_id || "").slice(0, 120);
+  const orderId = String(data.orderId || data.order_id || "").slice(0, 120);
+  const utr = String(data.utr || data.reportId || data.report_id || "").slice(0, 120);
+  const transactionId = (utr || txnId || orderId).slice(0, 120);
+
+  let ourStatus = "PROVIDER_PENDING";
+  let refundPending = false;
+  if (statusId === 1) ourStatus = "SUCCESSFUL";
+  else if (statusId === 2) {
+    ourStatus = "FAILED";
+    refundPending = true;
+  } else if (statusId === 3) ourStatus = "PROVIDER_PENDING";
+  else {
+    ourStatus = "FAILED";
+    refundPending = true;
+  }
+
+  return {
+    ourStatus,
+    refundPending,
+    transactionId,
+    txnId,
+    orderId,
+    utr,
+    statusId: Number.isFinite(statusId) ? statusId : 0,
+    message,
+    refunded: refundPending,
+  };
+}
+
 /** Build mock Pay2All responses for tests (UAT digit rules). */
 export function mockPay2allFetchFactory() {
   const store = new Map();
@@ -505,6 +934,169 @@ export function mockPay2allFetchFactory() {
           txn_id: `MOCK-TXN-${clientId}`,
           utr: "MOCKUTRSTATUS",
           mode,
+        },
+      });
+    }
+    if (path.endsWith("/bbps/categories")) {
+      return jsonResponse({
+        status_id: 1,
+        message: "Request successful.",
+        data: [
+          { name: "Electricity", billerSlug: "electricity" },
+          { name: "Water", billerSlug: "water" },
+          { name: "Gas", billerSlug: "gas" },
+          { name: "Broadband Postpaid", billerSlug: "broadband-postpaid" },
+          { name: "Cable TV", billerSlug: "cable-tv" },
+          { name: "Landline Postpaid", billerSlug: "landline-postpaid" },
+          { name: "Mobile Postpaid", billerSlug: "mobile-postpaid" },
+          { name: "LPG Gas", billerSlug: "lpg-gas" },
+          { name: "FASTag", billerSlug: "fastag" },
+        ],
+      });
+    }
+    if (path.includes("/bbps/billers/") && !path.endsWith("/bbps/billers")) {
+      const billerId = decodeURIComponent(path.split("/bbps/billers/")[1] || "");
+      return jsonResponse({
+        status_id: 1,
+        message: "Request successful.",
+        data: {
+          billerId,
+          billerName: `Mock Biller ${billerId}`,
+          fetchRequirement: "MANDATORY",
+          params: [
+            {
+              paramName: "Consumer Number",
+              dataType: "NUMERIC",
+              optional: "false",
+              minLength: "6",
+              maxLength: "16",
+            },
+          ],
+          payment_by: "wallet",
+          payment: {
+            paymentBy: "wallet",
+            walletAllowed: true,
+            walletLimit: { min: 1, max: 500000 },
+            gatewayLimit: { min: 1, max: 200000 },
+          },
+        },
+      });
+    }
+    if (path.endsWith("/bbps/billers") || path.includes("/bbps/billers?")) {
+      const category = u.searchParams.get("category") || "electricity";
+      return jsonResponse({
+        status_id: 1,
+        message: "Request successful.",
+        data: {
+          title: category,
+          billers: [
+            { billerId: `MOCK-${category.toUpperCase()}-1`, billerName: `Mock ${category} 1` },
+            { billerId: `MOCK-${category.toUpperCase()}-2`, billerName: `Mock ${category} 2` },
+          ],
+        },
+      });
+    }
+    if (path.endsWith("/bbps/fetch") && (init.method || "GET").toUpperCase() === "POST") {
+      const body = JSON.parse(init.body || "{}");
+      const consumer = String(body.params?.["Consumer Number"] || "");
+      if (consumer.endsWith("0")) {
+        return jsonResponse({
+          status_id: 2,
+          message: "Bill not found (mock).",
+          data: { ok: false, message: "Bill not found (mock)." },
+        });
+      }
+      return jsonResponse({
+        status_id: 1,
+        message: "Request successful.",
+        data: {
+          ok: true,
+          amount: 540,
+          currentBalance: null,
+          dueDate: "2026-12-20",
+          billDate: "2026-12-01",
+          customerName: "Mock Customer",
+          billNumber: "BILL-MOCK-001",
+          billPeriod: "Monthly",
+          referenceId: `FETCH-${body.biller_id || "X"}`,
+          additionalInfo: [],
+          message: "Successful",
+        },
+      });
+    }
+    if (path.endsWith("/bbps/pay") && (init.method || "GET").toUpperCase() === "POST") {
+      const body = JSON.parse(init.body || "{}");
+      const clientId = String(body.client_id || "");
+      if (store.has(clientId)) return jsonResponse(store.get(clientId));
+      const last = String(body.mobile || "").slice(-1);
+      let status_id = 1;
+      if (last === "1") status_id = 2;
+      else if (last === "2") status_id = 3;
+      const payload =
+        status_id === 1
+          ? {
+              status_id: 1,
+              message: "Payment successful (mock).",
+              data: {
+                id: `MOCK-BILL-${clientId}`,
+                kind: "BILL",
+                status: "SUCCESS",
+                statusId: 1,
+                amount: body.amount,
+                orderId: `MOCK-ORD-${clientId}`,
+                utr: `MOCKUTR${clientId.slice(-6)}`,
+                reportId: `MOCK-RPT-${clientId}`,
+                clientId,
+                message: "Payment successful (mock).",
+                walletBalance: 9999,
+              },
+            }
+          : status_id === 3
+            ? {
+                status_id: 3,
+                message: "PENDING",
+                data: {
+                  id: `MOCK-BILL-${clientId}`,
+                  kind: "BILL",
+                  status: "PENDING",
+                  statusId: 3,
+                  amount: body.amount,
+                  clientId,
+                  walletBalance: 9999,
+                },
+              }
+            : {
+                status_id: 2,
+                message: "Payment failed (mock).",
+                data: {
+                  id: `MOCK-BILL-${clientId}`,
+                  kind: "BILL",
+                  status: "FAILED",
+                  statusId: 2,
+                  amount: body.amount,
+                  clientId,
+                  walletBalance: 9999,
+                },
+              };
+      store.set(clientId, payload);
+      return jsonResponse(payload);
+    }
+    if (path.includes("/bbps/transactions/")) {
+      const clientId = decodeURIComponent(path.split("/bbps/transactions/")[1] || "");
+      if (store.has(clientId)) return jsonResponse(store.get(clientId));
+      return jsonResponse({
+        status_id: 1,
+        message: "SUCCESS",
+        data: {
+          id: `MOCK-BILL-${clientId}`,
+          clientId,
+          status: "SUCCESS",
+          statusId: 1,
+          amount: 540,
+          orderId: `MOCK-ORD-${clientId}`,
+          utr: "MOCKUTRBBPS",
+          reportId: null,
+          message: "Success (mock status).",
         },
       });
     }

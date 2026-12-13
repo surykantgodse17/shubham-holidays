@@ -4,12 +4,18 @@
  */
 import assert from "node:assert/strict";
 import {
+  mapPay2allBbpsResult,
   mapPay2allResult,
   mockPay2allFetchFactory,
+  pay2allBbpsBillers,
+  pay2allBbpsCategories,
+  pay2allBbpsFetch,
+  pay2allBbpsPay,
   pay2allCheckStatus,
   pay2allClientIdForOrder,
   pay2allSubmitRecharge,
   providerIdForCompany,
+  stripPay2allWalletSecrets,
 } from "../server/pay2all.js";
 
 process.env.PAY2ALL_API_TOKEN = "test-token-not-real";
@@ -35,6 +41,8 @@ assert.equal(providerIdForCompany("Sun Direct"), 9);
 ok("provider map (mobile + DTH)");
 
 assert.equal(pay2allClientIdForOrder(1001), "SH-RC-1001");
+assert.equal(pay2allClientIdForOrder(1001, "bill"), "SH-BP-1001");
+assert.equal(pay2allClientIdForOrder(1001, "fastag"), "SH-FT-1001");
 ok("client_id");
 
 const success = await pay2allSubmitRecharge(
@@ -92,5 +100,46 @@ const dth = await pay2allSubmitRecharge(
 assert.equal(dth.status_id, 1);
 assert.equal(mapPay2allResult(dth).ourStatus, "SUCCESSFUL");
 ok("DTH UAT mock submit (type DTH, no wallet)");
+
+const cats = await pay2allBbpsCategories({}, { fetchImpl });
+assert.equal(cats.ok, true);
+assert.ok(cats.categories.some((c) => c.billerSlug === "electricity"));
+assert.ok(cats.categories.some((c) => c.billerSlug === "fastag"));
+ok("BBPS categories mock");
+
+const billers = await pay2allBbpsBillers({ category: "electricity" }, { fetchImpl });
+assert.equal(billers.ok, true);
+assert.ok(billers.billers.length >= 1);
+ok("BBPS billers mock");
+
+const fetched = await pay2allBbpsFetch(
+  {
+    billerId: billers.billers[0].billerId,
+    params: { "Consumer Number": "123456789" },
+    mobileNumber: "9876543210",
+  },
+  { fetchImpl },
+);
+assert.equal(fetched.ok, true);
+assert.equal(fetched.amountInr, 540);
+assert.ok(fetched.referenceId);
+ok("BBPS fetch mock (no wallet debit)");
+
+const paid = await pay2allBbpsPay(
+  {
+    clientId: "SH-BP-MOCK-OK",
+    billerId: billers.billers[0].billerId,
+    referenceId: fetched.referenceId,
+    params: { "Consumer Number": "123456789" },
+    amount: 540,
+    mobile: "9876543210",
+  },
+  { fetchImpl },
+);
+assert.equal(paid.status_id, 1);
+assert.equal(mapPay2allBbpsResult(paid).ourStatus, "SUCCESSFUL");
+const stripped = stripPay2allWalletSecrets(paid);
+assert.equal(stripped?.data?.walletBalance, undefined);
+ok("BBPS pay mock + wallet stripped");
 
 console.log(`\n${passed} checks passed (mock only; Pay2All not called for real).`);
