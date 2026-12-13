@@ -7,6 +7,7 @@ import { fetchBusSeatLayout, recallBus } from "../lib/travelApi";
 import { setCart } from "../lib/storage";
 import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
+import { BusOperatorMark } from "../components/BusOperatorMark";
 
 export function BusBook() {
   const [params] = useSearchParams();
@@ -262,7 +263,7 @@ export function BusBook() {
 
         <aside className="panel">
           <h2>Trip summary</h2>
-          <img src={bus.image} alt="" className="hotel-summary-img" />
+          <BusOperatorMark bus={bus} className="hotel-summary-img" />
           <div className="summary-row">
             <span>Operator</span>
             <span>

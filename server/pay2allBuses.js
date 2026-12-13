@@ -11,8 +11,26 @@ import {
   stripPay2allWalletSecrets,
 } from "./pay2all.js";
 
-const BUS_IMG =
-  "https://images.unsplash.com/photo-1557223562-6c77ef16210f?auto=format&fit=crop&w=900&q=80";
+/** Use a provider HTTPS photo only — never a shared stock bus photo. */
+function pickProviderBusImage(row) {
+  const candidates = [
+    row?.image,
+    row?.imageUrl,
+    row?.image_url,
+    row?.logo,
+    row?.operatorLogo,
+    row?.operator_logo,
+    row?.operatorImage,
+    row?.operator_image,
+  ];
+  for (const raw of candidates) {
+    const u = String(raw || "").trim();
+    if (!/^https:\/\//i.test(u)) continue;
+    if (/pay2all/i.test(u)) continue;
+    return u.slice(0, 500);
+  }
+  return "";
+}
 
 const CITY_SEARCH = {
   DEL: "delhi",
@@ -148,7 +166,7 @@ function mapPay2allBusRow(row, i, { from, to }) {
     price,
     rating: 4.2,
     amenities: Array.isArray(row.amenities) ? row.amenities.slice(0, 8).map(String) : ["AC"],
-    image: BUS_IMG,
+    image: pickProviderBusImage(row),
     live: true,
     tripId,
   };
