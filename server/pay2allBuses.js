@@ -131,29 +131,6 @@ function sanitizePolicy(raw) {
   return s;
 }
 
-/** Only attach rating/reviews when the provider actually sent them. */
-function liveReviews(row) {
-  const rating = Number(row?.rating ?? row?.ratings ?? row?.operatorRating);
-  const reviewCount = Math.max(
-    0,
-    Number(row?.reviewCount ?? row?.review_count ?? row?.totalReviews ?? row?.reviewsCount) || 0,
-  );
-  const reviews = Array.isArray(row?.reviews)
-    ? row.reviews
-        .map((r) => String(r?.text || r?.comment || r || "").replace(/\s+/g, " ").trim().slice(0, 280))
-        .filter((t) => t && !/pay2all/i.test(t))
-        .slice(0, 5)
-        .map((text) => ({ text }))
-    : [];
-  const hasRating = Number.isFinite(rating) && rating > 0 && rating <= 5;
-  if (!hasRating && !reviewCount && !reviews.length) return {};
-  return {
-    ...(hasRating ? { rating: Math.round(rating * 10) / 10 } : {}),
-    ...(reviewCount ? { reviewCount } : {}),
-    ...(reviews.length ? { reviews } : {}),
-  };
-}
-
 function tripSlug(tripId) {
   return String(tripId || "trip")
     .replace(/[^a-zA-Z0-9-]+/g, "-")
@@ -251,7 +228,6 @@ function mapPay2allBusRow(row, i, { from, to }) {
     ...(singleSeats ? { singleSeats } : {}),
     ...(row.isNew || row.new || row.is_new ? { isNew: true } : {}),
     price,
-    ...liveReviews(row),
     amenities,
     ...(policy ? { policy } : {}),
     boardingPoints: mapPoints(row.boardingPoints || row.boarding_points),

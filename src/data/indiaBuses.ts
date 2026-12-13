@@ -38,10 +38,7 @@ export type Bus = {
   isNew?: boolean;
   /** Catalog fare per passenger (INR). */
   price: number;
-  /** Provider rating only — omit when unknown. Never invent. */
   rating?: number;
-  reviewCount?: number;
-  reviews?: { text: string }[];
   amenities: string[];
   policy?: string;
   boardingPoints?: BusPoint[];

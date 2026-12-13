@@ -18,7 +18,7 @@ import {
   type TypeFilter,
 } from "../lib/busResults";
 
-type ExpandKey = "amenities" | "points" | "reviews" | "policy";
+type ExpandKey = "amenities" | "points" | "policy";
 
 const TYPE_OPTS: { id: TypeFilter; label: string }[] = [
   { id: "ac", label: "AC" },
@@ -411,9 +411,6 @@ export function BusResults() {
                           Pickup & drop points
                         </button>
                       ) : null}
-                      <button type="button" onClick={() => void togglePanel(b, "reviews")}>
-                        Ratings & reviews
-                      </button>
                       {b.policy ? (
                         <button type="button" onClick={() => void togglePanel(b, "policy")}>
                           Policies
@@ -441,23 +438,6 @@ export function BusResults() {
                             {dropping.map((p) => `${p.name}${p.time && p.time !== "--:--" ? ` (${p.time})` : ""}`).join(" · ")}
                           </p>
                         ) : null}
-                      </div>
-                    ) : null}
-                    {open === "reviews" ? (
-                      <div className="bus-result-panel">
-                        {b.live && Number.isFinite(b.rating) && (b.rating || 0) > 0 ? (
-                          <p>
-                            {b.rating!.toFixed(1)}
-                            {b.reviewCount ? ` · ${b.reviewCount} review${b.reviewCount === 1 ? "" : "s"}` : ""}
-                          </p>
-                        ) : null}
-                        {b.reviews?.length
-                          ? b.reviews.map((r, i) => <p key={i}>{r.text}</p>)
-                          : b.live && Number.isFinite(b.rating) && (b.rating || 0) > 0
-                            ? null
-                            : (
-                              <p>No reviews yet</p>
-                            )}
                       </div>
                     ) : null}
                     {open === "policy" && b.policy ? (
