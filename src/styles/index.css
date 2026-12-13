@@ -1180,9 +1180,12 @@ p {
 
 .hero-media-mainnet02 {
   background-image: url("/hero-mainnet02.jpg");
-  /* Mountains / cloud sea — the visible airplane is .hero-plane (avoids double-plane) */
-  background-position: center 68%;
-  background-size: cover;
+  /*
+   * Zoom into the mountain / cloud band so the photo's baked-in plane is cropped
+   * out of view. The visible airplane is the dedicated .hero-plane <img>.
+   */
+  background-position: center 100%;
+  background-size: auto 165%;
   background-repeat: no-repeat;
 }
 
@@ -1350,9 +1353,9 @@ p {
     align-self: center;
   }
   .hero-media.hero-media-mainnet02 {
-    /* Stable scenic cover — do not pan/crop for the plane (fragile across aspect ratios) */
-    background-size: cover;
-    background-position: center 58%;
+    /* Tall phones: oversize height + bottom-anchor crops the photo-plane above the fold */
+    background-size: auto 200%;
+    background-position: center 100%;
     animation: none;
     transform: none;
   }
