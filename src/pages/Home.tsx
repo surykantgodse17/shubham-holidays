@@ -16,6 +16,7 @@ import { useI18n } from "../i18n/I18nProvider";
 import type { MessageKey } from "../i18n/messages";
 
 type Tab = "flights" | "hotels" | "recharge" | "bills";
+type RechargeKind = "mobile" | "dth";
 
 export function Home() {
   const navigate = useNavigate();
@@ -32,6 +33,7 @@ export function Home() {
   const [hotelStars, setHotelStars] = useState("4");
   const [hotelAdults, setHotelAdults] = useState("2");
   const [hotelChildren, setHotelChildren] = useState("0");
+  const [rechargeKind, setRechargeKind] = useState<RechargeKind>("mobile");
   const [billCategory, setBillCategory] = useState<BillCategorySlug>("electricity");
 
   const searchTabs: { id: Tab; labelKey: MessageKey }[] = [
@@ -75,6 +77,8 @@ export function Home() {
       navigate(`/hotels/results?${qs.toString()}`);
     } else if (tab === "bills") {
       navigate(`/bills/${billCategory}`);
+    } else if (rechargeKind === "dth") {
+      navigate("/recharge/dth");
     } else {
       navigate("/recharge");
     }
@@ -261,24 +265,57 @@ export function Home() {
           )}
 
           {tab === "recharge" && (
-            <div className="search-grid search-grid-compact">
-              <div className="field">
-                <label htmlFor="q">Recharge</label>
-                <input
-                  id="q"
-                  readOnly
-                  value="Mobile · DTH (Tata Play, Dish, d2h…)"
-                  aria-label="Mobile and DTH recharge"
-                />
+            <div className="recharge-search">
+              <div className="search-tabs search-subtabs" role="tablist" aria-label="Recharge type">
+                {(
+                  [
+                    ["mobile", "Mobile Recharge"],
+                    ["dth", "DTH"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={rechargeKind === id}
+                    onClick={() => setRechargeKind(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
-              <div className="btn-row">
-                <button className="btn btn-primary" type="submit">
-                  Mobile Recharge
-                </button>
-                <Link to="/recharge/dth" className="btn btn-ghost">
-                  DTH Recharge
-                </Link>
-              </div>
+
+              {rechargeKind === "mobile" ? (
+                <div className="search-grid search-grid-compact">
+                  <div className="field">
+                    <label htmlFor="q">Prepaid mobile</label>
+                    <input
+                      id="q"
+                      readOnly
+                      value="Airtel · Vi (Vodafone) · Jio"
+                      aria-label="Prepaid operators Airtel, Vi, and Jio"
+                    />
+                  </div>
+                  <button className="btn btn-primary" type="submit">
+                    Open Mobile Recharge
+                  </button>
+                </div>
+              ) : (
+                <div className="search-grid search-grid-compact">
+                  <div className="field">
+                    <label htmlFor="dth-q">DTH operators</label>
+                    <input
+                      id="dth-q"
+                      readOnly
+                      value="Tata Play · Airtel Digital · Dish TV · d2h · Sun Direct"
+                      aria-label="DTH operators Tata Play, Airtel Digital, Dish TV, d2h, and Sun Direct"
+                    />
+                  </div>
+                  <button className="btn btn-primary" type="submit">
+                    Open DTH Recharge
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
