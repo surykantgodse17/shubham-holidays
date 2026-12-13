@@ -1337,9 +1337,9 @@ p {
    * Oversize the bg so we can pan the airplane into the logo→title gap.
    */
   .hero-media.hero-media-mainnet02 {
-    /* Oversize + high Y% pans the mid-image plane up into the logo→title gap */
-    background-size: auto 170%;
-    background-position: 40% 78%;
+    /* Mild oversize (not 170%) so whole plane fits; high Y% lifts mid-image plane into the gap */
+    background-size: auto 128%;
+    background-position: 36% 92%;
     /* Kill vertical drift on mobile so the plane stays in the gap */
     animation: none;
     transform: none;
