@@ -40,13 +40,6 @@ export type Bus = {
   tripId?: string;
 };
 
-const BUS_IMG =
-  "https://images.unsplash.com/photo-1557223562-6c77ef16210f?auto=format&fit=crop&w=900&q=80";
-const BUS_IMG_2 =
-  "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=900&q=80";
-const BUS_IMG_3 =
-  "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=900&q=80";
-
 /** Seed routes — mirrored in server/catalog.js for Pi pricing. */
 export const indiaBuses: Bus[] = [
   {
@@ -63,7 +56,7 @@ export const indiaBuses: Bus[] = [
     price: 1899,
     rating: 4.5,
     amenities: ["Wi‑Fi", "Blanket", "Charging point", "Water bottle"],
-    image: BUS_IMG,
+    image: "",
   },
   {
     id: "bus-del-bom-2",
@@ -79,7 +72,7 @@ export const indiaBuses: Bus[] = [
     price: 1599,
     rating: 4.2,
     amenities: ["Blanket", "Charging point"],
-    image: BUS_IMG_2,
+    image: "",
   },
   {
     id: "bus-bom-pnq-1",
@@ -95,7 +88,7 @@ export const indiaBuses: Bus[] = [
     price: 499,
     rating: 4.4,
     amenities: ["Charging point", "Water bottle"],
-    image: BUS_IMG_3,
+    image: "",
   },
   {
     id: "bus-bom-pnq-2",
@@ -111,7 +104,7 @@ export const indiaBuses: Bus[] = [
     price: 349,
     rating: 4.0,
     amenities: ["Water bottle"],
-    image: BUS_IMG,
+    image: "",
   },
   {
     id: "bus-del-jai-1",
@@ -127,7 +120,7 @@ export const indiaBuses: Bus[] = [
     price: 699,
     rating: 4.3,
     amenities: ["Wi‑Fi", "Charging point"],
-    image: BUS_IMG_2,
+    image: "",
   },
   {
     id: "bus-del-jai-2",
@@ -143,7 +136,7 @@ export const indiaBuses: Bus[] = [
     price: 899,
     rating: 4.6,
     amenities: ["Blanket", "Charging point", "Water bottle"],
-    image: BUS_IMG_3,
+    image: "",
   },
   {
     id: "bus-blr-maa-1",
@@ -159,7 +152,7 @@ export const indiaBuses: Bus[] = [
     price: 1199,
     rating: 4.5,
     amenities: ["Wi‑Fi", "Blanket", "Charging point"],
-    image: BUS_IMG,
+    image: "",
   },
   {
     id: "bus-blr-maa-2",
@@ -175,7 +168,7 @@ export const indiaBuses: Bus[] = [
     price: 849,
     rating: 4.1,
     amenities: ["Charging point", "Water bottle"],
-    image: BUS_IMG_2,
+    image: "",
   },
   {
     id: "bus-hyd-blr-1",
@@ -191,7 +184,7 @@ export const indiaBuses: Bus[] = [
     price: 1299,
     rating: 4.7,
     amenities: ["Wi‑Fi", "Blanket", "Charging point", "Water bottle"],
-    image: BUS_IMG_3,
+    image: "",
   },
   {
     id: "bus-hyd-blr-2",
@@ -207,7 +200,7 @@ export const indiaBuses: Bus[] = [
     price: 799,
     rating: 4.2,
     amenities: ["Charging point"],
-    image: BUS_IMG,
+    image: "",
   },
   {
     id: "bus-amd-bom-1",
@@ -223,7 +216,7 @@ export const indiaBuses: Bus[] = [
     price: 1099,
     rating: 4.4,
     amenities: ["Blanket", "Charging point", "Water bottle"],
-    image: BUS_IMG_2,
+    image: "",
   },
   {
     id: "bus-bom-goi-1",
@@ -239,7 +232,7 @@ export const indiaBuses: Bus[] = [
     price: 1399,
     rating: 4.5,
     amenities: ["Blanket", "Charging point", "Water bottle"],
-    image: BUS_IMG_3,
+    image: "",
   },
   {
     id: "bus-del-lko-1",
@@ -255,7 +248,7 @@ export const indiaBuses: Bus[] = [
     price: 999,
     rating: 4.3,
     amenities: ["Blanket", "Charging point"],
-    image: BUS_IMG,
+    image: "",
   },
   {
     id: "bus-pnq-goi-1",
@@ -271,7 +264,7 @@ export const indiaBuses: Bus[] = [
     price: 1499,
     rating: 4.6,
     amenities: ["Wi‑Fi", "Blanket", "Charging point"],
-    image: BUS_IMG_2,
+    image: "",
   },
   {
     id: "bus-jai-amd-1",
@@ -287,7 +280,7 @@ export const indiaBuses: Bus[] = [
     price: 899,
     rating: 4.1,
     amenities: ["Charging point", "Water bottle"],
-    image: BUS_IMG_3,
+    image: "",
   },
   {
     id: "bus-maa-hyd-1",
@@ -303,7 +296,7 @@ export const indiaBuses: Bus[] = [
     price: 1199,
     rating: 4.4,
     amenities: ["Blanket", "Charging point", "Water bottle"],
-    image: BUS_IMG,
+    image: "",
   },
 ];
 

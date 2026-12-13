@@ -5,7 +5,7 @@ import { formatPiUsdRate } from "../lib/pi";
 import { fetchBuses, rememberBus, type TravelSource } from "../lib/travelApi";
 import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
-import { BusOperatorMark } from "../components/BusOperatorMark";
+import { isRealBusPhoto } from "../lib/busPhoto";
 
 export function BusResults() {
   const [params] = useSearchParams();
@@ -137,9 +137,11 @@ export function BusResults() {
               {results.map((b) => (
                 <article
                   key={b.id}
-                  className={`result-card hotel-card${selected === b.id ? " selected" : ""}`}
+                  className={`result-card hotel-card${isRealBusPhoto(b.image) ? "" : " bus-card--no-photo"}${selected === b.id ? " selected" : ""}`}
                 >
-                  <BusOperatorMark bus={b} />
+                  {isRealBusPhoto(b.image) ? (
+                    <img src={b.image} alt="" loading="lazy" />
+                  ) : null}
                   <div className="result-main">
                     <h3>
                       {b.operator} · {b.busNo}
