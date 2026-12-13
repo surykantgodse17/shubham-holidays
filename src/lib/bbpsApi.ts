@@ -71,12 +71,15 @@ export async function fetchBbpsMenu(): Promise<{
 }> {
   try {
     const { data } = await bbpsGet("purpose=bbps-menu");
+    const ok = Boolean(data?.ok);
+    const blocked = Boolean(data?.blocked) || !ok;
     return {
-      ok: Boolean(data?.ok),
-      blocked: Boolean(data?.blocked) || !data?.ok,
+      ok,
+      blocked,
       categories: Array.isArray(data?.categories) ? data.categories : [],
       fastag: data?.fastag || null,
-      error: data?.error || data?.message || data?.blockReason || "",
+      // Only surface errors when the request failed — avoid leaking internal status messages.
+      error: ok ? "" : data?.error || data?.message || data?.blockReason || "",
     };
   } catch {
     return {
