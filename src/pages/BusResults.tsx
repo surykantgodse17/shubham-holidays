@@ -5,6 +5,7 @@ import { formatPiUsdRate } from "../lib/pi";
 import { fetchBuses, rememberBus, type TravelSource } from "../lib/travelApi";
 import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
+import { BusOperatorMark } from "../components/BusOperatorMark";
 
 export function BusResults() {
   const [params] = useSearchParams();
@@ -138,7 +139,7 @@ export function BusResults() {
                   key={b.id}
                   className={`result-card hotel-card${selected === b.id ? " selected" : ""}`}
                 >
-                  <img src={b.image} alt="" loading="lazy" />
+                  <BusOperatorMark bus={b} />
                   <div className="result-main">
                     <h3>
                       {b.operator} · {b.busNo}
