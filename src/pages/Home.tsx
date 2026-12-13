@@ -12,6 +12,7 @@ import {
 } from "../data/mock";
 
 type Tab = "flights" | "hotels" | "recharge" | "bills";
+type RechargeKind = "mobile" | "dth";
 
 export function Home() {
   const navigate = useNavigate();
@@ -21,6 +22,7 @@ export function Home() {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [city, setCity] = useState("GOI");
   const [guests, setGuests] = useState("2");
+  const [rechargeKind, setRechargeKind] = useState<RechargeKind>("mobile");
   const [billCategory, setBillCategory] = useState<BillCategorySlug>("electricity");
 
   function onSearch(e: FormEvent) {
@@ -31,6 +33,8 @@ export function Home() {
       navigate(`/hotels/results?city=${city}&checkin=${date}&guests=${guests}`);
     } else if (tab === "bills") {
       navigate(`/bills/${billCategory}`);
+    } else if (rechargeKind === "dth") {
+      navigate("/recharge/dth");
     } else {
       navigate("/recharge");
     }
@@ -51,7 +55,7 @@ export function Home() {
               [
                 ["flights", "Flights"],
                 ["hotels", "Hotels"],
-                ["recharge", "Mobile Recharge"],
+                ["recharge", "Recharge"],
                 ["bills", "Bill Payment"],
               ] as const
             ).map(([id, label]) => (
@@ -152,25 +156,57 @@ export function Home() {
           )}
 
           {tab === "recharge" && (
-            <div className="search-grid search-grid-compact">
-              <div className="field">
-                <label htmlFor="q">Prepaid mobile</label>
-                <input
-                  id="q"
-                  readOnly
-                  value="Airtel · Vi (Vodafone) · Jio"
-                  aria-label="Prepaid operators Airtel, Vi, and Jio"
-                />
+            <div className="recharge-search">
+              <div className="search-tabs search-subtabs" role="tablist" aria-label="Recharge type">
+                {(
+                  [
+                    ["mobile", "Mobile Recharge"],
+                    ["dth", "DTH"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={rechargeKind === id}
+                    onClick={() => setRechargeKind(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
-              <button className="btn btn-primary" type="submit">
-                Open Mobile Recharge
-              </button>
-              <p className="pay-note" style={{ gridColumn: "1 / -1", margin: 0 }}>
-                Looking for TV?{" "}
-                <Link to="/recharge/dth" onClick={(e) => e.stopPropagation()}>
-                  DTH Recharge
-                </Link>
-              </p>
+
+              {rechargeKind === "mobile" ? (
+                <div className="search-grid search-grid-compact">
+                  <div className="field">
+                    <label htmlFor="q">Prepaid mobile</label>
+                    <input
+                      id="q"
+                      readOnly
+                      value="Airtel · Vi (Vodafone) · Jio"
+                      aria-label="Prepaid operators Airtel, Vi, and Jio"
+                    />
+                  </div>
+                  <button className="btn btn-primary" type="submit">
+                    Open Mobile Recharge
+                  </button>
+                </div>
+              ) : (
+                <div className="search-grid search-grid-compact">
+                  <div className="field">
+                    <label htmlFor="dth-q">DTH operators</label>
+                    <input
+                      id="dth-q"
+                      readOnly
+                      value="Tata Play · Airtel Digital · Dish TV · d2h · Sun Direct"
+                      aria-label="DTH operators Tata Play, Airtel Digital, Dish TV, d2h, and Sun Direct"
+                    />
+                  </div>
+                  <button className="btn btn-primary" type="submit">
+                    Open DTH Recharge
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
