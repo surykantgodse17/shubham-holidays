@@ -24,7 +24,7 @@ export function Buses() {
   return (
     <div className="page">
       <div className="shell page-hero">
-        <span className="eyebrow">Bus Booking</span>
+        <span className="eyebrow">Bus</span>
         <h1>Find a coach</h1>
         <p>Choose your route and travel date, then pick a coach and continue to booking.</p>
         <Steps

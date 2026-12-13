@@ -11,7 +11,7 @@ import {
   internationalPackages,
 } from "../data/mock";
 
-type Tab = "flights" | "hotels" | "recharge" | "bills";
+type Tab = "flights" | "hotels" | "bus" | "recharge" | "bills";
 type RechargeKind = "mobile" | "dth";
 
 export function Home() {
@@ -22,6 +22,9 @@ export function Home() {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [city, setCity] = useState("GOI");
   const [guests, setGuests] = useState("2");
+  const [busFrom, setBusFrom] = useState("BOM");
+  const [busTo, setBusTo] = useState("GOI");
+  const [passengers, setPassengers] = useState("1");
   const [rechargeKind, setRechargeKind] = useState<RechargeKind>("mobile");
   const [billCategory, setBillCategory] = useState<BillCategorySlug>("electricity");
 
@@ -31,6 +34,10 @@ export function Home() {
       navigate(`/flights/results?from=${from}&to=${to}&date=${date}&guests=${guests}`);
     } else if (tab === "hotels") {
       navigate(`/hotels/results?city=${city}&checkin=${date}&guests=${guests}`);
+    } else if (tab === "bus") {
+      navigate(
+        `/buses/results?from=${busFrom}&to=${busTo}&date=${date}&passengers=${passengers}`,
+      );
     } else if (tab === "bills") {
       navigate(`/bills/${billCategory}`);
     } else if (rechargeKind === "dth") {
@@ -55,6 +62,7 @@ export function Home() {
               [
                 ["flights", "Flights"],
                 ["hotels", "Hotels"],
+                ["bus", "Bus"],
                 ["recharge", "Recharge"],
                 ["bills", "Bill Payment"],
               ] as const
@@ -151,6 +159,62 @@ export function Home() {
               </div>
               <button className="btn btn-primary" type="submit">
                 Find stays
+              </button>
+            </div>
+          )}
+
+          {tab === "bus" && (
+            <div className="search-grid">
+              <div className="field">
+                <label htmlFor="bus-from">From</label>
+                <select
+                  id="bus-from"
+                  value={busFrom}
+                  onChange={(e) => setBusFrom(e.target.value)}
+                >
+                  {cities.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name} ({c.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="bus-to">To</label>
+                <select id="bus-to" value={busTo} onChange={(e) => setBusTo(e.target.value)}>
+                  {cities.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name} ({c.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="bus-date">Travel date</label>
+                <input
+                  id="bus-date"
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="bus-passengers">Passengers</label>
+                <select
+                  id="bus-passengers"
+                  value={passengers}
+                  onChange={(e) => setPassengers(e.target.value)}
+                >
+                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button className="btn btn-primary" type="submit">
+                Search buses
               </button>
             </div>
           )}

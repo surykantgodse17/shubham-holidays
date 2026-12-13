@@ -127,7 +127,7 @@ export function Checkout() {
             Hotels
           </Link>
           <Link to="/buses" className="btn btn-ghost">
-            Bus Booking
+            Bus
           </Link>
           <Link to="/explore" className="btn btn-ghost">
             Explore
