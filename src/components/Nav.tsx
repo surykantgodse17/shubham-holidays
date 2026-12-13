@@ -72,7 +72,7 @@ export function Nav({ belowHero = false }: NavProps) {
             Hotels
           </NavLink>
           <NavLink to="/buses" onClick={closeAll}>
-            Bus Booking
+            Bus
           </NavLink>
           <div
             className={`nav-item-has-sub${rechargeOpen ? " open" : ""}${rechargeActive ? " active" : ""}`}
