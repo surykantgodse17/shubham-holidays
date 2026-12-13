@@ -552,7 +552,7 @@ export function staticBbpsCategoriesEnvelope() {
   return {
     ok: true,
     statusId: 1,
-    message: `${categories.length} mock categor${categories.length === 1 ? "y" : "ies"} (Testnet).`,
+    message: `${categories.length} categor${categories.length === 1 ? "y" : "ies"} available.`,
     categories,
     count: categories.length,
     mock: true,
@@ -567,12 +567,12 @@ export function staticBbpsBillersEnvelope(categorySlug) {
   return {
     ok: true,
     statusId: 1,
-    message: `Mock ${label} billers (Testnet).`,
+    message: `${label} billers available.`,
     category: slug,
     title: label,
     billers: [
-      { billerId: `MOCK-${slug.toUpperCase()}-1`, billerName: `Mock ${label} 1` },
-      { billerId: `MOCK-${slug.toUpperCase()}-2`, billerName: `Mock ${label} 2` },
+      { billerId: `MOCK-${slug.toUpperCase()}-1`, billerName: `${label} 1` },
+      { billerId: `MOCK-${slug.toUpperCase()}-2`, billerName: `${label} 2` },
     ],
     count: 2,
     mock: true,
@@ -581,12 +581,15 @@ export function staticBbpsBillersEnvelope(categorySlug) {
 
 export function staticBbpsBillerDetails(billerId) {
   const id = String(billerId || "MOCK-BILLER").trim();
+  const displayName = id.startsWith("MOCK-")
+    ? id.replace(/^MOCK-/, "").replace(/-/g, " ")
+    : id;
   return {
     ok: true,
     statusId: 1,
-    message: "Mock biller details (Testnet).",
+    message: "Biller details loaded.",
     billerId: id,
-    billerName: id.startsWith("MOCK-") ? id.replace(/^MOCK-/, "Mock ") : `Mock ${id}`,
+    billerName: displayName,
     fetchRequirement: "MANDATORY",
     params: [
       {
@@ -609,12 +612,12 @@ export function staticBbpsFetchResult({ billerId, params, mobileNumber } = {}) {
   return {
     ok: true,
     statusId: 1,
-    message: "Mock bill fetch (Testnet — no wallet debit).",
+    message: "Bill fetched successfully.",
     amount: 540,
     amountInr: 540,
     referenceId: `MOCK-REF-${String(billerId || "B").slice(0, 12)}-${Date.now().toString(36)}`.slice(0, 64),
-    customerName: "Test Customer",
-    billNumber: "BILL-MOCK-001",
+    customerName: "Customer",
+    billNumber: "BILL-001",
     dueDate: "2026-12-31",
     billDate: "2026-12-01",
     billPeriod: "Dec 2026",

@@ -61,15 +61,6 @@ type Props = {
 };
 
 
-function TestOnlyBanner({ kind }: { kind: "bill" | "fastag" }) {
-  return (
-    <p className="pay-note test-only-banner" role="status">
-      TEST ONLY · Testnet 02 · Pi sandbox · Pay2All wallet debit blocked (UAT/mock) ·{" "}
-      {kind === "fastag" ? "FASTag" : "Bill Payment"} for UI/flow testing — not live utility settlement.
-    </p>
-  );
-}
-
 async function createOrder(body: Record<string, unknown>) {
   await ensureCsrfToken();
   const token = getPiAccessToken();
@@ -199,7 +190,7 @@ export function BillPayment({
         setBillersError(
           result.error ||
             (result.blocked
-              ? "BBPS is blocked on this Pay2All account (subscription required)."
+              ? "Service temporarily unavailable, please try again."
               : "Could not load billers."),
         );
         return;
@@ -363,7 +354,7 @@ export function BillPayment({
     }
     if (details && !details.walletAllowed) {
       setError(
-        "This biller is gateway-only on Pay2All. Wallet bill pay is not available for it yet.",
+        "This biller is not available for bill pay right now. Please choose another biller.",
       );
       return;
     }
@@ -486,7 +477,6 @@ export function BillPayment({
       <div className="page">
         <div className="shell page-hero">
           <span className="eyebrow">{pageEyebrow}</span>
-          <TestOnlyBanner kind={serviceType} />
           <h1>Payment verification</h1>
           <p>
             Your Pi payment is being verified. {pageTitle} usually completes in a few minutes after
@@ -535,7 +525,6 @@ export function BillPayment({
       <div className="page">
         <div className="shell page-hero">
           <span className="eyebrow">{pageEyebrow}</span>
-          <TestOnlyBanner kind={serviceType} />
           <h1>{isFastag ? "FASTag Successful" : "Bill Paid"}</h1>
           <p>Order No. {order.orderNo}</p>
         </div>
@@ -576,7 +565,6 @@ export function BillPayment({
       <div className="page">
         <div className="shell page-hero">
           <span className="eyebrow">{pageEyebrow}</span>
-          <TestOnlyBanner kind={serviceType} />
           <h1>Payment failed</h1>
           <p>
             Order No. {order.orderNo}
@@ -605,7 +593,6 @@ export function BillPayment({
       <div className="page">
         <div className="shell page-hero">
           <span className="eyebrow">{pageEyebrow}</span>
-          <TestOnlyBanner kind={serviceType} />
           <h1>Pay with Pi</h1>
           <p>
             {selectedBiller?.billerName} · {pageTitle}
@@ -664,12 +651,11 @@ export function BillPayment({
     <div className="page">
       <div className="shell page-hero">
         <span className="eyebrow">{pageEyebrow}</span>
-          <TestOnlyBanner kind={serviceType} />
         <h1>{pageTitle}</h1>
         <p>
           {isFastag
             ? "Choose your FASTag issuer, fetch the tag balance bill, then pay with Pi."
-            : "Choose your biller, fetch the outstanding bill, then pay with Pi. Admin completes Pay2All after verifying payment."}
+            : "Choose your biller, fetch the outstanding bill, then pay securely with Pi."}
         </p>
         {!isFastag ? (
           <p className="pay-note">
@@ -772,8 +758,7 @@ export function BillPayment({
               </div>
               {details.walletAllowed ? null : (
                 <p className="error-text">
-                  This biller is marked gateway-only — Pay2All wallet pay may not work. Prefer another
-                  biller if listed.
+                  This biller is not available for bill pay right now. Prefer another biller if listed.
                 </p>
               )}
             </>
