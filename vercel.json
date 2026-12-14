@@ -31,6 +31,22 @@
       ]
     },
     {
+      "source": "/demo/shubham-holidays-demo-landscape-1080p.mp4",
+      "headers": [
+        { "key": "Content-Type", "value": "video/mp4" },
+        { "key": "Content-Disposition", "value": "attachment; filename=\"shubham-holidays-demo-landscape-1080p.mp4\"" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    },
+    {
+      "source": "/demo/shubham-holidays-demo-vertical.mp4",
+      "headers": [
+        { "key": "Content-Type", "value": "video/mp4" },
+        { "key": "Content-Disposition", "value": "attachment; filename=\"shubham-holidays-demo-vertical.mp4\"" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    },
+    {
       "source": "/((?!validation-key\\.txt$).*)",
       "headers": [
         {
