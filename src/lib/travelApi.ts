@@ -41,8 +41,7 @@ function sampleFlightResponse(from: string, to: string): FlightSearchResponse {
   const matched = sampleFlights.filter((f) => f.from === origin && f.to === dest);
   return {
     source: "sample",
-    message:
-      "Live flight search needs AMADEUS_CLIENT_ID and AMADEUS_CLIENT_SECRET. Showing sample data until those are set.",
+    message: "Sample fares — labelled until live flight search is available.",
     piRate: PI_RATE,
     flights: matched,
   };

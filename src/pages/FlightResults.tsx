@@ -1,74 +1,89 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { cityName, type Flight } from "../data/mock";
-import { formatCatalogPi } from "../lib/pi";
+import { cityName, type Flight, type FlightFareOption } from "../data/mock";
 import { formatPiUsdRate } from "../lib/pi";
 import { fetchFlights, rememberFlight, type TravelSource } from "../lib/travelApi";
-import { PiGcvPrice } from "../components/PiGcvPrice";
+import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
+import {
+  airlineInitials,
+  dayLabel,
+  sortFlights,
+  stopsLabel,
+  timeBucketOf,
+  type FlightSort,
+  type TimeBucket,
+} from "../lib/flightResults";
 
-function tripLabel(trip: string) {
-  if (trip === "roundtrip") return "Round trip";
-  return "One way";
-}
+const TIME_OPTS: { id: TimeBucket; label: string }[] = [
+  { id: "before6", label: "Before 6 AM" },
+  { id: "am", label: "6 AM – 12 PM" },
+  { id: "pm", label: "12 – 6 PM" },
+  { id: "after6", label: "After 6 PM" },
+];
 
-function defaultBaggage(flight: Flight) {
-  return (
-    flight.baggage ?? {
-      cabin: "7 kg cabin bag",
-      checked: flight.cabin === "Business" ? "30 kg checked baggage" : "15 kg checked baggage",
-    }
-  );
-}
+const SORT_OPTS: { id: FlightSort; label: string }[] = [
+  { id: "cheapest", label: "Cheapest" },
+  { id: "fastest", label: "Fastest" },
+  { id: "departure", label: "Departure" },
+];
 
-function flightSegments(flight: Flight) {
-  if (flight.segments?.length) return flight.segments;
-  return [
-    {
-      from: flight.from,
-      to: flight.to,
-      depart: flight.depart,
-      arrive: flight.arrive,
-      flightNo: flight.flightNo,
-      duration: flight.duration,
-    },
-  ];
+function fareCount(flight: Flight) {
+  return Math.max(1, flight.fareOptions?.length || 1);
 }
 
 export function FlightResults() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const from = params.get("from") ?? "DEL";
-  const to = params.get("to") ?? "GOI";
-  const date = params.get("date") ?? "";
-  const returnDate = params.get("return") ?? "";
-  const trip = params.get("trip") === "roundtrip" ? "roundtrip" : "oneway";
-  const guests = params.get("guests") ?? "1";
-  const [nonstop, setNonstop] = useState(() => params.get("nonstop") === "1");
-  const [selected, setSelected] = useState<string | null>(null);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const from = (params.get("from") || "DEL").toUpperCase();
+  const to = (params.get("to") || "BOM").toUpperCase();
+  const date = params.get("date") || "";
+  const returnDate = params.get("return") || params.get("returnDate") || "";
+  const adults = params.get("adults") || params.get("guests") || "1";
+  const children = params.get("children") || "0";
+  const infants = params.get("infants") || "0";
+  const cabinClass = params.get("cabin") || params.get("cabinClass") || "Economy";
+
   const [flights, setFlights] = useState<Flight[]>([]);
   const [source, setSource] = useState<TravelSource>("sample");
   const [message, setMessage] = useState("Searching flights…");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    setNonstop(params.get("nonstop") === "1");
-  }, [params]);
+  const [sort, setSort] = useState<FlightSort>("cheapest");
+  const [stops, setStops] = useState<number[]>([]);
+  const [times, setTimes] = useState<TimeBucket[]>([]);
+  const [airlines, setAirlines] = useState<string[]>([]);
+  const [maxPrice, setMaxPrice] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [openFares, setOpenFares] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError("");
-    setSelected(null);
-    setDetailsOpen(false);
-    fetchFlights({ from, to, date, adults: guests })
+    setOpenFares(null);
+    fetchFlights({
+      from,
+      to,
+      date,
+      adults,
+      children,
+      infants,
+      returnDate: returnDate || undefined,
+      cabinClass,
+    })
       .then((data) => {
         if (cancelled) return;
-        setFlights(data.flights || []);
+        const list = data.flights || [];
+        setFlights(list);
         setSource(data.source);
-        setMessage(data.message || (data.source === "live" ? "Live flight results" : "Sample flight data"));
+        setMessage(data.message || "Flights · Pi Payment Only");
+        const hi = list.reduce((m, f) => Math.max(m, f.price || 0), 0);
+        setMaxPrice(hi);
+        setStops([]);
+        setTimes([]);
+        setAirlines([]);
+        setSort("cheapest");
       })
       .catch((err) => {
         if (cancelled) return;
@@ -83,60 +98,199 @@ export function FlightResults() {
     return () => {
       cancelled = true;
     };
-  }, [from, to, date, guests]);
+  }, [from, to, date, adults, children, infants, returnDate, cabinClass]);
 
-  const results = useMemo(() => {
-    let list = flights;
-    if (nonstop) list = list.filter((f) => f.stops === 0);
-    return [...list].sort((a, b) => a.price - b.price);
-  }, [flights, nonstop]);
+  const priceBounds = useMemo(() => {
+    if (!flights.length) return { min: 0, max: 0 };
+    return {
+      min: flights.reduce((m, f) => Math.min(m, f.price || 0), flights[0]!.price),
+      max: flights.reduce((m, f) => Math.max(m, f.price || 0), 0),
+    };
+  }, [flights]);
 
-  const selectedFlight = useMemo(
-    () => (selected ? flights.find((f) => f.id === selected) ?? null : null),
-    [flights, selected],
-  );
+  const airlineStats = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const f of flights) {
+      const name = f.airline || "Airline";
+      const prev = map.get(name);
+      if (prev == null || f.price < prev) map.set(name, f.price);
+    }
+    return [...map.entries()].sort((a, b) => a[1] - b[1]);
+  }, [flights]);
 
-  const routeSummary = `${cityName(from)} → ${cityName(to)}`;
+  const filtered = useMemo(() => {
+    const cap = maxPrice || priceBounds.max;
+    return sortFlights(
+      flights.filter((f) => {
+        if (cap && f.price > cap) return false;
+        if (stops.length) {
+          const bucket = f.stops <= 0 ? 0 : f.stops === 1 ? 1 : 2;
+          if (!stops.includes(bucket)) return false;
+        }
+        if (times.length && !times.includes(timeBucketOf(f))) return false;
+        if (airlines.length && !airlines.includes(f.airline)) return false;
+        return true;
+      }),
+      sort,
+    );
+  }, [flights, maxPrice, priceBounds.max, stops, times, airlines, sort]);
 
-  function selectFlight(id: string) {
-    setSelected(id);
-    setDetailsOpen(true);
+  function toggleStop(n: number) {
+    setStops((prev) => (prev.includes(n) ? prev.filter((x) => x !== n) : [...prev, n]));
+  }
+  function toggleTime(id: TimeBucket) {
+    setTimes((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+  function toggleAirline(name: string) {
+    setAirlines((prev) => (prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name]));
   }
 
-  function continueBook() {
-    if (!selected) return;
-    const flight = flights.find((f) => f.id === selected);
-    if (!flight) return;
-    rememberFlight(flight);
-    const qs = new URLSearchParams({ id: selected, date, guests, trip });
+  function continueWithFare(flight: Flight, fare?: FlightFareOption) {
+    const chosen = fare
+      ? {
+          ...flight,
+          id: fare.id || flight.id,
+          price: fare.price,
+          resultIndex: fare.resultIndex || flight.resultIndex,
+          fareName: fare.fareName,
+          baggage: fare.baggage || flight.baggage,
+          cabin: (fare.cabin as Flight["cabin"]) || flight.cabin,
+        }
+      : flight;
+    rememberFlight(chosen);
+    const qs = new URLSearchParams({
+      id: chosen.id,
+      from,
+      to,
+      date,
+      guests: adults,
+      adults,
+      children,
+      infants,
+      cabin: cabinClass,
+    });
     if (returnDate) qs.set("return", returnDate);
-    if (nonstop) qs.set("nonstop", "1");
     navigate(`/flights/book?${qs.toString()}`);
   }
 
+  const editQs = new URLSearchParams({
+    from,
+    to,
+    date,
+    adults,
+    children,
+    infants,
+    cabin: cabinClass,
+  });
+  if (returnDate) editQs.set("return", returnDate);
+  const travellers =
+    Number(adults || 1) + Number(children || 0) + Number(infants || 0) || 1;
+  const n = filtered.length;
+  const sortHint =
+    sort === "fastest" ? "Sorted by shortest duration" : sort === "departure" ? "Sorted by departure time" : "Sorted by lowest price";
+
+  const filterBody = (
+    <>
+      <h3>Filters</h3>
+      <fieldset className="filter-group mt-1">
+        <legend>STOPS</legend>
+        {[
+          { id: 0, label: "Non-stop" },
+          { id: 1, label: "1 stop" },
+          { id: 2, label: "2+ stops" },
+        ].map((opt) => (
+          <label key={opt.id}>
+            <input
+              type="checkbox"
+              checked={stops.includes(opt.id)}
+              onChange={() => toggleStop(opt.id)}
+            />
+            {opt.label}
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset className="filter-group">
+        <legend>DEPARTURE TIME</legend>
+        <div className="bus-time-chips">
+          {TIME_OPTS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              className={`bus-chip${times.includes(opt.id) ? " bus-chip--on" : ""}`}
+              onClick={() => toggleTime(opt.id)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      {priceBounds.max > 0 ? (
+        <fieldset className="filter-group">
+          <legend>MAX PRICE</legend>
+          <input
+            type="range"
+            min={priceBounds.min}
+            max={priceBounds.max}
+            value={maxPrice || priceBounds.max}
+            onChange={(e) => setMaxPrice(Number(e.target.value))}
+          />
+          <div className="bus-price-range">
+            <span>₹{priceBounds.min.toLocaleString("en-IN")}</span>
+            <span>Up to ₹{(maxPrice || priceBounds.max).toLocaleString("en-IN")}</span>
+          </div>
+        </fieldset>
+      ) : null}
+
+      {airlineStats.length ? (
+        <fieldset className="filter-group">
+          <legend>AIRLINES</legend>
+          {airlineStats.map(([name, min]) => (
+            <label key={name} className="bus-op-filter">
+              <span>
+                <input
+                  type="checkbox"
+                  checked={airlines.includes(name)}
+                  onChange={() => toggleAirline(name)}
+                />
+                {name}
+              </span>
+              <span className="bus-op-min">₹{min.toLocaleString("en-IN")}</span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+    </>
+  );
+
   return (
     <div className="page">
-      <div className="shell page-hero">
-        <span className="eyebrow">Select flight</span>
-        <h1>{routeSummary}</h1>
-        <p>
-          {tripLabel(trip)}
-          {date ? ` · Departing ${date}` : " · Flexible date"}
-          {trip === "roundtrip" && returnDate ? ` · Return ${returnDate}` : ""}
-          {` · ${guests} traveler${guests === "1" ? "" : "s"}`}
-          {nonstop ? " · Non-stop" : ""}
-          {` · ${formatPiUsdRate()}`}
-        </p>
+      <div className="shell page-hero flight-results-hero">
+        <div className="flight-results-head">
+          <div>
+            <h1>
+              {cityName(from)} → {cityName(to)}
+            </h1>
+            <p>
+              {date ? dayLabel(date) : "Flexible date"}
+              {` · ${travellers} traveller${travellers === 1 ? "" : "s"}`}
+              {` · ${cabinClass}`}
+              {` · ${formatPiUsdRate()}`}
+            </p>
+          </div>
+          <Link to={`/flights?${editQs.toString()}`} className="btn btn-sea">
+            Modify search
+          </Link>
+        </div>
         {source === "error" && message ? (
           <p className="sample-banner mt-065">
-            <span className="badge badge-sample">Error</span>
+            <span className="badge badge-sample">Unavailable</span>
             {message}
           </p>
-        ) : !loading ? (
+        ) : source === "sample" && !loading ? (
           <p className="sample-banner mt-065">
-            <span className={`badge ${source === "live" ? "badge-live" : "badge-sample"}`}>
-              {source === "live" ? "Live" : "Sample"}
-            </span>
+            <span className="badge badge-sample">Sample</span>
             {message}
           </p>
         ) : null}
@@ -151,141 +305,150 @@ export function FlightResults() {
       </div>
 
       <div className="shell results-layout">
-        <aside className="filters">
-          <h3>Filters</h3>
-          <fieldset className="filter-group">
-            <legend>Stops</legend>
-            <label>
-              <input type="checkbox" checked={nonstop} onChange={(e) => setNonstop(e.target.checked)} />
-              Non-stop flights
-            </label>
-          </fieldset>
-          <Link to="/flights" className="btn-text">
-            ← Edit search
-          </Link>
-        </aside>
+        <aside className="filters bus-filters-desktop">{filterBody}</aside>
 
         <div>
-          {loading ? (
-            <div className="empty panel">
-              <p>Searching flights…</p>
-            </div>
-          ) : error ? (
-            <div className="empty panel">
-              <p className="error-text">{error}</p>
-            </div>
-          ) : results.length === 0 ? (
-            <div className="empty panel">
-              <p>
-                No flights for this search.
-                {source === "sample"
-                  ? " Try Delhi (DEL) → Goa (GOI) for the sample IndiGo flight."
-                  : " Try another date or city pair."}
+          <div className="bus-results-toolbar">
+            <button
+              type="button"
+              className="btn btn-ghost bus-filters-open"
+              onClick={() => setFiltersOpen(true)}
+            >
+              Filters
+            </button>
+            <div>
+              <p className="bus-results-count">
+                {loading ? "Searching…" : `${n} flight${n === 1 ? "" : "s"}`}
               </p>
+              {!loading ? <p className="ink-soft text-092">{sortHint}</p> : null}
             </div>
-          ) : (
-            <div className="result-list">
-              {results.map((f) => (
-                <article
-                  key={f.id}
-                  className={`result-card${selected === f.id ? " selected" : ""}`}
+            <div className="bus-sort-tabs" role="tablist" aria-label="Sort flights">
+              {SORT_OPTS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={sort === opt.id}
+                  className={sort === opt.id ? "bus-sort-tabs--on" : undefined}
+                  onClick={() => setSort(opt.id)}
                 >
-                  <div className="result-main">
-                    <h3>
-                      {f.airline}{" "}
-                      <span className="result-flight-no">
-                        {f.flightNo}
-                      </span>
-                    </h3>
-                    <div className="result-meta">
-                      <span>
-                        {f.depart} → {f.arrive}
-                      </span>
-                      <span>{f.duration}</span>
-                      <span>{f.stops === 0 ? "Non-stop" : `${f.stops} stop${f.stops === 1 ? "" : "s"}`}</span>
-                      <span>{f.cabin}</span>
-                    </div>
-                  </div>
-                  <div className="result-price">
-                    <div className="per">per traveler</div>
-                    <div className="amount">{formatCatalogPi(f.price)}</div>
-                    <PiGcvPrice inr={f.price} />
-                    <button
-                      type="button"
-                      className="btn btn-sea mt-055"
-                      onClick={() => selectFlight(f.id)}
-                    >
-                      {selected === f.id ? "Selected" : "Select"}
-                    </button>
-                  </div>
-                </article>
+                  {opt.label}
+                </button>
               ))}
             </div>
-          )}
+          </div>
 
-          {selectedFlight && detailsOpen ? (
-            <section className="panel flight-view-details mt-125" aria-label="Flight view details">
-              <div className="flight-view-details-head">
-                <h2>View details</h2>
-                <button type="button" className="btn-text" onClick={() => setDetailsOpen(false)}>
-                  Hide
-                </button>
-              </div>
+          {error ? <p className="error-text">{error}</p> : null}
 
-              <div className="flight-detail-section">
-                <h3>Flight details</h3>
-                <p className="ink-soft text-092">
-                  {selectedFlight.airline} {selectedFlight.flightNo} · {selectedFlight.cabin} ·{" "}
-                  {selectedFlight.stops === 0
-                    ? "Non-stop"
-                    : `${selectedFlight.stops} stop${selectedFlight.stops === 1 ? "" : "s"}`}{" "}
-                  · {selectedFlight.duration}
-                </p>
-                <ul className="flight-segment-list">
-                  {flightSegments(selectedFlight).map((seg, index) => (
-                    <li key={`${seg.flightNo}-${index}`}>
-                      <strong>
-                        {cityName(seg.from)} ({seg.from}) → {cityName(seg.to)} ({seg.to})
-                      </strong>
-                      <span>
-                        {seg.depart} – {seg.arrive}
-                        {seg.duration ? ` · ${seg.duration}` : ""}
-                        {` · ${seg.flightNo}`}
+          <div className="result-list">
+            {filtered.map((flight) => {
+              const open = openFares === flight.id;
+              const options = flight.fareOptions?.length
+                ? flight.fareOptions
+                : [
+                    {
+                      id: flight.id,
+                      fareName: flight.fareName || "Fare",
+                      price: flight.price,
+                      resultIndex: flight.resultIndex || flight.id,
+                    },
+                  ];
+              return (
+                <article key={flight.id} className="result-card flight-result-card">
+                  <div className="flight-result-top">
+                    <div className="flight-result-airline">
+                      <span className="flight-airline-logo" aria-hidden>
+                        {airlineInitials(flight)}
                       </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="flight-detail-section">
-                <h3>Included baggage</h3>
-                <ul className="flight-baggage-list">
-                  <li>
-                    <span>Cabin</span>
-                    <strong>{defaultBaggage(selectedFlight).cabin}</strong>
-                  </li>
-                  <li>
-                    <span>Checked</span>
-                    <strong>{defaultBaggage(selectedFlight).checked}</strong>
-                  </li>
-                </ul>
-              </div>
-            </section>
-          ) : selectedFlight ? (
-            <div className="btn-row mt-125">
-              <button type="button" className="btn btn-ghost" onClick={() => setDetailsOpen(true)}>
-                View details
-              </button>
-            </div>
+                      <div>
+                        <strong>{flight.airline}</strong>
+                        <p className="ink-soft text-092">{flight.flightNo}</p>
+                      </div>
+                    </div>
+                    <div className="flight-result-times">
+                      <div>
+                        <strong className="flight-clock">{flight.depart}</strong>
+                        <p>{flight.from}</p>
+                      </div>
+                      <div className="flight-result-duration">
+                        <span>{flight.duration}</span>
+                        <span className="flight-result-line" />
+                        <span className={flight.stops === 0 ? "flight-nonstop" : "ink-soft"}>
+                          {stopsLabel(flight.stops)}
+                        </span>
+                      </div>
+                      <div>
+                        <strong className="flight-clock">{flight.arrive}</strong>
+                        <p>{flight.to}</p>
+                      </div>
+                    </div>
+                    <div className="flight-result-price">
+                      <span className="ink-soft text-092">from</span>
+                      <TriplePrice inr={flight.price} className="triple-price triple-price--end" />
+                      <p className="flight-fare-count">
+                        {fareCount(flight)} fare option{fareCount(flight) === 1 ? "" : "s"}
+                      </p>
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => setOpenFares(open ? null : flight.id)}
+                      >
+                        {open ? "Hide fares" : "View fares"}
+                      </button>
+                    </div>
+                  </div>
+                  {open ? (
+                    <div className="flight-fare-panel">
+                      {options.map((fare) => (
+                        <div key={fare.id} className="flight-fare-row">
+                          <div>
+                            <strong>{fare.fareName}</strong>
+                            <p className="ink-soft text-092">
+                              {fare.refundable ? "Refundable" : "Non-refundable"}
+                              {fare.seatsLeft != null ? ` · ${fare.seatsLeft} seats left` : ""}
+                            </p>
+                          </div>
+                          <TriplePrice inr={fare.price} className="triple-price triple-price--end" />
+                          <button
+                            type="button"
+                            className="btn btn-sea"
+                            onClick={() => continueWithFare(flight, fare)}
+                          >
+                            Continue
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </article>
+              );
+            })}
+          </div>
+          {!loading && !filtered.length ? (
+            <p className="pay-note">No flights match these filters. Clear a filter and try again.</p>
           ) : null}
+        </div>
+      </div>
 
-          <div className="btn-row btn-row-end mt-125">
-            <button className="btn btn-primary" disabled={!selected} onClick={continueBook}>
-              Continue to book
+      {filtersOpen ? (
+        <div className="bus-filter-sheet" role="dialog" aria-label="Filters">
+          <button
+            type="button"
+            className="bus-filter-backdrop"
+            onClick={() => setFiltersOpen(false)}
+          />
+          <div className="filters bus-filter-sheet-panel">
+            {filterBody}
+            <button
+              type="button"
+              className="btn btn-primary mt-1"
+              onClick={() => setFiltersOpen(false)}
+            >
+              Show {n} flight{n === 1 ? "" : "s"}
             </button>
           </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }
