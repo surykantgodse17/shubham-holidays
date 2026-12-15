@@ -120,14 +120,17 @@ export function pay2allBusMode() {
   return pay2allMode();
 }
 
-/** Flight search defaults to UAT (sandbox). Override with PAY2ALL_FLIGHT_MODE or PAY2ALL_MODE. */
+/**
+ * Flight search defaults to LIVE (real GDS). Set PAY2ALL_FLIGHT_MODE=UAT for sandbox.
+ * Override with PAY2ALL_FLIGHT_MODE or PAY2ALL_MODE.
+ */
 export function pay2allFlightMode() {
   const m = String(
-    process.env.PAY2ALL_FLIGHT_MODE || process.env.PAY2ALL_MODE || "UAT",
+    process.env.PAY2ALL_FLIGHT_MODE || process.env.PAY2ALL_MODE || "LIVE",
   )
     .trim()
     .toUpperCase();
-  return m === "LIVE" ? "LIVE" : "UAT";
+  return m === "UAT" ? "UAT" : "LIVE";
 }
 
 export function pay2allBaseUrl() {

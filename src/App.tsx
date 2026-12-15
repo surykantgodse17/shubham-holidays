@@ -4,6 +4,8 @@ import { Footer } from "./components/Footer";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { Home } from "./pages/Home";
 import { Flights } from "./pages/Flights";
+import { FlightResults } from "./pages/FlightResults";
+import { FlightBook } from "./pages/FlightBook";
 import { Hotels } from "./pages/Hotels";
 import { HotelResults } from "./pages/HotelResults";
 import { HotelBook } from "./pages/HotelBook";
@@ -40,8 +42,8 @@ function AppChrome() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/flights" element={<Flights />} />
-        <Route path="/flights/results" element={<Navigate to="/flights" replace />} />
-        <Route path="/flights/book" element={<Navigate to="/flights" replace />} />
+        <Route path="/flights/results" element={<FlightResults />} />
+        <Route path="/flights/book" element={<FlightBook />} />
         <Route path="/hotels" element={<Hotels />} />
         <Route path="/hotels/results" element={<HotelResults />} />
         <Route path="/hotels/book" element={<HotelBook />} />

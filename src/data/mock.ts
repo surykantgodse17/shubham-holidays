@@ -46,9 +46,21 @@ export type FlightSegment = {
   duration?: string;
 };
 
+export type FlightFareOption = {
+  id: string;
+  fareName: string;
+  price: number;
+  resultIndex: string;
+  refundable?: boolean;
+  seatsLeft?: number | null;
+  cabin?: string;
+  baggage?: FlightBaggage;
+};
+
 export type Flight = {
   id: string;
   airline: string;
+  airlineCode?: string;
   flightNo: string;
   from: string;
   to: string;
@@ -63,6 +75,8 @@ export type Flight = {
   sample?: boolean;
   resultIndex?: string;
   traceId?: string;
+  fareName?: string;
+  fareOptions?: FlightFareOption[];
 };
 
 /** Single real-world IndiGo DEL→GOI service kept for demo booking. */
