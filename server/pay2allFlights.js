@@ -395,7 +395,9 @@ export async function searchPay2allFlights(opts, { fetchImpl } = {}) {
 
     const mapped = rows
       .map((row, i) => mapPay2allFlightRow(row, i, { from, to, adults }))
-      .filter((f) => f.from && f.to && f.price > 0);
+      .filter((f) => f.from && f.to && f.price > 0)
+      // Provider rows sometimes carry odd airport codes; keep only the searched route.
+      .filter((f) => f.from === from && f.to === to);
     const flights = groupFlightsByLeg(mapped);
 
     if (!flights.length) {
