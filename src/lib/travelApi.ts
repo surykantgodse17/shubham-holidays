@@ -8,12 +8,16 @@ import {
 } from "../data/mock";
 import { browserSessionHeaders, clearBrowserSession, ensureCsrfToken } from "./csrf";
 
-export type TravelSource = "live" | "sample" | "error";
+export type TravelSource = "live" | "sample" | "error" | "catalog";
 
 export type FlightSearchResponse = {
   source: TravelSource;
   message?: string;
   piRate?: string;
+  provider?: string;
+  mode?: string;
+  subscriptionRequired?: boolean;
+  traceId?: string;
   flights: Flight[];
 };
 
@@ -42,8 +46,7 @@ function sampleFlightResponse(from: string, to: string): FlightSearchResponse {
   const matched = sampleFlights.filter((f) => f.from === origin && f.to === dest);
   return {
     source: "sample",
-    message:
-      "Sample flight data only. Live Amadeus search is disabled on this public app to prevent unauthenticated use of operator API credentials.",
+    message: "Sample fares — labelled until live flight search is available.",
     piRate: PI_RATE,
     flights: matched,
   };
@@ -111,6 +114,11 @@ export async function fetchFlights(opts: {
   to: string;
   date: string;
   adults: string | number;
+  children?: string | number;
+  infants?: string | number;
+  returnDate?: string;
+  cabinClass?: string;
+  provider?: string;
 }): Promise<FlightSearchResponse> {
   try {
     return await postJson("/api/flights", {
@@ -118,6 +126,11 @@ export async function fetchFlights(opts: {
       to: opts.to,
       date: opts.date,
       adults: Number(opts.adults || 1),
+      children: Number(opts.children || 0),
+      infants: Number(opts.infants || 0),
+      returnDate: opts.returnDate || "",
+      cabinClass: opts.cabinClass || "Economy",
+      provider: opts.provider || "pay2all",
     });
   } catch {
     // Published static host may not mount Express — keep demo usable.
