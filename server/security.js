@@ -200,7 +200,8 @@ export function requireCsrfWeb(request, browserId) {
 function fetchSiteOk(secFetchSite) {
   if (!secFetchSite) return false;
   const site = String(secFetchSite).toLowerCase();
-  return site === "same-origin" || site === "same-site";
+  // Pi Browser / Android WebView sometimes labels a same-document fetch as "none".
+  return site === "same-origin" || site === "same-site" || site === "none";
 }
 
 function fetchModeDestOk(secFetchMode, secFetchDest) {
@@ -223,17 +224,22 @@ function refererHostMatches(referer, host) {
  * enforce Sec-Fetch when the client sends it.
  */
 function originAndFetchOk(origin, host, secFetchSite, secFetchMode, secFetchDest, referer) {
-  const originOk = Boolean(origin && hostMatches(origin, host));
+  const originValue = String(origin || "");
+  const originMissing = !originValue || originValue === "null";
+  const originOk = Boolean(!originMissing && hostMatches(originValue, host));
   const refererOk = refererHostMatches(referer, host);
-  if (!originOk && !refererOk) return false;
-  // When Sec-Fetch is present, validate it. When absent (Pi Browser), Origin/Referer is enough.
+  // When Sec-Fetch is present, validate it. "none" is allowed (Pi Browser WebView).
   if (secFetchSite || secFetchMode || secFetchDest) {
     if (secFetchSite && !fetchSiteOk(secFetchSite)) return false;
     if ((secFetchMode || secFetchDest) && !fetchModeDestOk(secFetchMode, secFetchDest)) {
       return false;
     }
   }
-  return true;
+  if (originOk || refererOk) return true;
+  // Pi Browser often omits Origin and Referer on POST. A foreign page still cannot
+  // set X-Requested-With, which callers require. Cross-site Sec-Fetch already failed above.
+  if (originMissing && !referer) return true;
+  return false;
 }
 
 /**

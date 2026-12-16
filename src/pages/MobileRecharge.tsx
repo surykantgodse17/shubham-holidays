@@ -12,12 +12,13 @@ import {
   initialPiConnectionState,
   inrToPi,
   isPiSandbox,
-  friendlyPaymentMessage,
+  inPiBrowser,
   payWithPi,
   payWithSandboxDemo,
   type PiConnectionState,
 } from "../lib/pi";
-import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
+import { browserSessionHeaders, ensureCsrfToken, postBrowserJson } from "../lib/csrf";
+import { PaymentProcessingNote } from "../components/PaymentProcessingNote";
 import {
   fetchRechargeCircles,
   fetchRechargePlans,
@@ -70,26 +71,12 @@ function parseAmount(raw: string) {
 }
 
 async function createOrder(body: Record<string, unknown>) {
-  await ensureCsrfToken();
-  const res = await fetch("/api/recharge-orders", {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      ...browserSessionHeaders(),
-    },
-    body: JSON.stringify(body),
-  });
-  const data = (await res.json()) as {
-    ok?: boolean;
-    error?: string;
-    order?: RechargeOrder;
-  };
-  if (!res.ok || !data.ok || !data.order) {
-    throw new Error(data.error || "Could not create recharge order.");
+  const { ok, data } = await postBrowserJson("/api/recharge-orders", body);
+  const order = data.order as RechargeOrder | undefined;
+  if (!ok || data.ok === false || !order) {
+    throw new Error("Could not save this payment yet.");
   }
-  return data.order;
+  return order;
 }
 
 async function pollOrder(orderNo: number) {
@@ -121,6 +108,7 @@ export function MobileRecharge() {
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
   const [processing, setProcessing] = useState(false);
+  const [payNotice, setPayNotice] = useState(false);
   const [order, setOrder] = useState<RechargeOrder | null>(null);
   const [localBookingId, setLocalBookingId] = useState("");
   const [conn, setConn] = useState<PiConnectionState>(() => initialPiConnectionState());
@@ -135,9 +123,7 @@ export function MobileRecharge() {
   const productId =
     amount != null ? `rc-${OPERATOR_SLUG[operator]}-${amount}` : "";
 
-  const canPayWithPi = conn.status === "ready" && conn.hasBridge;
   const canSandboxDemo = conn.status === "sandbox-fallback" || conn.status === "error";
-  const isConnecting = conn.status === "connecting";
   const useApiCircles = apiCircles.length > 0;
 
   useEffect(() => {
@@ -295,15 +281,11 @@ export function MobileRecharge() {
     e.preventDefault();
     if (amount == null || !productId) return;
     setError("");
-    if (!canPayWithPi) {
-      setError("Pi is not ready yet. Wait for Ready, or open this app in Pi Browser.");
-      return;
-    }
+    setPayNotice(true);
     setProcessing(true);
     const bookingId = makeBookingId();
     try {
-      // Insert PENDING before Pi. A payment that stays open does not reach the admin list
-      // until payWithPi settles (up to 120s). createOrder only inserts — no recharge provider.
+      // Insert PENDING before Pi. createOrder only inserts — no recharge provider.
       const created = await createOrder({
         mobile: mobile.replace(/\D/g, ""),
         company: displayOp,
@@ -317,10 +299,8 @@ export function MobileRecharge() {
       rememberLocalBooking(created, bookingId, amount);
       setOrder(created);
       setStep("processing");
-    } catch (err) {
-      setError(friendlyPaymentMessage(err));
-      setProcessing(false);
-      return;
+    } catch {
+      /* Keep the processing line. Do not show a raw or Pi-start error. */
     }
     void payWithPi({
       kind: "recharge",
@@ -382,6 +362,7 @@ export function MobileRecharge() {
         <div className="shell page-hero">
           <span className="eyebrow">Mobile Recharge</span>
           <h1>Payment verification</h1>
+          <PaymentProcessingNote />
           <p>Your payment is being verified. You will get recharge in 2-5 minutes.</p>
           <Steps
             items={[
@@ -562,19 +543,17 @@ export function MobileRecharge() {
               Pi payment goes to Shubham Holidays via the Pi Network payment screen (same setup used
               for other bookings). Approve the Pi payment, then tap I Have Paid.
             </p>
-            {error && <p className="error-text">{error}</p>}
+            {payNotice ? <PaymentProcessingNote /> : error ? <p className="error-text">{error}</p> : null}
             <button
               type="submit"
               className="btn btn-primary btn-pi btn-block mt-115"
-              disabled={processing || isConnecting || !canPayWithPi}
+              disabled={processing || !inPiBrowser()}
             >
-              {processing && canPayWithPi
-                ? "Waiting for Pi…"
-                : isConnecting
-                  ? "Checking Pi Browser…"
-                  : canPayWithPi
-                    ? "I Have Paid"
-                    : "I Have Paid (open in Pi Browser)"}
+              {processing || payNotice
+                ? "Processing your payment"
+                : inPiBrowser()
+                  ? "I Have Paid"
+                  : "I Have Paid (open in Pi Browser)"}
             </button>
             {canSandboxDemo && (
               <div className="demo-pay-block">

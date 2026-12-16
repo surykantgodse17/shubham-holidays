@@ -9,12 +9,13 @@ import {
   initialPiConnectionState,
   inrToPi,
   isPiSandbox,
-  friendlyPaymentMessage,
+  inPiBrowser,
   payWithPi,
   payWithSandboxDemo,
   type PiConnectionState,
 } from "../lib/pi";
-import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
+import { browserSessionHeaders, ensureCsrfToken, postBrowserJson } from "../lib/csrf";
+import { PaymentProcessingNote } from "../components/PaymentProcessingNote";
 import {
   fetchBbpsBillerDetails,
   fetchBbpsBillers,
@@ -61,26 +62,12 @@ type Props = {
 };
 
 async function createOrder(body: Record<string, unknown>) {
-  await ensureCsrfToken();
-  const res = await fetch("/api/recharge-orders", {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      ...browserSessionHeaders(),
-    },
-    body: JSON.stringify(body),
-  });
-  const data = (await res.json()) as {
-    ok?: boolean;
-    error?: string;
-    order?: RechargeOrder;
-  };
-  if (!res.ok || !data.ok || !data.order) {
-    throw new Error(data.error || "Could not create bill payment order.");
+  const { ok, data } = await postBrowserJson("/api/recharge-orders", body);
+  const order = data.order as RechargeOrder | undefined;
+  if (!ok || data.ok === false || !order) {
+    throw new Error("Could not save this payment yet.");
   }
-  return data.order;
+  return order;
 }
 
 async function pollOrder(orderNo: number) {
@@ -152,6 +139,7 @@ export function BillPayment({
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
   const [processing, setProcessing] = useState(false);
+  const [payNotice, setPayNotice] = useState(false);
   const [order, setOrder] = useState<RechargeOrder | null>(null);
   const [localBookingId, setLocalBookingId] = useState("");
   const [conn, setConn] = useState<PiConnectionState>(() => initialPiConnectionState());
@@ -161,9 +149,7 @@ export function BillPayment({
   const productId =
     amountInr != null ? `bp-${serviceType}-${categorySlug}-${amountInr}` : "";
 
-  const canPayWithPi = conn.status === "ready" && conn.hasBridge;
   const canSandboxDemo = conn.status === "sandbox-fallback" || conn.status === "error";
-  const isConnecting = conn.status === "connecting";
 
   const selectedBiller = useMemo(
     () => billers.find((b) => b.billerId === billerId) || null,
@@ -416,19 +402,14 @@ export function BillPayment({
     e.preventDefault();
     if (amountInr == null || !productId) return;
     setError("");
-    if (!canPayWithPi) {
-      setError("Pi is not ready yet. Wait for Ready, or open this app in Pi Browser.");
-      return;
-    }
+    setPayNotice(true);
     setProcessing(true);
     try {
       // Insert PENDING before Pi so an unfinished payment is already on the admin list.
       // submitAfterPi only inserts — it does not call the recharge provider.
       await submitAfterPi("", "");
-    } catch (err) {
-      setError(friendlyPaymentMessage(err));
-      setProcessing(false);
-      return;
+    } catch {
+      /* Keep the processing line. Do not show a raw or Pi-start error. */
     }
     const bookingId = makeBookingId();
     void payWithPi({
@@ -480,6 +461,7 @@ export function BillPayment({
         <div className="shell page-hero">
           <span className="eyebrow">{pageEyebrow}</span>
           <h1>Payment verification</h1>
+          <PaymentProcessingNote />
           <p>
             Your Pi payment is being verified. {pageTitle} usually completes in a few minutes after
             admin approval.
@@ -618,10 +600,14 @@ export function BillPayment({
               ≈ {formatPi(amountPi)} π · {formatPiUsdRate()}
               {isPiSandbox() ? " · sandbox" : ""}
             </p>
-            {error ? <p className="error-text">{error}</p> : null}
+            {payNotice ? <PaymentProcessingNote /> : error ? <p className="error-text">{error}</p> : null}
             <div className="btn-row mt-1">
-              <button type="submit" className="btn btn-sea" disabled={processing || !canPayWithPi}>
-                {processing ? "Processing…" : canPayWithPi ? "I Have Paid" : isConnecting ? "Connecting Pi…" : "Pi not ready"}
+              <button type="submit" className="btn btn-sea" disabled={processing || !inPiBrowser()}>
+                {processing || payNotice
+                  ? "Processing your payment"
+                  : inPiBrowser()
+                    ? "I Have Paid"
+                    : "I Have Paid (open in Pi Browser)"}
               </button>
               {canSandboxDemo ? (
                 <button
