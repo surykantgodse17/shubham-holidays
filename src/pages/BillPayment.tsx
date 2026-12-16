@@ -9,6 +9,7 @@ import {
   initialPiConnectionState,
   inrToPi,
   isPiSandbox,
+  friendlyPaymentMessage,
   payWithPi,
   payWithSandboxDemo,
   type PiConnectionState,
@@ -437,7 +438,7 @@ export function BillPayment({
       });
       await submitAfterPi(result.paymentId || "", result.txid || "");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Pi payment failed.");
+      setError(friendlyPaymentMessage(err));
     } finally {
       setProcessing(false);
     }

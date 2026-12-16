@@ -4,6 +4,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { searchFlights, searchHotels, normalizeAirport } from "./server/travel.js";
 import { approvePayment, completePayment, requirePiCaller } from "./server/payments.js";
+import {
+  createUserToAppPayment,
+  customerPaymentError,
+  readIncompletePayment,
+} from "./server/piUserPayments.js";
 import { createOrderTicket } from "./server/orders.js";
 import {
   sanitizeBookingMeta,
@@ -587,6 +592,31 @@ async function createApp() {
           ? err.message
           : "Could not create order.";
       res.status(status).json({ ok: false, error: safe });
+    }
+  });
+
+  async function incompletePaymentHandler(req, res) {
+    try {
+      const data = await readIncompletePayment(req.headers.authorization);
+      res.json(data);
+    } catch (err) {
+      const mapped = customerPaymentError(err, "We couldn't start the Pi payment. Please try again.");
+      res.status(mapped.status).json({ ok: false, error: mapped.message });
+    }
+  }
+  app.get("/api/payments/incomplete", ...protectPay, incompletePaymentHandler);
+  app.post("/api/payments/incomplete", ...protectPay, incompletePaymentHandler);
+
+  app.post("/api/payments/user_to_app", ...protectPay, async (req, res) => {
+    try {
+      const data = await createUserToAppPayment(
+        req.headers.authorization,
+        JSON.stringify(req.body ?? {}),
+      );
+      res.json(data);
+    } catch (err) {
+      const mapped = customerPaymentError(err, "We couldn't start the Pi payment. Please try again.");
+      res.status(mapped.status).json({ ok: false, error: mapped.message });
     }
   });
 
