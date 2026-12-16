@@ -12,6 +12,7 @@ import {
   initialPiConnectionState,
   inrToPi,
   isPiSandbox,
+  friendlyPaymentMessage,
   payWithPi,
   payWithSandboxDemo,
   type PiConnectionState,
@@ -264,7 +265,7 @@ export function Checkout() {
         );
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Pi payment failed.");
+      setError(friendlyPaymentMessage(err));
     } finally {
       setProcessing(false);
     }

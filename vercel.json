@@ -11,6 +11,8 @@
     { "source": "/api/orders", "destination": "/api/orders" },
     { "source": "/api/checkout/sessions", "destination": "/api/checkout/sessions" },
     { "source": "/api/payments/approve", "destination": "/api/payments/approve" },
+    { "source": "/api/payments/incomplete", "destination": "/api/payments/approve?op=incomplete" },
+    { "source": "/api/payments/user_to_app", "destination": "/api/payments/approve?op=user_to_app" },
     { "source": "/api/payments/complete", "destination": "/api/payments/complete" },
     { "source": "/api/flight-orders/lookup", "destination": "/api/flight-orders/lookup" },
     { "source": "/api/flight-orders/ticket", "destination": "/api/flight-orders/ticket" },

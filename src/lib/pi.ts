@@ -1,4 +1,8 @@
+import { friendlyPaymentMessage } from "./customerPaymentMessage";
 import { browserSessionHeaders, clearBrowserSession, ensureCsrfToken } from "./csrf";
+import { rewritePiPaymentUrl } from "./piPaymentUrl";
+
+export { friendlyPaymentMessage };
 
 /** Pi GCV: exactly 1 Pi = 314159 USD. Pi Amount = USD / 314159 (never market price). */
 export const PI_USD_VALUE = 314159;
@@ -252,6 +256,50 @@ export function hasPaymentBridge(): boolean {
   return true;
 }
 
+let piPaymentProxyInstalled = false;
+
+/**
+ * Send the SDK's user-to-app create and incomplete check to this app.
+ * The SDK uses axios against backendURL and shows the raw HTTP status on failure.
+ */
+function installPiPaymentProxy(): void {
+  if (piPaymentProxyInstalled || typeof window === "undefined") return;
+  piPaymentProxyInstalled = true;
+
+  const xhr = XMLHttpRequest.prototype;
+  const origOpen = xhr.open;
+  const origSend = xhr.send;
+  xhr.open = function open(method: string, url: string | URL, async?: boolean, username?: string | null, password?: string | null) {
+    const next = rewritePiPaymentUrl(String(url));
+    (this as XMLHttpRequest & { __piPay?: boolean }).__piPay = Boolean(next);
+    return origOpen.call(this, method, next || url, async ?? true, username ?? null, password ?? null);
+  };
+  xhr.send = function send(body?: Document | XMLHttpRequestBodyInit | null) {
+    if ((this as XMLHttpRequest & { __piPay?: boolean }).__piPay) {
+      const headers = browserSessionHeaders();
+      for (const [key, value] of Object.entries(headers)) {
+        try {
+          this.setRequestHeader(key, value);
+        } catch {
+          /* already set */
+        }
+      }
+    }
+    return origSend.call(this, body ?? null);
+  };
+
+  const origFetch = window.fetch.bind(window);
+  window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    const raw =
+      typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const next = rewritePiPaymentUrl(raw);
+    if (!next) return origFetch(input, init);
+    const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
+    for (const [key, value] of Object.entries(browserSessionHeaders())) headers.set(key, value);
+    return origFetch(next, { ...init, headers, credentials: "include" });
+  };
+}
+
 function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
   return new Promise((resolve, reject) => {
     const timer = window.setTimeout(() => reject(new Error(message)), ms);
@@ -333,6 +381,7 @@ export function loadPiSdkScript(): Promise<void> {
  * “Connecting to Pi SDK”.
  */
 export async function initPiSdkInBrowser(): Promise<void> {
+  installPiPaymentProxy();
   await loadPiSdkScript();
   if (!window.Pi) throw new Error("Pi SDK not available.");
   if (initDone) return;
@@ -488,7 +537,8 @@ async function postBridge(
     ({ res, data, text } = await postBridgeOnce(path, body, token));
   }
   if (!res.ok) {
-    throw new Error(data.error || text.slice(0, 240) || `Pi bridge error (${res.status})`);
+    const raw = typeof data.error === "string" ? data.error : text.slice(0, 240);
+    throw new Error(friendlyPaymentMessage(raw || "We couldn't start the Pi payment. Please try again."));
   }
   return data;
 }
@@ -608,6 +658,8 @@ export async function payWithPi(opts: {
     throw new Error("Open this app in Pi Browser to pay with Pi (Mainnet).");
   }
 
+  installPiPaymentProxy();
+  await ensureCsrfToken();
   await initPiSdkInBrowser();
   const Pi = window.Pi;
   if (!Pi?.createPayment || !Pi.authenticate) {
@@ -692,7 +744,7 @@ export async function payWithPi(opts: {
               finish(false, new Error("Pi payment cancelled."));
             },
             onError(error) {
-              finish(false, new Error(error?.message || "Pi payment failed."));
+              finish(false, new Error(friendlyPaymentMessage(error?.message || error || "Pi payment failed.")));
             },
           },
         );
