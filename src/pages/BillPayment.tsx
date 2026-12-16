@@ -421,35 +421,32 @@ export function BillPayment({
       return;
     }
     setProcessing(true);
-    const bookingId = makeBookingId();
     try {
-      let paymentId = "";
-      let txid = "";
-      try {
-        const result = await payWithPi({
-          kind: "recharge",
-          productId,
-          guests: 1,
-          nights: 1,
-          memo: `Shubham Holidays · ${pageTitle}`.slice(0, 120),
-          bookingId,
-          guestName: fetched?.customerName || customerMobile,
-          email: confirmEmail.trim() || "bill@shubhamholidays.local",
-          title: pageTitle,
-          subtitle: selectedBiller?.billerName || categorySlug,
-          amountInr,
-        });
-        paymentId = result.paymentId || "";
-        txid = result.txid || "";
-      } catch {
-        /* Pi did not finish. The attempt still needs an admin order. */
-      }
-      await submitAfterPi(paymentId, txid);
+      // Insert PENDING before Pi so an unfinished payment is already on the admin list.
+      // submitAfterPi only inserts — it does not call the recharge provider.
+      await submitAfterPi("", "");
     } catch (err) {
       setError(friendlyPaymentMessage(err));
-    } finally {
       setProcessing(false);
+      return;
     }
+    const bookingId = makeBookingId();
+    void payWithPi({
+      kind: "recharge",
+      productId,
+      guests: 1,
+      nights: 1,
+      memo: `Shubham Holidays · ${pageTitle}`.slice(0, 120),
+      bookingId,
+      guestName: fetched?.customerName || customerMobile,
+      email: confirmEmail.trim() || "bill@shubhamholidays.local",
+      title: pageTitle,
+      subtitle: selectedBiller?.billerName || categorySlug,
+      amountInr,
+    }).catch(() => {
+      /* Row is already PENDING. Keep the raw HTTP error off this screen. */
+    });
+    setProcessing(false);
   }
 
   async function onSandboxDemo() {

@@ -260,35 +260,16 @@ export function DthRecharge() {
     const bookingId = makeBookingId();
     const vc = subscriberId.replace(/\D/g, "");
     try {
-      let paymentId = "";
-      let txid = "";
-      try {
-        const result = await payWithPi({
-          kind: "recharge",
-          productId,
-          guests: 1,
-          nights: 1,
-          memo: `Shubham Holidays · ${opMeta.name} DTH`.slice(0, 120),
-          bookingId,
-          guestName: vc,
-          email: confirmEmail.trim() || "dth@shubhamholidays.local",
-          title: `${opMeta.name} DTH`,
-          subtitle: `VC ${vc}`,
-          amountInr: amount,
-        });
-        paymentId = result.paymentId || "";
-        txid = result.txid || "";
-      } catch {
-        /* Pi did not finish. The attempt still needs an admin order. */
-      }
+      // Insert PENDING before Pi so an unfinished payment is already on the admin list.
+      // createOrder only inserts — it does not call the recharge provider.
       const created = await createOrder({
         serviceType: "dth",
         subscriberId: vc,
         company: opMeta.name,
         amountInr: amount,
         paymentMethod: "Pi",
-        piPaymentId: paymentId,
-        piTxid: txid,
+        piPaymentId: "",
+        piTxid: "",
         customerEmail: confirmEmail.trim(),
         customerMobile: customerMobile.replace(/\D/g, ""),
       });
@@ -297,9 +278,25 @@ export function DthRecharge() {
       setStep("processing");
     } catch (err) {
       setError(friendlyPaymentMessage(err));
-    } finally {
       setProcessing(false);
+      return;
     }
+    void payWithPi({
+      kind: "recharge",
+      productId,
+      guests: 1,
+      nights: 1,
+      memo: `Shubham Holidays · ${opMeta.name} DTH`.slice(0, 120),
+      bookingId,
+      guestName: vc,
+      email: confirmEmail.trim() || "dth@shubhamholidays.local",
+      title: `${opMeta.name} DTH`,
+      subtitle: `VC ${vc}`,
+      amountInr: amount,
+    }).catch(() => {
+      /* Row is already PENDING. Keep the raw HTTP error off this screen. */
+    });
+    setProcessing(false);
   }
 
   async function onSandboxDemo() {
