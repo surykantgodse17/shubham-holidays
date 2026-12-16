@@ -79,9 +79,7 @@ export async function ensureCsrfToken(force = false): Promise<string> {
       /* ignore */
     }
     clearBrowserSession();
-    throw new Error(
-      detail || `Could not start browser session (${res.status}). Refresh and try again.`,
-    );
+    throw new Error(detail || "Could not start the payment session. Refresh and try again.");
   }
   const data = (await res.json().catch(() => ({}))) as { csrf?: string; browserId?: string };
   csrfToken = String(data.csrf || "").trim();
@@ -92,4 +90,42 @@ export async function ensureCsrfToken(force = false): Promise<string> {
     throw new Error("Missing browser session token. Refresh and try again.");
   }
   return csrfToken;
+}
+
+/**
+ * POST JSON with the browser session. Pi Browser may 403 the first call
+ * (dropped cookie or omitted Origin). Remint once and retry.
+ */
+export async function postBrowserJson(
+  path: string,
+  body: unknown,
+): Promise<{ ok: boolean; status: number; data: { ok?: boolean; error?: string; order?: unknown } }> {
+  const send = async () => {
+    await ensureCsrfToken();
+    const res = await fetch(path, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        ...browserSessionHeaders(),
+      },
+      body: JSON.stringify(body),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      error?: string;
+      order?: unknown;
+    };
+    return { ok: res.ok, status: res.status, data };
+  };
+  try {
+    const first = await send();
+    if (first.status !== 401 && first.status !== 403) return first;
+  } catch {
+    /* remint and retry once */
+  }
+  clearBrowserSession();
+  await ensureCsrfToken(true);
+  return send();
 }
