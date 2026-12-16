@@ -302,28 +302,36 @@ export function MobileRecharge() {
     setProcessing(true);
     const bookingId = makeBookingId();
     try {
-      // Existing Pi merchant wallet / createPayment setup — no Pay2All here.
-      const result = await payWithPi({
-        kind: "recharge",
-        productId,
-        guests: 1,
-        nights: 1,
-        memo: `Shubham Holidays · ${displayOp} recharge`.slice(0, 120),
-        bookingId,
-        guestName: mobile.replace(/\D/g, ""),
-        email: confirmEmail.trim() || "recharge@shubhamholidays.local",
-        title: `${displayOp} prepaid`,
-        subtitle: `${mobile} · ${circle}`,
-        amountInr: amount,
-      });
+      // Record PENDING for admin even when the Pi screen errors. Do not call the recharge provider.
+      let paymentId = "";
+      let txid = "";
+      try {
+        const result = await payWithPi({
+          kind: "recharge",
+          productId,
+          guests: 1,
+          nights: 1,
+          memo: `Shubham Holidays · ${displayOp} recharge`.slice(0, 120),
+          bookingId,
+          guestName: mobile.replace(/\D/g, ""),
+          email: confirmEmail.trim() || "recharge@shubhamholidays.local",
+          title: `${displayOp} prepaid`,
+          subtitle: `${mobile} · ${circle}`,
+          amountInr: amount,
+        });
+        paymentId = result.paymentId || "";
+        txid = result.txid || "";
+      } catch {
+        /* Pi did not finish. The attempt still needs an admin order. */
+      }
       const created = await createOrder({
         mobile: mobile.replace(/\D/g, ""),
         company: displayOp,
         circle,
         amountInr: amount,
         paymentMethod: "Pi",
-        piPaymentId: result.paymentId || "",
-        piTxid: result.txid || "",
+        piPaymentId: paymentId,
+        piTxid: txid,
         customerEmail: confirmEmail.trim(),
       });
       rememberLocalBooking(created, bookingId, amount);

@@ -260,27 +260,35 @@ export function DthRecharge() {
     const bookingId = makeBookingId();
     const vc = subscriberId.replace(/\D/g, "");
     try {
-      const result = await payWithPi({
-        kind: "recharge",
-        productId,
-        guests: 1,
-        nights: 1,
-        memo: `Shubham Holidays · ${opMeta.name} DTH`.slice(0, 120),
-        bookingId,
-        guestName: vc,
-        email: confirmEmail.trim() || "dth@shubhamholidays.local",
-        title: `${opMeta.name} DTH`,
-        subtitle: `VC ${vc}`,
-        amountInr: amount,
-      });
+      let paymentId = "";
+      let txid = "";
+      try {
+        const result = await payWithPi({
+          kind: "recharge",
+          productId,
+          guests: 1,
+          nights: 1,
+          memo: `Shubham Holidays · ${opMeta.name} DTH`.slice(0, 120),
+          bookingId,
+          guestName: vc,
+          email: confirmEmail.trim() || "dth@shubhamholidays.local",
+          title: `${opMeta.name} DTH`,
+          subtitle: `VC ${vc}`,
+          amountInr: amount,
+        });
+        paymentId = result.paymentId || "";
+        txid = result.txid || "";
+      } catch {
+        /* Pi did not finish. The attempt still needs an admin order. */
+      }
       const created = await createOrder({
         serviceType: "dth",
         subscriberId: vc,
         company: opMeta.name,
         amountInr: amount,
         paymentMethod: "Pi",
-        piPaymentId: result.paymentId || "",
-        piTxid: result.txid || "",
+        piPaymentId: paymentId,
+        piTxid: txid,
         customerEmail: confirmEmail.trim(),
         customerMobile: customerMobile.replace(/\D/g, ""),
       });
