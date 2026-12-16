@@ -423,20 +423,28 @@ export function BillPayment({
     setProcessing(true);
     const bookingId = makeBookingId();
     try {
-      const result = await payWithPi({
-        kind: "recharge",
-        productId,
-        guests: 1,
-        nights: 1,
-        memo: `Shubham Holidays · ${pageTitle}`.slice(0, 120),
-        bookingId,
-        guestName: fetched?.customerName || customerMobile,
-        email: confirmEmail.trim() || "bill@shubhamholidays.local",
-        title: pageTitle,
-        subtitle: selectedBiller?.billerName || categorySlug,
-        amountInr,
-      });
-      await submitAfterPi(result.paymentId || "", result.txid || "");
+      let paymentId = "";
+      let txid = "";
+      try {
+        const result = await payWithPi({
+          kind: "recharge",
+          productId,
+          guests: 1,
+          nights: 1,
+          memo: `Shubham Holidays · ${pageTitle}`.slice(0, 120),
+          bookingId,
+          guestName: fetched?.customerName || customerMobile,
+          email: confirmEmail.trim() || "bill@shubhamholidays.local",
+          title: pageTitle,
+          subtitle: selectedBiller?.billerName || categorySlug,
+          amountInr,
+        });
+        paymentId = result.paymentId || "";
+        txid = result.txid || "";
+      } catch {
+        /* Pi did not finish. The attempt still needs an admin order. */
+      }
+      await submitAfterPi(paymentId, txid);
     } catch (err) {
       setError(friendlyPaymentMessage(err));
     } finally {
