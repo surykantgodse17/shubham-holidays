@@ -302,36 +302,16 @@ export function MobileRecharge() {
     setProcessing(true);
     const bookingId = makeBookingId();
     try {
-      // Record PENDING for admin even when the Pi screen errors. Do not call the recharge provider.
-      let paymentId = "";
-      let txid = "";
-      try {
-        const result = await payWithPi({
-          kind: "recharge",
-          productId,
-          guests: 1,
-          nights: 1,
-          memo: `Shubham Holidays · ${displayOp} recharge`.slice(0, 120),
-          bookingId,
-          guestName: mobile.replace(/\D/g, ""),
-          email: confirmEmail.trim() || "recharge@shubhamholidays.local",
-          title: `${displayOp} prepaid`,
-          subtitle: `${mobile} · ${circle}`,
-          amountInr: amount,
-        });
-        paymentId = result.paymentId || "";
-        txid = result.txid || "";
-      } catch {
-        /* Pi did not finish. The attempt still needs an admin order. */
-      }
+      // Insert PENDING before Pi. A payment that stays open does not reach the admin list
+      // until payWithPi settles (up to 120s). createOrder only inserts — no recharge provider.
       const created = await createOrder({
         mobile: mobile.replace(/\D/g, ""),
         company: displayOp,
         circle,
         amountInr: amount,
         paymentMethod: "Pi",
-        piPaymentId: paymentId,
-        piTxid: txid,
+        piPaymentId: "",
+        piTxid: "",
         customerEmail: confirmEmail.trim(),
       });
       rememberLocalBooking(created, bookingId, amount);
@@ -339,9 +319,25 @@ export function MobileRecharge() {
       setStep("processing");
     } catch (err) {
       setError(friendlyPaymentMessage(err));
-    } finally {
       setProcessing(false);
+      return;
     }
+    void payWithPi({
+      kind: "recharge",
+      productId,
+      guests: 1,
+      nights: 1,
+      memo: `Shubham Holidays · ${displayOp} recharge`.slice(0, 120),
+      bookingId,
+      guestName: mobile.replace(/\D/g, ""),
+      email: confirmEmail.trim() || "recharge@shubhamholidays.local",
+      title: `${displayOp} prepaid`,
+      subtitle: `${mobile} · ${circle}`,
+      amountInr: amount,
+    }).catch(() => {
+      /* Row is already PENDING. Keep the raw HTTP error off this screen. */
+    });
+    setProcessing(false);
   }
 
   async function onSandboxDemo() {
