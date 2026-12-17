@@ -43,7 +43,7 @@ export function customerHotelMessage(raw, source = "sample") {
     ? "Live hotel rates · Pi Payment Only"
     : err
       ? "Hotel search is temporarily unavailable."
-      : "India hotel sample data. Live rates (when enabled) include operator markup; prices shown in Pi.";
+      : "India hotel sample data. Live rates (when enabled) include operator markup; prices shown in ₹, π, and $.";
   if (!s || PROVIDER_OR_SECRET.test(s)) return fallback;
   if (/invalid|denied|forbidden|unauthorized|not\s+found|failed|error/i.test(s)) return fallback;
   return s.slice(0, 180);

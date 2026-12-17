@@ -2,10 +2,10 @@ import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { cityName, hotels } from "../data/mock";
-import { formatCatalogPi, formatPiUsdRate } from "../lib/pi";
+import { formatPiUsdRate } from "../lib/pi";
 import { recallHotel } from "../lib/travelApi";
 import { setCart } from "../lib/storage";
-import { PiGcvPrice } from "../components/PiGcvPrice";
+import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
 
 export function HotelBook() {
@@ -151,11 +151,10 @@ export function HotelBook() {
             <span>Nights</span>
             <span>{nights}</span>
           </div>
-          <div className="summary-row">
+          <div className="summary-row summary-row-stack">
             <span>Total</span>
-            <span>{formatCatalogPi(total)}</span>
+            <TriplePrice inr={total} className="triple-price triple-price--end" />
           </div>
-          <PiGcvPrice inr={total} className="pi-gcv-price pi-gcv-price--end" />
         </aside>
       </div>
     </div>

@@ -1018,7 +1018,7 @@ function sampleHotelPayload(code) {
   return {
     source: "sample",
     message:
-      "India hotel sample data. Live rates (when enabled) include operator markup; prices shown in Pi.",
+      "India hotel sample data. Live rates (when enabled) include operator markup; prices shown in ₹, π, and $.",
     piRate: "1 Pi = $314159",
     hotels: withHotelMarkup(priced),
     markupInr: HOTEL_LIVE_RATE_MARKUP_INR,
