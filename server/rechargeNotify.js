@@ -1,19 +1,45 @@
 /**
- * Admin + customer booking emails (Resend) and optional WhatsApp to admin.
+ * Admin + customer booking emails and optional WhatsApp to admin.
  * Fail-soft — callers must never fail the booking if notify fails.
  *
- * Email:
- *   RECHARGE_NOTIFY_EMAIL + RESEND_API_KEY
- *   optional RESEND_FROM (default: Shubham Holidays <onboarding@resend.dev>)
+ * Email (transactional API):
+ *   RECHARGE_NOTIFY_EMAIL + BREVO_API_KEY
+ *   BREVO_SENDER_EMAIL, or BREVO_FROM as "Name <email>" or a bare email
+ *   optional BREVO_SENDER_NAME (default display name: Shubham Holidays)
  *
- * Caveat: onboarding@resend.dev can only deliver to the Resend account owner.
- * Customer delivery requires a verified domain and RESEND_FROM on that domain.
+ * A missing API key skips mail the same way a missing sender key used to.
+ * The booking or recharge still succeeds. No key belongs in source.
  */
+
+const DEFAULT_SENDER_NAME = "Shubham Holidays";
+
+function brevoApiKey() {
+  return String(process.env.BREVO_API_KEY || "").trim();
+}
+
+/** Sender for the transactional API. Never falls back to another provider. */
+function senderIdentity() {
+  const nameEnv = String(process.env.BREVO_SENDER_NAME || "").trim();
+  const emailEnv = String(process.env.BREVO_SENDER_EMAIL || "").trim();
+  const fromRaw = String(process.env.BREVO_FROM || "").trim();
+  let name = nameEnv || DEFAULT_SENDER_NAME;
+  let email = emailEnv;
+  if (!email && fromRaw) {
+    const match = fromRaw.match(/^(.*)<([^>]+)>$/);
+    if (match) {
+      const parsedName = match[1].trim().replace(/^"|"$/g, "").trim();
+      if (!nameEnv && parsedName) name = parsedName;
+      email = match[2].trim();
+    } else {
+      email = fromRaw;
+    }
+  }
+  return { name: name || DEFAULT_SENDER_NAME, email: email.trim() };
+}
 
 function emailConfigured() {
   const to = String(process.env.RECHARGE_NOTIFY_EMAIL || "").trim();
-  const key = String(process.env.RESEND_API_KEY || "").trim();
-  return Boolean(to && key);
+  return Boolean(to && brevoApiKey());
 }
 
 function whatsappConfigured() {
@@ -36,18 +62,19 @@ export function rechargeNotifyEnvStatus() {
   return {
     emailConfigured: emailConfigured(),
     whatsappConfigured: whatsappConfigured(),
-    resendFrom:
-      String(process.env.RESEND_FROM || "").trim() ||
-      "Shubham Holidays <onboarding@resend.dev> (default — owner-only until verified domain)",
+    senderConfigured: Boolean(senderIdentity().email),
     requiredIfWanted: {
-      email: ["RECHARGE_NOTIFY_EMAIL", "RESEND_API_KEY", "optional RESEND_FROM"],
+      email: [
+        "RECHARGE_NOTIFY_EMAIL",
+        "BREVO_API_KEY",
+        "BREVO_SENDER_EMAIL or BREVO_FROM",
+        "optional BREVO_SENDER_NAME",
+      ],
       whatsapp: [
         "RECHARGE_NOTIFY_WHATSAPP_TO",
         "WHATSAPP_API_URL + WHATSAPP_API_TOKEN",
         "— or — TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM",
       ],
-      customerDelivery:
-        "Verified Resend domain + RESEND_FROM on that domain (onboarding@resend.dev cannot mail customers)",
     },
   };
 }
@@ -135,17 +162,52 @@ function buildOrderLines(payload, { forCustomer = false } = {}) {
   return lines.join("\n");
 }
 
-/** Send via Resend; throws on non-2xx. Returns { status, id }. */
-export async function sendResendEmail(to, subject, text) {
-  const key = String(process.env.RESEND_API_KEY || "").trim();
-  const from = String(process.env.RESEND_FROM || "Shubham Holidays <onboarding@resend.dev>").trim();
-  const res = await fetch("https://api.resend.com/emails", {
+function plainTextAsHtml(text) {
+  const escaped = String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  return `<div style="white-space:pre-wrap;font-family:sans-serif">${escaped}</div>`;
+}
+
+function redactSecret(value, secret) {
+  const text = String(value || "");
+  if (!secret) return text;
+  return text.split(secret).join("[redacted]");
+}
+
+/**
+ * Send one plain-text message through the transactional email API.
+ * Throws on a missing sender address or a non-2xx response. Returns { status, id }.
+ * Does not call the network when the API key is missing.
+ */
+async function sendTransactionalEmail(to, subject, text) {
+  const key = brevoApiKey();
+  if (!key) {
+    const err = new Error("Email failed: mail is not configured");
+    err.status = 0;
+    throw err;
+  }
+  const sender = senderIdentity();
+  if (!sender.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sender.email)) {
+    const err = new Error("Email failed: sender address is not configured");
+    err.status = 0;
+    throw err;
+  }
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
+      "api-key": key,
+      accept: "application/json",
+      "content-type": "application/json",
     },
-    body: JSON.stringify({ from, to: [to], subject, text }),
+    body: JSON.stringify({
+      sender: { name: sender.name, email: sender.email },
+      to: [{ email: to }],
+      subject,
+      textContent: text,
+      htmlContent: plainTextAsHtml(text),
+    }),
   });
   const bodyText = await res.text().catch(() => "");
   let parsed = null;
@@ -155,14 +217,12 @@ export async function sendResendEmail(to, subject, text) {
     /* ignore */
   }
   if (!res.ok) {
-    const err = new Error(
-      `Resend failed (${res.status}): ${bodyText.slice(0, 300) || res.statusText}`,
-    );
+    const safe = redactSecret(bodyText, key).slice(0, 300);
+    const err = new Error(`Email failed (${res.status}): ${safe || res.statusText}`);
     err.status = res.status;
-    err.resendBody = bodyText.slice(0, 300);
     throw err;
   }
-  return { status: res.status, id: parsed?.id || "" };
+  return { status: res.status, id: String(parsed?.messageId || "") };
 }
 
 async function sendWhatsAppHttp(to, text) {
@@ -250,7 +310,7 @@ export async function notifyAdminNewOrder(payload) {
   const adminTo = String(process.env.RECHARGE_NOTIFY_EMAIL || "").trim();
   if (adminTo && emailConfigured()) {
     try {
-      const sent = await sendResendEmail(adminTo, adminSubject, adminText);
+      const sent = await sendTransactionalEmail(adminTo, adminSubject, adminText);
       adminEmailSent = true;
       adminEmailStatus = sent.status;
       adminEmailId = sent.id || "";
@@ -265,7 +325,7 @@ export async function notifyAdminNewOrder(payload) {
     payload.notifyCustomer !== false && looksLikeEmail(customerTo) && emailConfigured();
   if (sendCustomer) {
     try {
-      const sent = await sendResendEmail(customerTo, customerSubject, customerText);
+      const sent = await sendTransactionalEmail(customerTo, customerSubject, customerText);
       customerEmailSent = true;
       customerEmailStatus = sent.status;
       customerEmailId = sent.id || "";
