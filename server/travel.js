@@ -4,6 +4,8 @@
  */
 
 import { SAMPLE_FLIGHT, getHotel } from "./catalog.js";
+import { customerHotelMessage, fetchLiveHotelAnchor } from "./pay2allHotels.js";
+import { pay2allConfigured } from "./pay2all.js";
 import {
   mapTboFlightResult,
   mapTboHotelResult,
@@ -979,6 +981,78 @@ function withHotelMarkup(hotels) {
   }));
 }
 
+function sampleHotelRowsForCity(code) {
+  const hotels = SAMPLE_HOTEL_ROWS.filter((h) => h.city === code);
+  const priced = hotels.length
+    ? hotels
+    : SAMPLE_HOTEL_ROWS.filter((h) => h.city === "BOM").slice(0, 2).map((h) => ({ ...h, city: code }));
+  return priced.map((h) => ({ ...h }));
+}
+
+/**
+ * Pin the 4-star sample stay to the live package nightly rate and keep the
+ * other star tiers in the same proportion. Markup is added once, as on sample search.
+ */
+function withLiveAnchorRates(hotels, nightlyInr) {
+  const anchor =
+    hotels.find((h) => h.stars === 4) || hotels[Math.floor(hotels.length / 2)] || hotels[0];
+  const base = Math.max(1, Math.round(Number(anchor?.pricePerNight) || 1));
+  const live = Math.max(1, Math.round(Number(nightlyInr) || 0));
+  return hotels.map((h) => {
+    const raw = Math.max(1, Math.round(Number(h.pricePerNight) || 0));
+    const scaled = Math.max(1, Math.round((live * raw) / base));
+    return {
+      ...h,
+      pricePerNight: scaled + HOTEL_LIVE_RATE_MARKUP_INR,
+    };
+  });
+}
+
+function sampleHotelPayload(code) {
+  const priced = sampleHotelRowsForCity(code);
+  for (const h of priced) {
+    if (!getHotel(h.id)) {
+      /* catalog is source of truth for checkout; search can show extras */
+    }
+  }
+  return {
+    source: "sample",
+    message:
+      "India hotel sample data. Live rates (when enabled) include operator markup; prices shown in Pi.",
+    piRate: "1 Pi = $314159",
+    hotels: withHotelMarkup(priced),
+    markupInr: HOTEL_LIVE_RATE_MARKUP_INR,
+  };
+}
+
+function publicHotelRow(hotel) {
+  if (!hotel || typeof hotel !== "object") return hotel;
+  const next = { ...hotel };
+  delete next.provider;
+  delete next.pay2all;
+  delete next.wallet_balance;
+  delete next.walletBalance;
+  for (const key of ["name", "area", "description", "image", "id"]) {
+    if (typeof next[key] === "string" && /pay2all|pay\s*2\s*all/i.test(next[key])) {
+      next[key] = key === "name" ? "Hotel" : key === "id" ? "hotel" : "";
+    }
+  }
+  return next;
+}
+
+function presentHotelSearch(result) {
+  const source =
+    result?.source === "live" || result?.source === "error" ? result.source : "sample";
+  const { provider: _provider, pay2all: _pay2all, ...rest } = result || {};
+  return {
+    ...rest,
+    source,
+    message: customerHotelMessage(rest.message, source),
+    piRate: "1 Pi = $314159",
+    hotels: Array.isArray(rest.hotels) ? rest.hotels.map(publicHotelRow) : [],
+  };
+}
+
 function sampleFlightRow() {
   return {
     id: SAMPLE_FLIGHT.id,
@@ -1101,14 +1175,27 @@ export async function searchFlights({ from, to, date, adults }) {
   };
 }
 
-export async function searchHotels({
-  city,
-  checkin,
-  nights,
-  adults,
-  children,
-}) {
+async function resolveHotelSearch({ city, checkin, nights, adults, children, fetchImpl }) {
   const code = normalizeIndiaHotelCity(city, "BOM");
+  const stayNights = Math.min(14, Math.max(1, Number(nights) || 3));
+
+  if (pay2allConfigured()) {
+    const anchor = await fetchLiveHotelAnchor({
+      city: code,
+      nights: stayNights,
+      fetchImpl,
+    });
+    if (anchor?.nightlyInr > 0) {
+      return {
+        source: "live",
+        message: "Live hotel rates · Pi Payment Only",
+        piRate: "1 Pi = $314159",
+        hotels: withLiveAnchorRates(sampleHotelRowsForCity(code), anchor.nightlyInr),
+        markupInr: HOTEL_LIVE_RATE_MARKUP_INR,
+      };
+    }
+    return sampleHotelPayload(code);
+  }
 
   if (tboConfigured()) {
     try {
@@ -1150,40 +1237,34 @@ export async function searchHotels({
       }
       return {
         source: "live",
-        message: "Live hotel rates from TBO (INR + admin markup).",
+        message: "Live hotel rates · Pi Payment Only",
         piRate: "1 Pi = $314159",
         provider: "tbo",
         hotels,
         markupInr: tboHotelMarkupInr(),
       };
-    } catch (err) {
+    } catch {
       return {
         source: "error",
-        message: err instanceof Error ? err.message : "TBO hotel search failed.",
+        message: "Hotel search is temporarily unavailable.",
         piRate: "1 Pi = $314159",
-        provider: "tbo",
         hotels: [],
         markupInr: tboHotelMarkupInr(),
       };
     }
   }
 
-  const hotels = SAMPLE_HOTEL_ROWS.filter((h) => h.city === code);
-  const priced = hotels.length
-    ? hotels
-    : SAMPLE_HOTEL_ROWS.filter((h) => h.city === "BOM").slice(0, 2).map((h) => ({ ...h, city: code }));
-  for (const h of priced) {
-    if (!getHotel(h.id)) {
-      /* catalog is source of truth for checkout; search can show extras */
-    }
-  }
+  return sampleHotelPayload(code);
+}
 
-  return {
-    source: "sample",
-    message:
-      "India hotel sample data. Live rates (when TBO_* is set) include admin markup before display.",
-    piRate: "1 Pi = $314159",
-    hotels: withHotelMarkup(priced),
-    markupInr: HOTEL_LIVE_RATE_MARKUP_INR,
-  };
+export async function searchHotels({
+  city,
+  checkin,
+  nights,
+  adults,
+  children,
+  fetchImpl,
+} = {}) {
+  const raw = await resolveHotelSearch({ city, checkin, nights, adults, children, fetchImpl });
+  return presentHotelSearch(raw);
 }

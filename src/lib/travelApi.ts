@@ -125,6 +125,26 @@ export async function fetchFlights(opts: {
   }
 }
 
+function sanitizeHotelCustomerMessage(msg: string | undefined, source: TravelSource | undefined) {
+  const s = String(msg || "").trim();
+  const blocked =
+    /pay2all|pay\s*2\s*all|tbo|tektravels|amadeus|uat\b|sandbox|wallet|subscription|api\s*token|bearer/i;
+  if (!s || blocked.test(s)) {
+    if (source === "live") return "Live hotel rates · Pi Payment Only";
+    if (source === "error") return "Hotel search is temporarily unavailable.";
+    return "India hotel sample data. Live rates (when enabled) include operator markup; prices shown in Pi.";
+  }
+  return s;
+}
+
+function sanitizeHotelRow(hotel: Hotel): Hotel {
+  const name = /pay2all|pay\s*2\s*all/i.test(hotel.name) ? "Hotel" : hotel.name;
+  const area = /pay2all|pay\s*2\s*all/i.test(hotel.area) ? "" : hotel.area;
+  const description = /pay2all|pay\s*2\s*all/i.test(hotel.description) ? "" : hotel.description;
+  const image = /pay2all|pay\s*2\s*all/i.test(hotel.image) ? "" : hotel.image;
+  return { ...hotel, name, area, description, image };
+}
+
 export async function fetchHotels(opts: {
   city: string;
   checkin: string;
@@ -133,13 +153,18 @@ export async function fetchHotels(opts: {
   children?: string | number;
 }): Promise<HotelSearchResponse> {
   try {
-    return await postJson("/api/hotels", {
+    const data = await postJson<HotelSearchResponse>("/api/hotels", {
       city: opts.city,
       checkin: opts.checkin,
       nights: Number(opts.nights || 3),
       adults: Number(opts.adults || 2),
       children: Number(opts.children || 0),
     });
+    return {
+      ...data,
+      message: sanitizeHotelCustomerMessage(data.message, data.source),
+      hotels: (data.hotels || []).map(sanitizeHotelRow),
+    };
   } catch {
     return sampleHotelResponse(opts.city);
   }

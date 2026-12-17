@@ -23,6 +23,8 @@ export const PAY2ALL_ENDPOINTS = {
   BUSES_SEARCH: "/buses/search",
   BUSES_SEAT_LAYOUT: "/buses/seat-layout",
   BUSES_BOOK: "/buses/book",
+  /** Read-only holiday package list. Do not call /holidays/packages/{id}/enquiry. */
+  HOLIDAYS_PACKAGES: "/holidays/packages",
   BBPS_CATEGORIES: "/bbps/categories",
   BBPS_BILLERS: "/bbps/billers",
   BBPS_FETCH: "/bbps/fetch",
@@ -127,6 +129,19 @@ export function pay2allBusMode() {
 export function pay2allFlightMode() {
   const m = String(
     process.env.PAY2ALL_FLIGHT_MODE || process.env.PAY2ALL_MODE || "LIVE",
+  )
+    .trim()
+    .toUpperCase();
+  return m === "UAT" ? "UAT" : "LIVE";
+}
+
+/**
+ * Hotel search uses the same token as flights and buses.
+ * Defaults to LIVE. Set PAY2ALL_HOTEL_MODE=UAT only for a sandbox catalogue.
+ */
+export function pay2allHotelMode() {
+  const m = String(
+    process.env.PAY2ALL_HOTEL_MODE || process.env.PAY2ALL_MODE || "LIVE",
   )
     .trim()
     .toUpperCase();
