@@ -1,13 +1,24 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { AdminPendingAll } from "../components/AdminPendingAll";
+import {
+  ADMIN_SECTIONS,
+  adminSectionLabel,
+  loadAdminPending,
+  type AdminPendingSnapshot,
+  type AdminSection,
+} from "../lib/adminPending";
+import { AdminBusOrders } from "./AdminBusOrders";
 import { AdminFlightOrders } from "./AdminFlightOrders";
 import { AdminHotelOrders } from "./AdminHotelOrders";
-import { AdminBusOrders } from "./AdminBusOrders";
 import { AdminRechargeOrders } from "./AdminRechargeOrders";
 import { AdminWallet } from "./AdminWallet";
 
 type Tab = "flights" | "hotels" | "buses" | "recharge" | "wallet";
+type StatusFilter = "all" | "pending" | "success" | "failed";
+type ServiceScope = "all" | "mobile" | "dth" | "bill" | "fastag";
+type TravelSection = "flights" | "hotels" | "buses";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "flights", label: "Flights" },
@@ -17,8 +28,114 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "wallet", label: "Wallet" },
 ];
 
+function emptySnapshot(): AdminPendingSnapshot {
+  return {
+    counts: { flights: null, hotels: null, buses: null, recharge: null },
+    errors: {},
+    items: [],
+  };
+}
+
+function PendingBell() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
+      <path d="M6 9a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9" strokeLinejoin="round" />
+      <path d="M10 20a2 2 0 0 0 4 0" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function countText(count: number | null, error?: string) {
+  if (error) return "!";
+  if (count === null) return "…";
+  return String(count);
+}
+
+/** Sum of loaded section counts. "…" while any section is still loading, "!" if every section failed. */
+function totalText(snapshot: AdminPendingSnapshot) {
+  let waiting = false;
+  let known = 0;
+  let total = 0;
+  for (const section of ADMIN_SECTIONS) {
+    if (snapshot.errors[section]) continue;
+    const n = snapshot.counts[section];
+    if (n === null) {
+      waiting = true;
+      continue;
+    }
+    known += 1;
+    total += n;
+  }
+  if (waiting) return "…";
+  if (known === 0) return "!";
+  return String(total);
+}
+
+function PendingIconButton({
+  label,
+  count,
+  error,
+  pressed,
+  mini,
+  pendingId,
+  onClick,
+}: {
+  label: string;
+  count: number | null;
+  error?: string;
+  pressed: boolean;
+  mini?: boolean;
+  pendingId: string;
+  onClick: () => void;
+}) {
+  const text = countText(count, error);
+  const hot = !error && typeof count === "number" && count > 0;
+  const zero = !error && count === 0;
+  const name = error
+    ? `${label} pending count unavailable. ${error}`
+    : count === null
+      ? `${label} pending count is loading`
+      : mini
+        ? `${label} pending, ${count}. Open ${label} pending list.`
+        : `All pending orders, ${text}. Open the combined pending list.`;
+  return (
+    <button
+      type="button"
+      className={[
+        "admin-pending-icon",
+        mini ? "admin-pending-icon--mini" : "admin-pending-icon--all",
+        pressed ? "is-on" : "",
+        hot ? "has-count" : "",
+        zero ? "is-zero" : "",
+        error ? "is-error" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      aria-pressed={pressed}
+      aria-label={name}
+      title={error || undefined}
+      data-admin-pending={pendingId}
+      data-pending-count={error ? "" : count === null ? "" : String(count)}
+      onClick={onClick}
+    >
+      <PendingBell />
+      {mini ? null : <span className="admin-pending-icon-label">Pending</span>}
+      <span className="admin-pending-count">{text}</span>
+    </button>
+  );
+}
+
 /**
  * Combined admin: one key for Flights / Hotels / Buses / Recharge / Wallet.
+ * Pending icons use the same list endpoints and pending statuses as each section.
  */
 export function AdminHub() {
   const [adminKey, setAdminKey] = useState(() => {
@@ -30,6 +147,17 @@ export function AdminHub() {
   });
   const [unlocked, setUnlocked] = useState(() => Boolean(adminKey.trim()));
   const [tab, setTab] = useState<Tab>("flights");
+  const [showCombined, setShowCombined] = useState(false);
+  const [travelStatus, setTravelStatus] = useState<Record<TravelSection, StatusFilter>>({
+    flights: "all",
+    hotels: "all",
+    buses: "all",
+  });
+  const [rechargeStatus, setRechargeStatus] = useState<StatusFilter>("all");
+  const [rechargeService, setRechargeService] = useState<ServiceScope>("mobile");
+  const [snapshot, setSnapshot] = useState<AdminPendingSnapshot>(emptySnapshot);
+  const [loading, setLoading] = useState(() => Boolean(adminKey.trim()));
+  const [reloadToken, setReloadToken] = useState(0);
 
   const key = useMemo(() => adminKey.trim(), [adminKey]);
 
@@ -41,8 +169,96 @@ export function AdminHub() {
     } catch {
       /* ignore */
     }
+    setLoading(true);
     setUnlocked(true);
   }
+
+  useEffect(() => {
+    if (!unlocked || !key) return;
+    let cancel = false;
+    loadAdminPending(key)
+      .then((next) => {
+        if (!cancel) setSnapshot(next);
+      })
+      .catch(() => {
+        if (cancel) return;
+        setSnapshot({
+          counts: { flights: null, hotels: null, buses: null, recharge: null },
+          errors: {
+            flights: "Could not load pending orders.",
+            hotels: "Could not load pending orders.",
+            buses: "Could not load pending orders.",
+            recharge: "Could not load pending orders.",
+          },
+          items: [],
+        });
+      })
+      .finally(() => {
+        if (!cancel) setLoading(false);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [unlocked, key, reloadToken]);
+
+  const reportCount = useCallback((section: AdminSection, count: number) => {
+    setSnapshot((prev) => {
+      if (prev.counts[section] === count && !prev.errors[section]) return prev;
+      const errors = { ...prev.errors };
+      delete errors[section];
+      return { ...prev, counts: { ...prev.counts, [section]: count }, errors };
+    });
+  }, []);
+
+  const onFlightCount = useCallback((n: number) => reportCount("flights", n), [reportCount]);
+  const onHotelCount = useCallback((n: number) => reportCount("hotels", n), [reportCount]);
+  const onBusCount = useCallback((n: number) => reportCount("buses", n), [reportCount]);
+  const onRechargeCount = useCallback((n: number) => reportCount("recharge", n), [reportCount]);
+
+  function openSection(next: Tab) {
+    setShowCombined(false);
+    setTab(next);
+    if (next === "flights" || next === "hotels" || next === "buses") {
+      setTravelStatus((prev) => ({ ...prev, [next]: "all" }));
+    }
+    if (next === "recharge") {
+      setRechargeStatus("all");
+      setRechargeService("mobile");
+    }
+  }
+
+  function openSectionPending(section: AdminSection) {
+    setShowCombined(false);
+    setTab(section);
+    if (section === "recharge") {
+      setRechargeStatus("pending");
+      setRechargeService("all");
+      return;
+    }
+    setTravelStatus((prev) => ({ ...prev, [section]: "pending" }));
+  }
+
+  function openCombined() {
+    setLoading(true);
+    setShowCombined(true);
+    setReloadToken((n) => n + 1);
+  }
+
+  function sectionPendingOpen(section: AdminSection) {
+    if (showCombined || tab !== section) return false;
+    if (section === "recharge") {
+      return rechargeStatus === "pending" && rechargeService === "all";
+    }
+    return travelStatus[section] === "pending";
+  }
+
+  const totalLabel = totalText(snapshot);
+  const totalIsError = totalLabel === "!";
+  const totalCount = totalLabel === "…" || totalIsError ? null : Number(totalLabel);
+  const errorNote = ADMIN_SECTIONS.flatMap((section) => {
+    const msg = snapshot.errors[section];
+    return msg ? [`${adminSectionLabel(section)}: ${msg}`] : [];
+  }).join(" ");
 
   return (
     <div className="page">
@@ -51,7 +267,8 @@ export function AdminHub() {
         <h1>Operations</h1>
         <p>
           One admin key for Flights, Hotels, Buses, Recharge, and Wallet. Inside Recharge: Mobile,
-          DTH, Bill Payment, and FASTag. Wallet shows Pay2All balance (admin-only).
+          DTH, Bill Payment, and FASTag. Wallet shows Pay2All balance (admin-only). Pending icons
+          show how many orders are still waiting in each section.
         </p>
       </div>
 
@@ -84,26 +301,111 @@ export function AdminHub() {
 
         {unlocked && key ? (
           <div className="mt-125">
-            <div className="search-tabs" role="tablist" aria-label="Admin sections">
-              {TABS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === t.id}
-                  onClick={() => setTab(t.id)}
-                >
-                  {t.label}
-                </button>
-              ))}
+            <div className="admin-ops-bar" aria-busy={loading}>
+              <PendingIconButton
+                label="Pending"
+                pendingId="all"
+                count={totalCount}
+                error={totalIsError ? errorNote || "Could not load pending orders." : undefined}
+                pressed={showCombined}
+                onClick={openCombined}
+              />
+              <div className="admin-section-tabs" role="group" aria-label="Admin sections">
+                {TABS.map((t) => {
+                  const selected = !showCombined && tab === t.id;
+                  const section = t.id === "wallet" ? null : t.id;
+                  return (
+                    <div
+                      key={t.id}
+                      className={`admin-section-tab${selected ? " is-on" : ""}`}
+                    >
+                      <button
+                        type="button"
+                        className="admin-section-label"
+                        aria-pressed={selected}
+                        onClick={() => openSection(t.id)}
+                      >
+                        {t.label}
+                      </button>
+                      {section ? (
+                        <PendingIconButton
+                          mini
+                          label={t.label}
+                          pendingId={section}
+                          count={snapshot.counts[section]}
+                          error={snapshot.errors[section]}
+                          pressed={sectionPendingOpen(section)}
+                          onClick={() => openSectionPending(section)}
+                        />
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
+            {errorNote ? <p className="pay-note admin-pending-note">{errorNote}</p> : null}
+            <p className="sr-only" aria-live="polite">
+              {loading
+                ? "Loading pending counts"
+                : totalIsError
+                  ? "Pending counts unavailable"
+                  : `${totalLabel} pending orders`}
+            </p>
 
-            <div className="mt-125" role="tabpanel">
-              {tab === "flights" ? <AdminFlightOrders embedded adminKey={key} /> : null}
-              {tab === "hotels" ? <AdminHotelOrders embedded adminKey={key} /> : null}
-              {tab === "buses" ? <AdminBusOrders embedded adminKey={key} /> : null}
-              {tab === "recharge" ? <AdminRechargeOrders embedded adminKey={key} /> : null}
-              {tab === "wallet" ? <AdminWallet embedded adminKey={key} /> : null}
+            <div className="mt-125" role="region" aria-label={showCombined ? "Pending orders" : tab}>
+              {showCombined ? (
+                <AdminPendingAll
+                  items={snapshot.items}
+                  errors={snapshot.errors}
+                  loading={loading}
+                  onOpenSection={openSectionPending}
+                />
+              ) : null}
+              {!showCombined && tab === "flights" ? (
+                <AdminFlightOrders
+                  embedded
+                  adminKey={key}
+                  statusFilter={travelStatus.flights}
+                  onStatusFilterChange={(next) =>
+                    setTravelStatus((prev) => ({ ...prev, flights: next }))
+                  }
+                  onPendingCount={onFlightCount}
+                />
+              ) : null}
+              {!showCombined && tab === "hotels" ? (
+                <AdminHotelOrders
+                  embedded
+                  adminKey={key}
+                  statusFilter={travelStatus.hotels}
+                  onStatusFilterChange={(next) =>
+                    setTravelStatus((prev) => ({ ...prev, hotels: next }))
+                  }
+                  onPendingCount={onHotelCount}
+                />
+              ) : null}
+              {!showCombined && tab === "buses" ? (
+                <AdminBusOrders
+                  embedded
+                  adminKey={key}
+                  statusFilter={travelStatus.buses}
+                  onStatusFilterChange={(next) =>
+                    setTravelStatus((prev) => ({ ...prev, buses: next }))
+                  }
+                  onPendingCount={onBusCount}
+                />
+              ) : null}
+              {!showCombined && tab === "recharge" ? (
+                <AdminRechargeOrders
+                  embedded
+                  adminKey={key}
+                  statusFilter={rechargeStatus}
+                  onStatusFilterChange={setRechargeStatus}
+                  serviceScope={rechargeService}
+                  onServiceScopeChange={setRechargeService}
+                  onPendingCount={onRechargeCount}
+                />
+              ) : null}
+              {!showCombined && tab === "wallet" ? <AdminWallet embedded adminKey={key} /> : null}
             </div>
           </div>
         ) : null}

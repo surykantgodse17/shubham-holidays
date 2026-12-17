@@ -1,0 +1,170 @@
+import { browserSessionHeaders, ensureCsrfToken } from "./csrf";
+
+/** Admin sections that have a pending queue. Wallet is not one of them. */
+export const ADMIN_SECTIONS = ["flights", "hotels", "buses", "recharge"] as const;
+
+export type AdminSection = (typeof ADMIN_SECTIONS)[number];
+
+export type PendingItem = {
+  section: AdminSection;
+  id: string;
+  title: string;
+  detail: string;
+  amountInr: number;
+  status: string;
+  createdAt: string;
+};
+
+export type AdminPendingSnapshot = {
+  counts: Record<AdminSection, number | null>;
+  errors: Partial<Record<AdminSection, string>>;
+  items: PendingItem[];
+};
+
+/**
+ * Same pending rule as the flight, hotel, and bus admin filters:
+ * status is exactly "pending" (any letter case). Refund-pending stays in Failed.
+ */
+export function isTravelBookingPending(status: unknown): boolean {
+  return String(status || "").toLowerCase() === "pending";
+}
+
+/**
+ * Same pending rule as the recharge admin filter:
+ * PENDING and PROVIDER_PENDING. Refund-pending stays in Failed.
+ */
+export function isRechargeOrderPending(status: unknown): boolean {
+  const s = String(status || "").toUpperCase();
+  return s === "PENDING" || s === "PROVIDER_PENDING";
+}
+
+export function adminSectionLabel(section: AdminSection): string {
+  if (section === "flights") return "Flights";
+  if (section === "hotels") return "Hotels";
+  if (section === "buses") return "Buses";
+  return "Recharge";
+}
+
+function emptyCounts(): Record<AdminSection, number | null> {
+  return { flights: null, hotels: null, buses: null, recharge: null };
+}
+
+function asRecords(value: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (row): row is Record<string, unknown> => Boolean(row) && typeof row === "object",
+  );
+}
+
+function rechargeServiceLabel(serviceType: string): string {
+  const s = serviceType.toLowerCase();
+  if (s === "dth") return "DTH";
+  if (s === "bill") return "Bill";
+  if (s === "fastag") return "FASTag";
+  return "Mobile";
+}
+
+function travelPendingItems(
+  section: Exclude<AdminSection, "recharge">,
+  rows: Record<string, unknown>[],
+): PendingItem[] {
+  const items: PendingItem[] = [];
+  for (const row of rows) {
+    if (!isTravelBookingPending(row.status)) continue;
+    const guest = String(row.guestName || "").trim();
+    const subtitle = String(row.subtitle || "").trim();
+    const title = String(row.title || "").trim();
+    items.push({
+      section,
+      id: String(row.bookingId || "").trim(),
+      title: title || adminSectionLabel(section),
+      detail: [guest, subtitle].filter(Boolean).join(" · "),
+      amountInr: Number(row.amountInr) || 0,
+      status: "PENDING",
+      createdAt: String(row.createdAt || ""),
+    });
+  }
+  return items;
+}
+
+function rechargePendingItems(rows: Record<string, unknown>[]): PendingItem[] {
+  const items: PendingItem[] = [];
+  for (const row of rows) {
+    if (!isRechargeOrderPending(row.status)) continue;
+    const raw = String(row.status || "").trim().toUpperCase();
+    const company = String(row.company || "").trim();
+    const service = rechargeServiceLabel(String(row.serviceType || "mobile"));
+    items.push({
+      section: "recharge",
+      id: String(row.orderNo ?? "").trim(),
+      title: company ? `${service} · ${company}` : service,
+      detail: String(row.mobile || "").trim(),
+      amountInr: Number(row.amountInr) || 0,
+      status: raw === "PROVIDER_PENDING" ? "PROVIDER PENDING" : "PENDING",
+      createdAt: String(row.createdAt || ""),
+    });
+  }
+  return items;
+}
+
+const SECTION_URL: Record<AdminSection, string> = {
+  flights: "/api/flight-orders/lookup?admin=1&kind=flight",
+  hotels: "/api/flight-orders/lookup?admin=1&kind=hotel",
+  buses: "/api/flight-orders/lookup?admin=1&kind=bus",
+  recharge: "/api/recharge-orders?admin=1",
+};
+
+/**
+ * Read pending rows from the existing admin list endpoints.
+ * Does not create orders, confirm payments, or send mail.
+ */
+export async function loadAdminPending(adminKey: string): Promise<AdminPendingSnapshot> {
+  const counts = emptyCounts();
+  const errors: Partial<Record<AdminSection, string>> = {};
+  const items: PendingItem[] = [];
+  const key = adminKey.trim();
+  if (!key) {
+    for (const section of ADMIN_SECTIONS) errors[section] = "Enter the admin key.";
+    return { counts, errors, items };
+  }
+
+  await ensureCsrfToken();
+  const headers = {
+    Accept: "application/json",
+    "X-Admin-Key": key,
+    ...browserSessionHeaders(),
+  };
+
+  await Promise.all(
+    ADMIN_SECTIONS.map(async (section) => {
+      try {
+        const res = await fetch(SECTION_URL[section], {
+          method: "GET",
+          credentials: "include",
+          headers,
+        });
+        let data: Record<string, unknown> = {};
+        try {
+          data = (await res.json()) as Record<string, unknown>;
+        } catch {
+          data = {};
+        }
+        if (!res.ok || data.ok === false) {
+          const msg = String(data.error || "").trim();
+          errors[section] = msg ? msg.slice(0, 240) : "Could not load pending orders.";
+          return;
+        }
+        const pending =
+          section === "recharge"
+            ? rechargePendingItems(asRecords(data.orders))
+            : travelPendingItems(section, asRecords(data.bookings));
+        counts[section] = pending.length;
+        items.push(...pending);
+      } catch {
+        errors[section] = "Could not load pending orders.";
+      }
+    }),
+  );
+
+  return { counts, errors, items };
+}
