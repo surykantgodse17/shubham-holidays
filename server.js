@@ -400,7 +400,7 @@ async function createApp() {
           "./server/bookings.js"
         );
         const { submitPay2allForBusBooking } = await import("./server/busPay2allSubmit.js");
-        const { pay2allConfigured } = await import("./server/pay2all.js");
+        const { pay2allConfigured, pay2allWalletReady } = await import("./server/pay2all.js");
         const bookingId = String(src.bookingId || src.orderId || "")
           .trim()
           .toUpperCase();
@@ -409,7 +409,7 @@ async function createApp() {
           return;
         }
         const kind = travelKind;
-        if (kind === "bus" && pay2allConfigured()) {
+        if (kind === "bus" && pay2allConfigured() && pay2allWalletReady()) {
           const row = await loadBookingByBookingId(bookingId);
           const tripId = String(row?.meta?.liveTripId || row?.meta?.pay2allTripId || "").trim();
           const pending = String(row?.status || "").toLowerCase() === "pending";
