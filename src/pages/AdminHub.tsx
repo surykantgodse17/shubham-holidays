@@ -54,12 +54,12 @@ function PendingBell() {
 }
 
 function countText(count: number | null, error?: string) {
-  if (error) return "!";
+  if (error) return "—";
   if (count === null) return "…";
   return String(count);
 }
 
-/** Sum of loaded section counts. "…" while any section is still loading, "!" if every section failed. */
+/** Sum of loaded section counts. "…" while any section is still loading, "—" if every section failed. */
 function totalText(snapshot: AdminPendingSnapshot) {
   let waiting = false;
   let known = 0;
@@ -75,7 +75,7 @@ function totalText(snapshot: AdminPendingSnapshot) {
     total += n;
   }
   if (waiting) return "…";
-  if (known === 0) return "!";
+  if (known === 0) return "—";
   return String(total);
 }
 
@@ -99,6 +99,7 @@ function PendingIconButton({
   const text = countText(count, error);
   const hot = !error && typeof count === "number" && count > 0;
   const zero = !error && count === 0;
+  const showBang = hot;
   const name = error
     ? `${label} pending count unavailable. ${error}`
     : count === null
@@ -127,6 +128,11 @@ function PendingIconButton({
       onClick={onClick}
     >
       <PendingBell />
+      {showBang ? (
+        <span className="admin-pending-bang" aria-hidden="true">
+          !
+        </span>
+      ) : null}
       {mini ? null : <span className="admin-pending-icon-label">Pending</span>}
       <span className="admin-pending-count">{text}</span>
     </button>
@@ -253,7 +259,7 @@ export function AdminHub() {
   }
 
   const totalLabel = totalText(snapshot);
-  const totalIsError = totalLabel === "!";
+  const totalIsError = totalLabel === "—";
   const totalCount = totalLabel === "…" || totalIsError ? null : Number(totalLabel);
   const errorNote = ADMIN_SECTIONS.flatMap((section) => {
     const msg = snapshot.errors[section];

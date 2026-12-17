@@ -3872,6 +3872,24 @@ p {
   height: 16px;
 }
 
+/* Bang sits beside the bell only when that section's pending count is above zero. */
+.admin-pending-bang {
+  display: inline-grid;
+  place-items: center;
+  width: 0.85rem;
+  height: 0.85rem;
+  font-weight: 800;
+  font-size: 0.95rem;
+  line-height: 1;
+  color: var(--danger);
+}
+
+.admin-pending-icon.is-on .admin-pending-bang,
+.admin-pending-icon--mini.is-on .admin-pending-bang,
+.admin-section-tab.is-on .admin-pending-icon--mini.is-on .admin-pending-bang {
+  color: #fff;
+}
+
 .admin-pending-icon.has-count {
   background: rgba(255, 248, 237, 0.96);
 }
