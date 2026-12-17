@@ -65,6 +65,8 @@ async function handleSearch(request, body) {
         ) || 0,
       ),
     );
+    // Live INR (PAY2ALL_API_TOKEN) is resolved inside searchHotels. This handler
+    // stays the only hotel serverless function. A failed live call returns sample INR.
     const result = await searchHotels({ city, checkin, nights, adults, children });
     return Response.json(result);
   } catch (err) {

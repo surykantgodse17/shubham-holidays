@@ -62,7 +62,14 @@ export function HotelResults() {
         if (cancelled) return;
         setHotels([]);
         setSource("error");
-        setError(err instanceof Error ? err.message : "Hotel search failed");
+        const raw = err instanceof Error ? err.message : "";
+        const leaked =
+          /pay2all|pay\s*2\s*all|tbo|tektravels|amadeus|api\s*token|bearer|wallet/i.test(raw);
+        setError(
+          leaked || raw.startsWith("{") || raw.startsWith("[")
+            ? "Hotel search is temporarily unavailable."
+            : raw.slice(0, 180) || "Hotel search failed",
+        );
         setMessage("Could not reach hotel search.");
       })
       .finally(() => {

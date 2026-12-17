@@ -1,13 +1,15 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { formatCatalogPi } from "../lib/pi";
+import { fetchHotels } from "../lib/travelApi";
 import {
   NATIONALITIES,
   STAR_CATEGORIES,
   applyHotelLiveRateMarkup,
   defaultCheckout,
   indiaHotelCities,
+  nightsBetween,
   resolveIndiaHotelCity,
   topHotelsForCity,
 } from "../data/indiaHotels";
@@ -29,10 +31,36 @@ export function Hotels() {
   const [starError, setStarError] = useState("");
 
   const selectedCity = useMemo(() => resolveIndiaHotelCity(cityInput), [cityInput]);
+  const [quotedRates, setQuotedRates] = useState<Record<string, number>>({});
   const previewHotels = useMemo(() => {
     if (!selectedCity) return [];
     return topHotelsForCity(selectedCity.code).slice(0, 4);
   }, [selectedCity]);
+
+  useEffect(() => {
+    if (!selectedCity) return;
+    let cancelled = false;
+    const nights = nightsBetween(checkin, checkout);
+    fetchHotels({
+      city: selectedCity.code,
+      checkin,
+      nights,
+      adults,
+      children,
+    })
+      .then((data) => {
+        if (cancelled) return;
+        const next: Record<string, number> = {};
+        for (const hotel of data.hotels || []) next[hotel.id] = hotel.pricePerNight;
+        setQuotedRates(next);
+      })
+      .catch(() => {
+        if (!cancelled) setQuotedRates({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCity, checkin, checkout, adults, children]);
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -118,7 +146,7 @@ export function Hotels() {
               <p className="ink-soft text-092">Popular stays for this city — refine with star category below.</p>
               <div className="hotel-preview-list">
                 {previewHotels.map((h) => {
-                  const shown = applyHotelLiveRateMarkup(h.pricePerNight);
+                  const shown = quotedRates[h.id] ?? applyHotelLiveRateMarkup(h.pricePerNight);
                   return (
                     <article key={h.id} className="hotel-preview-card">
                       <img src={h.image} alt="" loading="lazy" />
