@@ -1,6 +1,7 @@
 /**
  * Mobile recharge orders — PENDING until admin verifies Pi payment.
- * With PAY2ALL_API_TOKEN: admin "Approve & Recharge" → Pay2All once (idempotent client_id).
+ * With PAY2ALL_API_TOKEN and PAY2ALL_WALLET_READY=1: admin Approve submits once (idempotent client_id).
+ * Until that flag is set, Approve records SUCCESSFUL locally and does not call the provider.
  * Without token: manual SUCCESSFUL / FAILED (unchanged).
  * Pay2All failure → status FAILED + refund_pending flag (no auto retry).
  */
@@ -26,6 +27,7 @@ import {
   pay2allConfigured,
   pay2allFetchBalance,
   pay2allMode,
+  pay2allWalletReady,
   pay2allSubmitRecharge,
   providerIdForCompany,
 } from "./pay2all.js";
@@ -764,9 +766,57 @@ export async function markRechargeRefunded(orderNo) {
 }
 
 /**
- * Admin complete / Pay2All actions.
+ * Record SUCCESSFUL for admin Approve without calling the recharge provider.
+ * Does not change FAILED or REFUNDED rows.
+ */
+async function approveRechargeLocally(orderNo, input) {
+  const row = await loadOrderByNo(orderNo);
+  if (row.status === "SUCCESSFUL" || row.status === "REFUNDED") {
+    return mapRow(row, { includeAdmin: true });
+  }
+  if (row.status !== "PENDING") {
+    const err = new Error(`Order already ${row.status}.`);
+    err.status = 409;
+    throw err;
+  }
+  await maybeStoreScreenshot(orderNo, input);
+  const localTxn = `SH-OK-${orderNo}`;
+  const rows = await sql(
+    `update recharge_orders
+     set status = 'SUCCESSFUL',
+         refund_pending = false,
+         transaction_id = case when transaction_id is null or transaction_id = '' then $2 else transaction_id end,
+         is_new = false,
+         updated_at = now(),
+         completed_at = coalesce(completed_at, now())
+     where order_no = $1
+       and status = 'PENDING'
+     returning ${ADMIN_SELECT}`,
+    [orderNo, localTxn],
+  );
+  if (!rows[0]) {
+    const fresh = await loadOrderByNo(orderNo);
+    if (fresh.status === "SUCCESSFUL" || fresh.status === "REFUNDED") {
+      return mapRow(fresh, { includeAdmin: true });
+    }
+    const err = new Error(`Order already ${fresh.status}.`);
+    err.status = 409;
+    throw err;
+  }
+  const order = mapRow(rows[0], { includeAdmin: true });
+  try {
+    await notifyRechargeStatus(order);
+  } catch {
+    /* ignore */
+  }
+  return order;
+}
+
+/**
+ * Admin complete.
  * - Manual (no token): status SUCCESSFUL | FAILED (existing)
- * - With token + approve: action submit-pay2all or status SUCCESSFUL → Pay2All submit
+ * - Approve while PAY2ALL_WALLET_READY is unset: SUCCESSFUL in the app, no provider call
+ * - Approve after PAY2ALL_WALLET_READY=1: submit once (idempotent client_id)
  * - action check-status | mark-refunded
  */
 export async function completeRechargeOrderAdmin(input, { fetchImpl } = {}) {
@@ -784,13 +834,19 @@ export async function completeRechargeOrderAdmin(input, { fetchImpl } = {}) {
   if (action === "mark-refunded") {
     return markRechargeRefunded(orderNo);
   }
+
+  const status = String(input.status || "").toUpperCase();
+  const approve =
+    action === "submit-pay2all" || status === "APPROVE" || (pay2allConfigured() && status === "SUCCESSFUL");
+
+  if (approve && !pay2allWalletReady()) {
+    return approveRechargeLocally(orderNo, input);
+  }
   if (action === "submit-pay2all") {
     return submitPay2allForOrder(orderNo, { fetchImpl });
   }
 
-  const status = String(input.status || "").toUpperCase();
-
-  // With Pay2All: "SUCCESSFUL" / APPROVE from admin means "Pi verified — submit to provider"
+  // Wallet marked ready: "SUCCESSFUL" / APPROVE means "Pi verified — submit to provider"
   if (pay2allConfigured() && (status === "SUCCESSFUL" || status === "APPROVE")) {
     const row = await loadOrderByNo(orderNo);
     if (row.status !== "PENDING" && row.status !== "PROVIDER_PENDING") {

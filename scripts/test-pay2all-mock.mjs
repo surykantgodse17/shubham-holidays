@@ -14,6 +14,7 @@ import {
   pay2allCheckStatus,
   pay2allClientIdForOrder,
   pay2allSubmitRecharge,
+  pay2allWalletReady,
   providerIdForCompany,
   stripPay2allWalletSecrets,
 } from "../server/pay2all.js";
@@ -141,5 +142,13 @@ assert.equal(mapPay2allBbpsResult(paid).ourStatus, "SUCCESSFUL");
 const stripped = stripPay2allWalletSecrets(paid);
 assert.equal(stripped?.data?.walletBalance, undefined);
 ok("BBPS pay mock + wallet stripped");
+
+delete process.env.PAY2ALL_WALLET_READY;
+assert.equal(pay2allWalletReady(), false);
+process.env.PAY2ALL_WALLET_READY = "1";
+assert.equal(pay2allWalletReady(), true);
+delete process.env.PAY2ALL_WALLET_READY;
+assert.equal(pay2allWalletReady(), false);
+ok("wallet-ready flag is env only (no balance call)");
 
 console.log(`\n${passed} checks passed (mock only; Pay2All not called for real).`);

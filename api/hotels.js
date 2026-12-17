@@ -3,7 +3,7 @@ import { searchBuses, normalizeBusCity } from "../server/buses.js";
 import { fetchPay2allBusSeatLayout, listPay2allBusCitiesCatalog } from "../server/pay2allBuses.js";
 import { submitPay2allForBusBooking } from "../server/busPay2allSubmit.js";
 import { loadBookingByBookingId } from "../server/bookings.js";
-import { pay2allConfigured } from "../server/pay2all.js";
+import { pay2allConfigured, pay2allWalletReady } from "../server/pay2all.js";
 import {
   savePendingClientBooking,
   updateBookingByBookingId,
@@ -284,7 +284,7 @@ async function handleAdminConfirm(request, body) {
 
   const kind = resolveTravelKind(body, "hotel");
 
-  if (kind === "bus" && pay2allConfigured()) {
+  if (kind === "bus" && pay2allConfigured() && pay2allWalletReady()) {
     const row = await loadBookingByBookingId(bookingId);
     const tripId = String(row?.meta?.liveTripId || row?.meta?.pay2allTripId || "").trim();
     const pending = String(row?.status || "").toLowerCase() === "pending";

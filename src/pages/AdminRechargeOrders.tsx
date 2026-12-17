@@ -292,7 +292,7 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
           <h1>Recharge</h1>
           <p>
             {pay2allConfigured
-              ? "Mobile, DTH, Bill Payment, and FASTag. Verify Pi, then Approve once to Pay2All (idempotent). Check status while provider-pending; mark refunded after a failed payment."
+              ? "Mobile, DTH, Bill Payment, and FASTag. Verify Pi, then Approve. Until the recharge wallet is marked ready, Approve shows success and does not send the recharge. After that flag is on, Approve sends it once."
               : "Mobile, DTH, Bill Payment, and FASTag. Enter Transaction ID, upload a screenshot, then mark Successful or Failed. Same admin key as flight tickets (FLIGHT_TICKET_ADMIN_KEY)."}
           </p>
         </div>

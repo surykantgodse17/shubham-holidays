@@ -112,6 +112,18 @@ export function pay2allConfigured() {
   return Boolean(String(process.env.PAY2ALL_API_TOKEN || "").trim());
 }
 
+/**
+ * True only after the operator sets PAY2ALL_WALLET_READY=1.
+ * Does not call the provider or read a live balance. Until it is set,
+ * admin Approve records success in the app and must not debit the wallet.
+ */
+export function pay2allWalletReady() {
+  const v = String(process.env.PAY2ALL_WALLET_READY || "")
+    .trim()
+    .toLowerCase();
+  return v === "1" || v === "true" || v === "yes" || v === "on";
+}
+
 export function pay2allMode() {
   const m = String(process.env.PAY2ALL_MODE || "LIVE").trim().toUpperCase();
   return m === "UAT" ? "UAT" : "LIVE";
