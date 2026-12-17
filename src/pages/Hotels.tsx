@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { formatCatalogPi } from "../lib/pi";
 import { fetchHotels } from "../lib/travelApi";
 import {
   NATIONALITIES,
@@ -13,7 +12,7 @@ import {
   resolveIndiaHotelCity,
   topHotelsForCity,
 } from "../data/indiaHotels";
-import { PiGcvPrice } from "../components/PiGcvPrice";
+import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
 
 export function Hotels() {
@@ -156,11 +155,8 @@ export function Hotels() {
                           <span className="stars">{"★".repeat(h.stars)}</span>
                           <span>{h.area}</span>
                         </p>
-                        <p className="hotel-preview-rate">
-                          from {formatCatalogPi(shown)}
-                          <span className="per"> / night</span>
-                        </p>
-                        <PiGcvPrice inr={shown} />
+                        <p className="hotel-preview-rate per">per night</p>
+                        <TriplePrice inr={shown} />
                       </div>
                     </article>
                   );

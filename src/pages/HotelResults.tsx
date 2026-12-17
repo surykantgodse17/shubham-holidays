@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { type Hotel } from "../data/mock";
-import { formatCatalogPi } from "../lib/pi";
 import { STAR_CATEGORIES, indiaCityName, nightsBetween } from "../data/indiaHotels";
 import { formatPiUsdRate } from "../lib/pi";
 import { fetchHotels, rememberHotel, type TravelSource } from "../lib/travelApi";
-import { PiGcvPrice } from "../components/PiGcvPrice";
+import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
 
 function passengerSummary(adults: string, children: string): string {
@@ -211,8 +210,7 @@ export function HotelResults() {
                   </div>
                   <div className="result-price">
                     <div className="per">per night</div>
-                    <div className="amount">{formatCatalogPi(h.pricePerNight)}</div>
-                    <PiGcvPrice inr={h.pricePerNight} />
+                    <TriplePrice inr={h.pricePerNight} className="triple-price triple-price--end" />
                     <button
                       type="button"
                       className="btn btn-sea mt-055"

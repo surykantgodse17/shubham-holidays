@@ -57,7 +57,7 @@ function sampleHotelResponse(city: string): HotelSearchResponse {
   return {
     source: "sample",
     message:
-      "India hotel sample data. Live rates (when enabled) include operator markup; prices shown in Pi.",
+      "India hotel sample data. Live rates (when enabled) include operator markup; prices shown in ₹, π, and $.",
     piRate: PI_RATE,
     hotels,
   };
@@ -132,7 +132,7 @@ function sanitizeHotelCustomerMessage(msg: string | undefined, source: TravelSou
   if (!s || blocked.test(s)) {
     if (source === "live") return "Live hotel rates · Pi Payment Only";
     if (source === "error") return "Hotel search is temporarily unavailable.";
-    return "India hotel sample data. Live rates (when enabled) include operator markup; prices shown in Pi.";
+    return "India hotel sample data. Live rates (when enabled) include operator markup; prices shown in ₹, π, and $.";
   }
   return s;
 }
