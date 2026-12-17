@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
+import { isTravelBookingPending } from "../lib/adminPending";
 import { TriplePrice } from "../components/TriplePrice";
 
 type StatusFilter = "all" | "pending" | "success" | "failed";
@@ -29,11 +30,16 @@ type Props = {
   /** When set (hub mode), hide the key field and auto-load. */
   adminKey?: string;
   embedded?: boolean;
+  /** Hub pending icon controls which status list is open. */
+  statusFilter?: StatusFilter;
+  onStatusFilterChange?: (next: StatusFilter) => void;
+  /** How many hotel orders use the admin pending status. */
+  onPendingCount?: (count: number) => void;
 };
 
 function hotelStatusBucket(b: HotelBooking): Exclude<StatusFilter, "all"> {
+  if (isTravelBookingPending(b.status)) return "pending";
   const s = String(b.status || "").toLowerCase();
-  if (s === "pending") return "pending";
   if (s === "confirmed" || s === "successful" || s === "success" || s === "completed") {
     return "success";
   }
@@ -69,7 +75,13 @@ function statusLabel(b: HotelBooking) {
  * Admin Hotels tab: booking history with status filters.
  * List from existing /api/flight-orders/lookup?kind=hotel (no new functions).
  */
-export function AdminHotelOrders({ adminKey: keyProp, embedded = false }: Props) {
+export function AdminHotelOrders({
+  adminKey: keyProp,
+  embedded = false,
+  statusFilter: statusFilterProp,
+  onStatusFilterChange,
+  onPendingCount,
+}: Props) {
   const [adminKey, setAdminKey] = useState(() => {
     if (keyProp) return keyProp;
     try {
@@ -79,7 +91,12 @@ export function AdminHotelOrders({ adminKey: keyProp, embedded = false }: Props)
     }
   });
   const [bookings, setBookings] = useState<HotelBooking[]>([]);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [statusFilterState, setStatusFilterState] = useState<StatusFilter>("all");
+  const statusFilter = statusFilterProp ?? statusFilterState;
+  function selectStatus(next: StatusFilter) {
+    onStatusFilterChange?.(next);
+    if (statusFilterProp === undefined) setStatusFilterState(next);
+  }
   const [listError, setListError] = useState("");
   const [actionError, setActionError] = useState("");
   const [busyId, setBusyId] = useState("");
@@ -121,9 +138,11 @@ export function AdminHotelOrders({ adminKey: keyProp, embedded = false }: Props)
       setLoaded(true);
       return;
     }
-    setBookings(data.bookings || []);
+    const rows = data.bookings || [];
+    setBookings(rows);
     setLoaded(true);
-  }, [adminKey, keyProp]);
+    onPendingCount?.(rows.filter((b) => isTravelBookingPending(b.status)).length);
+  }, [adminKey, keyProp, onPendingCount]);
 
   useEffect(() => {
     if (embedded && (keyProp || adminKey).trim()) {
@@ -253,7 +272,7 @@ export function AdminHotelOrders({ adminKey: keyProp, embedded = false }: Props)
               type="button"
               role="tab"
               aria-selected={statusFilter === id}
-              onClick={() => setStatusFilter(id)}
+              onClick={() => selectStatus(id)}
             >
               {label} ({statusCounts[id]})
             </button>

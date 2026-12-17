@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
+import { isRechargeOrderPending } from "../lib/adminPending";
 import { TriplePrice } from "../components/TriplePrice";
 
 type ServiceFilter = "mobile" | "dth" | "bill" | "fastag";
@@ -57,9 +58,9 @@ function serviceTypeLabel(st: string) {
 
 /** Bucket for All / Pending / Success / Failed filters (refund-pending → Failed). */
 function rechargeStatusBucket(o: AdminOrder): Exclude<StatusFilter, "all"> {
+  if (isRechargeOrderPending(o.status)) return "pending";
   const s = String(o.status || "").toUpperCase();
   if (s === "SUCCESSFUL") return "success";
-  if (s === "PENDING" || s === "PROVIDER_PENDING") return "pending";
   return "failed";
 }
 
@@ -77,9 +78,19 @@ type Draft = {
   status: string;
 };
 
+type ServiceScope = "all" | ServiceFilter;
+
 type Props = {
   adminKey?: string;
   embedded?: boolean;
+  /** Hub pending icon controls which status list is open. */
+  statusFilter?: StatusFilter;
+  onStatusFilterChange?: (next: StatusFilter) => void;
+  /** "all" lists every recharge service. Omit to keep the in-page default (mobile). */
+  serviceScope?: ServiceScope;
+  onServiceScopeChange?: (next: ServiceScope) => void;
+  /** Pending count across mobile, DTH, bill, and FASTag. */
+  onPendingCount?: (count: number) => void;
 };
 
 function statusBadgeClass(status: string, refundPending?: boolean) {
@@ -100,7 +111,15 @@ function statusLabel(status: string, refundPending?: boolean) {
  * Admin hub Recharge tab: Mobile + DTH history with status filters.
  * Approve & Recharge only on PENDING (never on finished — no double recharge).
  */
-export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Props) {
+export function AdminRechargeOrders({
+  adminKey: keyProp,
+  embedded = false,
+  statusFilter: statusFilterProp,
+  onStatusFilterChange,
+  serviceScope: serviceScopeProp,
+  onServiceScopeChange,
+  onPendingCount,
+}: Props) {
   const [adminKey, setAdminKey] = useState(() => {
     if (keyProp) return keyProp;
     try {
@@ -110,8 +129,18 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
     }
   });
   const [orders, setOrders] = useState<AdminOrder[]>([]);
-  const [serviceFilter, setServiceFilter] = useState<ServiceFilter>("mobile");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [serviceScopeState, setServiceScopeState] = useState<ServiceScope>("mobile");
+  const [statusFilterState, setStatusFilterState] = useState<StatusFilter>("all");
+  const serviceScope = serviceScopeProp ?? serviceScopeState;
+  const statusFilter = statusFilterProp ?? statusFilterState;
+  function selectStatus(next: StatusFilter) {
+    onStatusFilterChange?.(next);
+    if (statusFilterProp === undefined) setStatusFilterState(next);
+  }
+  function selectService(next: ServiceScope) {
+    onServiceScopeChange?.(next);
+    if (serviceScopeProp === undefined) setServiceScopeState(next);
+  }
   const [pay2allConfigured, setPay2allConfigured] = useState(false);
   const [pay2allMode, setPay2allMode] = useState("");
   const [notifyEnv, setNotifyEnv] = useState<{
@@ -122,8 +151,11 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
 
   const byService = useMemo(
-    () => orders.filter((o) => orderServiceType(o) === serviceFilter),
-    [orders, serviceFilter],
+    () =>
+      serviceScope === "all"
+        ? orders
+        : orders.filter((o) => orderServiceType(o) === serviceScope),
+    [orders, serviceScope],
   );
   const mobileCount = useMemo(
     () => orders.filter((o) => orderServiceType(o) === "mobile").length,
@@ -196,11 +228,13 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
       setListError(data.error || "Could not load orders.");
       return;
     }
-    setOrders(data.orders || []);
+    const rows = data.orders || [];
+    setOrders(rows);
     setPay2allConfigured(Boolean(data.pay2allConfigured));
     setPay2allMode(String(data.pay2allMode || ""));
     setNotifyEnv(data.notifyEnv || data.env || null);
-  }, [adminKey, keyProp]);
+    onPendingCount?.(rows.filter((o) => isRechargeOrderPending(o.status)).length);
+  }, [adminKey, keyProp, onPendingCount]);
 
   useEffect(() => {
     if (embedded && (keyProp || adminKey).trim()) {
@@ -349,10 +383,18 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
           <button
             type="button"
             role="tab"
-            aria-selected={serviceFilter === "mobile"}
+            aria-selected={serviceScope === "all"}
+            onClick={() => selectService("all")}
+          >
+            All services ({orders.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={serviceScope === "mobile"}
             onClick={() => {
-              setServiceFilter("mobile");
-              setStatusFilter("all");
+              selectService("mobile");
+              selectStatus("all");
             }}
           >
             Mobile Recharge ({mobileCount})
@@ -360,10 +402,10 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
           <button
             type="button"
             role="tab"
-            aria-selected={serviceFilter === "dth"}
+            aria-selected={serviceScope === "dth"}
             onClick={() => {
-              setServiceFilter("dth");
-              setStatusFilter("all");
+              selectService("dth");
+              selectStatus("all");
             }}
           >
             DTH Recharge ({dthCount})
@@ -371,10 +413,10 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
           <button
             type="button"
             role="tab"
-            aria-selected={serviceFilter === "bill"}
+            aria-selected={serviceScope === "bill"}
             onClick={() => {
-              setServiceFilter("bill");
-              setStatusFilter("all");
+              selectService("bill");
+              selectStatus("all");
             }}
           >
             Bill Payment ({billCount})
@@ -382,10 +424,10 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
           <button
             type="button"
             role="tab"
-            aria-selected={serviceFilter === "fastag"}
+            aria-selected={serviceScope === "fastag"}
             onClick={() => {
-              setServiceFilter("fastag");
-              setStatusFilter("all");
+              selectService("fastag");
+              selectStatus("all");
             }}
           >
             FASTag ({fastagCount})
@@ -406,7 +448,7 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
               type="button"
               role="tab"
               aria-selected={statusFilter === id}
-              onClick={() => setStatusFilter(id)}
+              onClick={() => selectStatus(id)}
             >
               {label} ({statusCounts[id]})
             </button>
@@ -416,7 +458,7 @@ export function AdminRechargeOrders({ adminKey: keyProp, embedded = false }: Pro
         <div className="listing-grid mt-1">
           {visibleOrders.length === 0 ? (
             <p className="pay-note">
-              No {serviceTypeLabel(serviceFilter)}{" "}
+              No {serviceScope === "all" ? "" : `${serviceTypeLabel(serviceScope)} `}
               {statusFilter === "all" ? "" : `${statusFilter} `}
               orders yet.
             </p>
