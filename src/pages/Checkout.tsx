@@ -115,6 +115,8 @@ export function Checkout() {
   const canPayWithPi = conn.status === "ready" && conn.hasBridge;
   const canSandboxDemo = conn.status === "sandbox-fallback" || conn.status === "error";
   const isConnecting = conn.status === "connecting";
+  /** Hotels use flight-style I Have Paid / pending — no Pay with Pi CTA yet. */
+  const hotelPendingOnly = cart?.kind === "hotel";
 
   if (!cart) {
     return (
@@ -205,8 +207,59 @@ export function Checkout() {
     });
   }
 
+  /**
+   * Hotels match flights: declare PENDING for admin Approve.
+   * Do not open Pay with Pi until Pi payment is live for hotels.
+   */
+  async function onHotelIHavePaid(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    setProcessing(true);
+    const bookingId = makeBookingId();
+    try {
+      let paymentId = "";
+      let txid = "";
+      if (canPayWithPi) {
+        try {
+          const session = await authenticatePi(["username", "payments", "wallet_address"]);
+          setPiUser(session.username || "Pi user");
+          paymentId = `pi-auth-${bookingId}`;
+        } catch {
+          /* still allow pending declare */
+        }
+      } else {
+        const payment = await payWithSandboxDemo({
+          amountInr: cart!.amount,
+          bookingId,
+        });
+        paymentId = payment.paymentId || "";
+        txid = payment.txid || "";
+      }
+      const amountPiPaid = inrToPi(cart!.amount);
+      await persistTravelPending(bookingId, amountPiPaid, {
+        paymentId,
+        txid,
+        paymentMethod: "Pi",
+        status: "pending",
+      });
+      await finishBooking(bookingId, "Pi", amountPiPaid, {
+        status: "pending",
+        paymentId,
+        txid,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save pending booking.");
+    } finally {
+      setProcessing(false);
+    }
+  }
+
   async function onPayPi(e: FormEvent) {
     e.preventDefault();
+    if (cart!.kind === "hotel") {
+      await onHotelIHavePaid(e);
+      return;
+    }
     setError("");
     if (!canPayWithPi) {
       setError("Pi is not ready yet. Wait for Ready, or open this app in Pi Browser.");
@@ -230,8 +283,8 @@ export function Checkout() {
         amountInr: cart!.amount,
         meta: cart!.meta || {},
       });
-      // Hotels/buses: always Pending for admin approve (completePayment also stores pending).
-      // Flights/listings/recharge keep prior confirmed/failed from the payment bridge.
+      // Buses: always Pending for admin approve (completePayment also stores pending).
+      // Listings/recharge keep prior confirmed/failed from the payment bridge.
       let bookingStatus: "confirmed" | "pending" | "failed" =
         result.bookingStatus === "failed"
           ? "failed"
@@ -318,10 +371,11 @@ export function Checkout() {
       <div className="shell page-hero checkout-hero">
         <BrandLogo size="lg" />
         <span className="eyebrow">Checkout</span>
-        <h1>Pay with Pi</h1>
+        <h1>{hotelPendingOnly ? "Pay by Pi" : "Pay with Pi"}</h1>
         <p>
-          Pay with {isPiSandbox() ? "Test Pi" : "Pi"}. Package amounts show as ₹, π, and $. Pi settles
-          at <strong>{formatPiUsdRate()}</strong>.
+          {hotelPendingOnly
+            ? `Declare Pi payment for admin verify. Amounts show as ₹, π, and $. ${formatPiUsdRate()}.`
+            : `Pay with ${isPiSandbox() ? "Test Pi" : "Pi"}. Package amounts show as ₹, π, and $. Pi settles at ${formatPiUsdRate()}.`}
         </p>
         <Steps
           items={
@@ -371,7 +425,13 @@ export function Checkout() {
 
       <div className="shell checkout-pay-grid">
         <form className="panel checkout-pay-panel" onSubmit={onPayPi}>
-          <h2>{isPiSandbox() ? "Pay with Test Pi (Sandbox)" : "Pay with Pi"}</h2>
+          <h2>
+            {hotelPendingOnly
+              ? "Pay by Pi"
+              : isPiSandbox()
+                ? "Pay with Test Pi (Sandbox)"
+                : "Pay with Pi"}
+          </h2>
 
           <div className={`pi-status pi-status-${conn.status}`} role="status" aria-live="polite">
             <div className="pi-status-row">
@@ -387,8 +447,12 @@ export function Checkout() {
                 <span className="badge badge-sample">Not a real payment</span>
               )}
             </div>
-            <p>{statusDetail(conn)}</p>
-            {(conn.status === "error" || isConnecting) && (
+            <p>
+              {hotelPendingOnly
+                ? "Hotel bookings stay PENDING until admin verifies Pi payment. Same pattern as flights."
+                : statusDetail(conn)}
+            </p>
+            {!hotelPendingOnly && (conn.status === "error" || isConnecting) && (
               <button type="button" className="btn btn-text" onClick={onRetryConnect} disabled={isConnecting}>
                 {isConnecting ? "Still connecting…" : "Retry connection"}
               </button>
@@ -397,11 +461,19 @@ export function Checkout() {
 
           {error && <p className="error-text">{error}</p>}
           <p className="pay-note">
-            Approve/complete runs on same-origin <code>/api/payments/*</code>. Payable in Pi:{" "}
-            <strong>{formatPi(amountPi)}</strong>.
+            {hotelPendingOnly ? (
+              <>
+                Send Pi, then tap I Have Paid. Payable in Pi: <strong>{formatPi(amountPi)}</strong>.
+              </>
+            ) : (
+              <>
+                Approve/complete runs on same-origin <code>/api/payments/*</code>. Payable in Pi:{" "}
+                <strong>{formatPi(amountPi)}</strong>.
+              </>
+            )}
           </p>
 
-          {conn.status === "ready" && (
+          {!hotelPendingOnly && conn.status === "ready" && (
             <button
               type="button"
               className="btn btn-ghost btn-block mt-085"
@@ -423,22 +495,32 @@ export function Checkout() {
           <button
             type="submit"
             className="btn btn-primary btn-pi btn-block mt-115"
-            disabled={processing || isConnecting || !canPayWithPi}
+            disabled={
+              processing || isConnecting || (!hotelPendingOnly && !canPayWithPi)
+            }
           >
-            {processing && canPayWithPi
-              ? "Waiting for Pi…"
-              : isConnecting
-                ? "Checking Pi Browser…"
-                : canPayWithPi
-                  ? isPiSandbox()
-                    ? `Pay with Test Pi (${formatPi(amountPi)})`
-                    : `Pay with Pi (${formatPi(amountPi)})`
-                  : isPiSandbox()
-                    ? "Pay with Test Pi (open in Pi Browser)"
-                    : "Pay with Pi (open in Pi Browser)"}
+            {hotelPendingOnly
+              ? processing
+                ? "Saving…"
+                : isConnecting
+                  ? "Connecting Pi…"
+                  : canPayWithPi || canSandboxDemo
+                    ? "I Have Paid"
+                    : "I Have Paid (declare PENDING)"
+              : processing && canPayWithPi
+                ? "Waiting for Pi…"
+                : isConnecting
+                  ? "Checking Pi Browser…"
+                  : canPayWithPi
+                    ? isPiSandbox()
+                      ? `Pay with Test Pi (${formatPi(amountPi)})`
+                      : `Pay with Pi (${formatPi(amountPi)})`
+                    : isPiSandbox()
+                      ? "Pay with Test Pi (open in Pi Browser)"
+                      : "Pay with Pi (open in Pi Browser)"}
           </button>
 
-          {canSandboxDemo && (
+          {!hotelPendingOnly && canSandboxDemo && (
             <div className="demo-pay-block">
               <p className="demo-pay-warning">
                 Local demo only: saves a sample booking in this browser. No Pi is charged and no real reservation is made.

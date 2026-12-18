@@ -49,9 +49,9 @@ const ANSWERS: Record<FaqTopic, Record<ChatLang, string>> = {
     en: "Handled per airline rules — fill the Call Back form. Refund: Refund Pi reaches your Pi Wallet in 5-7 working days",
   },
   hotel_booking: {
-    mr: "Hotels > City > Date > Hotel निवडा > Pi ने Payment करा",
-    hi: "Hotels > City > Date > Hotel चुनें > Pi से Payment करें",
-    en: "Hotels > City > Date > select Hotel > Pay with Pi",
+    mr: "Hotels > City > Date > Hotel निवडा > तपशील भरा > I Have Paid (admin verify)",
+    hi: "Hotels > City > Date > Hotel चुनें > विवरण भरें > I Have Paid (admin verify)",
+    en: "Hotels > City > Date > select Hotel > enter details > I Have Paid (admin verify)",
   },
   mobile_recharge: {
     mr: "Mobile Recharge > Number टाका > Plan निवडा > Pi ने Payment करा",
