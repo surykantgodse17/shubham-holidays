@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { cities } from "../data/mock";
+import { findAirportByCode } from "../data/airports";
 import { formatPiUsdRate } from "../lib/pi";
+import { AirportTypeahead } from "../components/AirportTypeahead";
 import { Steps } from "../components/Steps";
 
 const CABIN_OPTIONS = [
@@ -12,13 +13,17 @@ const CABIN_OPTIONS = [
   { value: "First", label: "First" },
 ] as const;
 
-const INDIA_CITIES = cities.filter((c) => c.country === "India");
-
 export function Flights() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [from, setFrom] = useState(() => (params.get("from") || "DEL").toUpperCase());
-  const [to, setTo] = useState(() => (params.get("to") || "BOM").toUpperCase());
+  const [from, setFrom] = useState(() => {
+    const code = (params.get("from") || "DEL").toUpperCase();
+    return findAirportByCode(code)?.code ?? "DEL";
+  });
+  const [to, setTo] = useState(() => {
+    const code = (params.get("to") || "BOM").toUpperCase();
+    return findAirportByCode(code)?.code ?? "BOM";
+  });
   const [departDate, setDepartDate] = useState(
     () => params.get("date") || new Date().toISOString().slice(0, 10),
   );
@@ -36,8 +41,12 @@ export function Flights() {
   function onSearch(e: FormEvent) {
     e.preventDefault();
     setError("");
+    if (!findAirportByCode(from) || !findAirportByCode(to)) {
+      setError("Choose From and To airports from the suggestions.");
+      return;
+    }
     if (from === to) {
-      setError("From and To must be different cities.");
+      setError("From and To must be different airports.");
       return;
     }
     if (!departDate) {
@@ -81,23 +90,11 @@ export function Flights() {
           <div className="search-grid">
             <div className="field">
               <label htmlFor="fl-from">From</label>
-              <select id="fl-from" value={from} onChange={(e) => setFrom(e.target.value)} required>
-                {INDIA_CITIES.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.name} ({c.code})
-                  </option>
-                ))}
-              </select>
+              <AirportTypeahead id="fl-from" value={from} onChange={setFrom} required />
             </div>
             <div className="field">
               <label htmlFor="fl-to">To</label>
-              <select id="fl-to" value={to} onChange={(e) => setTo(e.target.value)} required>
-                {INDIA_CITIES.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.name} ({c.code})
-                  </option>
-                ))}
-              </select>
+              <AirportTypeahead id="fl-to" value={to} onChange={setTo} required />
             </div>
             <div className="field">
               <label htmlFor="fl-depart">Depart date</label>

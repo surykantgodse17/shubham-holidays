@@ -15,6 +15,7 @@ import {
   tboSearchHotels,
 } from "./tbo.js";
 import { saveTboOffer } from "./tboOffers.js";
+import { flightAirportCodes } from "../src/data/flightAirports.js";
 
 const AMADEUS_HOST = String(process.env.AMADEUS_HOST || "https://test.api.amadeus.com").replace(
   /\/$/,
@@ -917,38 +918,7 @@ const SAMPLE_HOTEL_ROWS = [
 ];
 
 /** Flight airports (India + international). Hotels use India-only set below. */
-const ALLOWED_AIRPORTS = new Set([
-  "DEL",
-  "BOM",
-  "BLR",
-  "GOI",
-  "MAA",
-  "CCU",
-  "HYD",
-  "PNQ",
-  "COK",
-  "AMD",
-  "JAI",
-  "LKO",
-  "DXB",
-  "AUH",
-  "DOH",
-  "SIN",
-  "KUL",
-  "BKK",
-  "HKG",
-  "NRT",
-  "LHR",
-  "LON",
-  "CDG",
-  "FRA",
-  "JFK",
-  "SFO",
-  "SYD",
-  "MLE",
-  "CMB",
-  "KTM",
-]);
+const ALLOWED_AIRPORTS = flightAirportCodes;
 const INDIA_HOTEL_CITIES = new Set([
   "DEL",
   "BOM",
