@@ -1,13 +1,44 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { TriplePrice } from "../components/TriplePrice";
+import {
+  applyServerStatusToLocalBooking,
+  fetchBookingOrderStatus,
+} from "../lib/bookingStatus";
 import { formatPi, formatPiUsdRate } from "../lib/pi";
 import { getBookings } from "../lib/storage";
 
 export function Confirmation() {
   const [params] = useSearchParams();
   const id = params.get("id") ?? "";
-  const booking = useMemo(() => getBookings().find((b) => b.bookingId === id), [id]);
+  const [tick, setTick] = useState(0);
+  const booking = useMemo(() => {
+    void tick;
+    return getBookings().find((b) => b.bookingId === id);
+  }, [id, tick]);
+
+  useEffect(() => {
+    if (!id || !booking || booking.status !== "pending") return;
+    if (booking.kind !== "flight" && booking.kind !== "hotel" && booking.kind !== "bus") return;
+    let cancelled = false;
+    async function tickStatus() {
+      try {
+        const order = await fetchBookingOrderStatus(id);
+        if (cancelled || !order) return;
+        if (applyServerStatusToLocalBooking(id, order) === "confirmed") {
+          setTick((t) => t + 1);
+        }
+      } catch {
+        /* keep pending */
+      }
+    }
+    void tickStatus();
+    const handle = window.setInterval(tickStatus, 5000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(handle);
+    };
+  }, [id, booking]);
 
   if (!booking) {
     return (

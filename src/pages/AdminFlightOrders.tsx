@@ -59,8 +59,11 @@ function statusBadgeClass(status: string) {
 function statusLabel(status: string) {
   const s = String(status || "").trim();
   if (!s) return "—";
-  if (s.toLowerCase() === "pending") return "PENDING";
-  if (s.toLowerCase() === "confirmed") return "CONFIRMED";
+  const lower = s.toLowerCase();
+  if (lower === "pending") return "PENDING";
+  if (lower === "confirmed" || lower === "successful" || lower === "success" || lower === "completed") {
+    return "SUCCESS";
+  }
   return s.toUpperCase();
 }
 
@@ -94,6 +97,7 @@ export function AdminFlightOrders({
   const [loaded, setLoaded] = useState(false);
   const [busyId, setBusyId] = useState("");
   const [actionError, setActionError] = useState("");
+  const [actionNote, setActionNote] = useState("");
 
   useEffect(() => {
     if (keyProp) setAdminKey(keyProp);
@@ -161,6 +165,7 @@ export function AdminFlightOrders({
 
   async function confirmBooking(b: FlightBooking) {
     setActionError("");
+    setActionNote("");
     if (String(b.status || "").toLowerCase() !== "pending") {
       setActionError("Only pending bookings can be confirmed.");
       return;
@@ -171,6 +176,7 @@ export function AdminFlightOrders({
       return;
     }
     setBusyId(b.bookingId);
+    const nextSubtitle = `${b.subtitle || b.title} · CONFIRMED`;
     try {
       await ensureCsrfToken();
       const res = await fetch("/api/flights", {
@@ -189,14 +195,31 @@ export function AdminFlightOrders({
           email: b.email,
           amountInr: b.amountInr,
           amountPi: b.amountPi,
-          subtitle: `${b.subtitle || b.title} · CONFIRMED`,
+          subtitle: nextSubtitle,
           note: "Pi payment verified by admin",
         }),
       });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        booking?: { status?: string };
+      };
       if (!res.ok || !data.ok) {
         throw new Error(data.error || "Confirm failed.");
       }
+      const confirmedStatus = String(data.booking?.status || "confirmed");
+      // Optimistic: show Success immediately even if a follow-up list reload is slow.
+      setBookings((prev) => {
+        const rows = prev.map((row) =>
+          row.bookingId === b.bookingId
+            ? { ...row, status: confirmedStatus, subtitle: nextSubtitle }
+            : row,
+        );
+        onPendingCount?.(rows.filter((row) => isTravelBookingPending(row.status)).length);
+        return rows;
+      });
+      setActionNote(`${b.bookingId} marked SUCCESS (confirmed).`);
+      selectStatus("success");
       await load();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Confirm failed.");
@@ -246,6 +269,7 @@ export function AdminFlightOrders({
 
         {embedded && listError && <p className="error-text">{listError}</p>}
         {actionError && <p className="error-text">{actionError}</p>}
+        {actionNote && <p className="pay-note mt-055">{actionNote}</p>}
 
         <div
           className={`search-tabs${embedded ? " mt-085" : " mt-125"}`}
@@ -341,7 +365,7 @@ export function AdminFlightOrders({
                     disabled={busyId === b.bookingId}
                     onClick={() => void confirmBooking(b)}
                   >
-                    {busyId === b.bookingId ? "Confirming…" : "Confirm Pi payment"}
+                    {busyId === b.bookingId ? "Confirming…" : "Confirm / Approve"}
                   </button>
                 ) : null}
               </article>

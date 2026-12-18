@@ -1,13 +1,63 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { formatCatalogPi } from "../lib/pi";
+import {
+  applyServerStatusToLocalBooking,
+  fetchBookingOrderStatus,
+} from "../lib/bookingStatus";
 import { getBookings, type BookingRecord } from "../lib/storage";
+
+function bookingStatusLabel(b: BookingRecord) {
+  if (b.status === "demo") return "demo (local)";
+  if (b.status === "pending") {
+    return b.kind === "recharge" ? "PENDING" : "pending review";
+  }
+  if (b.status === "failed") {
+    return b.kind === "recharge" ? "FAILED — refund pending" : "failed — refund pending";
+  }
+  if (b.status === "confirmed") {
+    if (b.kind === "recharge") return "SUCCESSFUL";
+    if (b.kind === "flight") return "confirmed";
+  }
+  return b.status;
+}
 
 export function Bookings() {
   const [tick, setTick] = useState(0);
   const bookings = useMemo(() => {
     void tick;
     return getBookings();
+  }, [tick]);
+
+  // Pending travel rows stay pending in localStorage until we re-read server status
+  // after admin Approve (recharge already polls its own order endpoint).
+  useEffect(() => {
+    const pendingTravel = getBookings().filter(
+      (b) => b.status === "pending" && (b.kind === "flight" || b.kind === "hotel" || b.kind === "bus"),
+    );
+    if (pendingTravel.length === 0) return;
+    let cancelled = false;
+    async function refresh() {
+      let changed = false;
+      for (const row of pendingTravel) {
+        try {
+          const order = await fetchBookingOrderStatus(row.bookingId);
+          if (cancelled || !order) continue;
+          if (applyServerStatusToLocalBooking(row.bookingId, order) === "confirmed") {
+            changed = true;
+          }
+        } catch {
+          /* keep local pending */
+        }
+      }
+      if (!cancelled && changed) setTick((t) => t + 1);
+    }
+    void refresh();
+    const id = window.setInterval(refresh, 8000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
   }, [tick]);
 
   function clearAll() {
@@ -67,31 +117,18 @@ export function Bookings() {
                                 : "badge"
                         }`}
                       >
-                        {b.status === "demo"
-                          ? "demo (local)"
-                          : b.status === "pending"
-                            ? b.kind === "recharge"
-                              ? "PENDING"
-                              : "pending review"
-                            : b.status === "failed"
-                              ? b.kind === "recharge"
-                                ? "FAILED — refund pending"
-                                : "failed — refund pending"
-                              : b.status === "confirmed" && b.kind === "recharge"
-                                ? "SUCCESSFUL"
-                                : b.status}
+                        {bookingStatusLabel(b)}
                       </span>
                       <span className="badge badge-sample">{b.kind}</span>
                     </div>
                     <p className="ink-soft mt-035">{b.subtitle}</p>
                     <p className="ink-muted text-085 mt-025">
-                      {b.bookingId} · {b.guestName} · {new Date(b.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST
+                      {b.bookingId} · {b.guestName} ·{" "}
+                      {new Date(b.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST
                     </p>
                   </div>
                   <div className="text-right">
-                    <div className="booking-amount">
-                      {formatCatalogPi(b.amount)}
-                    </div>
+                    <div className="booking-amount">{formatCatalogPi(b.amount)}</div>
                     <div className="booking-meta">{b.paymentMethod}</div>
                   </div>
                 </div>
