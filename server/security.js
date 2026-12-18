@@ -40,6 +40,37 @@ function authFingerprint(authorization) {
   return crypto.createHash("sha256").update(raw).digest("hex").slice(0, 24);
 }
 
+/** Same secret as requireFlightTicketAdmin / requireRechargeAdmin. */
+function configuredAdminKey() {
+  return String(process.env.FLIGHT_TICKET_ADMIN_KEY || process.env.ADMIN_TICKET_SECRET || "").trim();
+}
+
+function providedAdminKey(authorization, adminKeyHeader) {
+  const fromHeader = String(adminKeyHeader || "").trim();
+  if (fromHeader) return fromHeader;
+  const raw = String(authorization || "").trim();
+  return raw.replace(/^Bearer\s+/i, "").trim();
+}
+
+/**
+ * True only when the request carries the real admin key.
+ * Used so admin list/Approve does not share the public payment abuse bucket
+ * (admin UI sends X-Admin-Key, which previously fingerprinted as "anon").
+ */
+function isVerifiedAdmin(authorization, adminKeyHeader) {
+  const expected = configuredAdminKey();
+  if (!expected) return false;
+  const provided = providedAdminKey(authorization, adminKeyHeader);
+  if (!provided) return false;
+  try {
+    const a = Buffer.from(provided);
+    const b = Buffer.from(expected);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Atomic sliding-window counter (single upsert + RETURNING).
  * Postgres/PGlite serialize the conflict update so concurrent hits cannot skip the cap.
@@ -449,6 +480,12 @@ export async function sessionRateLimitWeb(request) {
 }
 
 export function paymentRateLimit(req, res, next) {
+  // Verified admin (Wallet / Flights / Hotels / Buses / Recharge Approve) must not
+  // burn or hit the public Pi-payment abuse cap — hub loads 4 lists in parallel.
+  if (isVerifiedAdmin(req.headers.authorization, req.headers["x-admin-key"])) {
+    next();
+    return;
+  }
   const key = `pay:${clientKey(req)}:${authFingerprint(req.headers.authorization)}`;
   takeSharedToken(key, PAY_MAX)
     .then((ok) => {
@@ -464,6 +501,11 @@ export function paymentRateLimit(req, res, next) {
 }
 
 export async function paymentRateLimitWeb(request) {
+  if (
+    isVerifiedAdmin(request.headers.get("authorization"), request.headers.get("x-admin-key"))
+  ) {
+    return null;
+  }
   const key = `pay:${clientKeyFromRequest(request)}:${authFingerprint(request.headers.get("authorization"))}`;
   try {
     const ok = await takeSharedToken(key, PAY_MAX);
