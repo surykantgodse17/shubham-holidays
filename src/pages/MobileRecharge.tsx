@@ -599,27 +599,7 @@ export function MobileRecharge() {
 
       <div className="shell book-layout">
         <form className="panel" onSubmit={onProceed}>
-          <div className="form-grid">
-            <div className="field full">
-              <label htmlFor="mobile">Mobile Number</label>
-              <input
-                id="mobile"
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel-national"
-                placeholder="10-digit prepaid number"
-                maxLength={10}
-                value={mobile}
-                onChange={(e) => {
-                  setMobile(e.target.value.replace(/\D/g, "").slice(0, 10));
-                  setError("");
-                }}
-                required
-              />
-            </div>
-          </div>
-
-          <h2 className="mt-125">Operator</h2>
+          <h2>Operator</h2>
           <div className="search-tabs recharge-ops" role="tablist" aria-label="Operator">
             {rechargeOperators.map((op) => (
               <button
@@ -637,6 +617,40 @@ export function MobileRecharge() {
                 <span className="recharge-op-name">{op.name}</span>
               </button>
             ))}
+          </div>
+
+          <div className="form-grid mt-125">
+            <div className="field full">
+              <label htmlFor="mobile">Mobile Number</label>
+              <input
+                id="mobile"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                placeholder="10-digit prepaid number"
+                maxLength={10}
+                value={mobile}
+                onChange={(e) => {
+                  setMobile(e.target.value.replace(/\D/g, "").slice(0, 10));
+                  setError("");
+                }}
+                required
+              />
+            </div>
+            <div className="field full">
+              <label htmlFor="confirmEmail">Email (for confirmation)</label>
+              <input
+                id="confirmEmail"
+                type="email"
+                autoComplete="email"
+                placeholder="Optional"
+                value={confirmEmail}
+                onChange={(e) => {
+                  setConfirmEmail(e.target.value);
+                  setError("");
+                }}
+              />
+            </div>
           </div>
 
           <div className="form-grid mt-125">
@@ -715,20 +729,6 @@ export function MobileRecharge() {
                   ? `Selected from a plan or typed manually. Check plan/validity with ${displayOp}. Range ${AMOUNT_MIN}–${AMOUNT_MAX}.`
                   : `Enter a custom amount if plans are unavailable. Check plan/validity with ${displayOp}. Range ${AMOUNT_MIN}–${AMOUNT_MAX}.`}
               </p>
-            </div>
-            <div className="field full">
-              <label htmlFor="confirmEmail">Email (for confirmation)</label>
-              <input
-                id="confirmEmail"
-                type="email"
-                autoComplete="email"
-                placeholder="Optional"
-                value={confirmEmail}
-                onChange={(e) => {
-                  setConfirmEmail(e.target.value);
-                  setError("");
-                }}
-              />
             </div>
           </div>
 
