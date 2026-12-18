@@ -78,7 +78,7 @@ export function ExploreDetail() {
         </Link>
 
         <div className="detail-hero">
-          <img src={listing.image} alt="" />
+          <img src={listing.image} alt={listing.title} />
           <div className="detail-hero-overlay">
             <span className="badge badge-amber">{listing.type}</span>
             <h1 className="mt-05">{listing.title}</h1>
