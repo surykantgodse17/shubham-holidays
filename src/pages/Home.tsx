@@ -4,7 +4,6 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Nav } from "../components/Nav";
 import { TriplePrice } from "../components/TriplePrice";
 import {
-  cities,
   destinations,
   domesticPackages,
   internationalPackages,
@@ -13,6 +12,8 @@ import {
 import { BILL_CATEGORIES, type BillCategorySlug } from "../data/billCategories";
 import { defaultCheckout, indiaHotelCities, resolveIndiaHotelCity } from "../data/indiaHotels";
 import { indiaBusCities } from "../data/indiaBuses";
+import { findAirportByCode } from "../data/airports";
+import { AirportTypeahead } from "../components/AirportTypeahead";
 import { useI18n } from "../i18n/I18nProvider";
 import type { MessageKey } from "../i18n/messages";
 
@@ -166,23 +167,11 @@ export function Home() {
               <div className="search-grid search-grid-trip">
                 <div className="field">
                   <label htmlFor="from">{t("flights.from")}</label>
-                  <select id="from" value={from} onChange={(e) => setFrom(e.target.value)}>
-                    {cities.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.name} ({c.code}) · {c.country}
-                      </option>
-                    ))}
-                  </select>
+                  <AirportTypeahead id="from" value={from} onChange={setFrom} required />
                 </div>
                 <div className="field">
                   <label htmlFor="to">{t("flights.to")}</label>
-                  <select id="to" value={to} onChange={(e) => setTo(e.target.value)}>
-                    {cities.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.name} ({c.code}) · {c.country}
-                      </option>
-                    ))}
-                  </select>
+                  <AirportTypeahead id="to" value={to} onChange={setTo} required />
                 </div>
                 <div className="field">
                   <label htmlFor="date">{t("flights.date")}</label>
@@ -194,6 +183,7 @@ export function Home() {
                   className="btn btn-sea flights-cta-btn"
                   type="button"
                   onClick={() => {
+                    if (!findAirportByCode(from) || !findAirportByCode(to)) return;
                     if (from === to) return;
                     const qs = new URLSearchParams({ from, to, date });
                     navigate(`/flights?${qs.toString()}`);

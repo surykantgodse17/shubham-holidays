@@ -1,3 +1,5 @@
+import { airportCityName } from "./airports";
+
 export type City = { code: string; name: string; country: string };
 
 export const cities: City[] = [
@@ -1038,12 +1040,10 @@ export const rechargePlans: RechargePlan[] = [
 export function cityName(code: string): string {
   const fromMain = cities.find((c) => c.code === code)?.name;
   if (fromMain) return fromMain;
+  const fromAirports = airportCityName(code);
+  if (fromAirports !== code) return fromAirports;
   const extras: Record<string, string> = {
-    JAI: "Jaipur",
-    AMD: "Ahmedabad",
-    IXC: "Chandigarh",
     LON: "London",
-    IST: "Istanbul",
   };
   return extras[code] ?? code;
 }
