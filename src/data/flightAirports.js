@@ -1,7 +1,7 @@
 /**
  * Flight airport catalog (India + international).
  * Shared by the UI typeahead and server normalizeAirport whitelist.
- * @typedef {{ code: string; name: string; city: string; country: string }} FlightAirport
+ * @typedef {{ code: string; name: string; city: string; country: string; aliases?: string[] }} FlightAirport
  */
 
 /** @type {FlightAirport[]} */
@@ -9,6 +9,13 @@ export const flightAirports = [
   // —— India (major + regional) ——
   { code: "DEL", name: "Indira Gandhi International", city: "New Delhi", country: "India" },
   { code: "BOM", name: "Chhatrapati Shivaji Maharaj International", city: "Mumbai", country: "India" },
+  {
+    code: "NMI",
+    name: "Navi Mumbai International",
+    city: "Navi Mumbai",
+    country: "India",
+    aliases: ["नवी मुंबई", "Navi Mumbai", "New Mumbai", "Navimumbai", "NMIA"],
+  },
   { code: "BLR", name: "Kempegowda International", city: "Bengaluru", country: "India" },
   { code: "HYD", name: "Rajiv Gandhi International", city: "Hyderabad", country: "India" },
   { code: "MAA", name: "Chennai International", city: "Chennai", country: "India" },
