@@ -3,6 +3,7 @@ export type FlightAirport = {
   name: string;
   city: string;
   country: string;
+  aliases?: string[];
 };
 
 export const flightAirports: FlightAirport[];

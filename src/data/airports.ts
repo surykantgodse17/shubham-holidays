@@ -5,6 +5,7 @@ export type Airport = {
   name: string;
   city: string;
   country: string;
+  aliases?: string[];
 };
 
 export const airports: Airport[] = flightAirports as Airport[];
@@ -47,6 +48,11 @@ export function resolveAirport(input: string): Airport | null {
   const exactCity = airports.find((a) => a.city.toLowerCase() === lower);
   if (exactCity) return exactCity;
 
+  const exactAlias = airports.find((a) =>
+    (a.aliases || []).some((alias) => alias.toLowerCase() === lower),
+  );
+  if (exactAlias) return exactAlias;
+
   const exactName = airports.find((a) => a.name.toLowerCase() === lower);
   if (exactName) return exactName;
 
@@ -55,8 +61,10 @@ export function resolveAirport(input: string): Airport | null {
 
   return (
     airports.find((a) => a.city.toLowerCase().startsWith(lower)) ||
+    airports.find((a) => (a.aliases || []).some((alias) => alias.toLowerCase().startsWith(lower))) ||
     airports.find((a) => a.name.toLowerCase().startsWith(lower)) ||
     airports.find((a) => a.city.toLowerCase().includes(lower)) ||
+    airports.find((a) => (a.aliases || []).some((alias) => alias.toLowerCase().includes(lower))) ||
     airports.find((a) => a.name.toLowerCase().includes(lower)) ||
     null
   );
@@ -68,18 +76,22 @@ function scoreAirport(airport: Airport, q: string): number {
   const name = airport.name.toLowerCase();
   const country = airport.country.toLowerCase();
   const label = airportLabel(airport).toLowerCase();
+  const aliases = (airport.aliases || []).map((a) => a.toLowerCase());
 
   if (code === q) return 100;
   if (city === q) return 90;
+  if (aliases.includes(q)) return 88;
   if (label === q) return 85;
   if (code.startsWith(q)) return 80;
   if (city.startsWith(q)) return 70;
+  if (aliases.some((a) => a.startsWith(q))) return 68;
   if (name.startsWith(q)) return 60;
   if (city.includes(q)) return 50;
+  if (aliases.some((a) => a.includes(q))) return 48;
   if (name.includes(q)) return 40;
   if (country.startsWith(q)) return 30;
   if (country.includes(q)) return 20;
-  if (`${code} ${city} ${name} ${country}`.includes(q)) return 10;
+  if (`${code} ${city} ${name} ${country} ${aliases.join(" ")}`.includes(q)) return 10;
   return 0;
 }
 
