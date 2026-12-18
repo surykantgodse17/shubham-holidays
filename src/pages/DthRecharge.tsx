@@ -585,6 +585,20 @@ export function DthRecharge() {
                 required
               />
             </div>
+            <div className="field full">
+              <label htmlFor="dth-email">Email (for confirmation)</label>
+              <input
+                id="dth-email"
+                type="email"
+                autoComplete="email"
+                placeholder="Optional"
+                value={confirmEmail}
+                onChange={(e) => {
+                  setConfirmEmail(e.target.value);
+                  setError("");
+                }}
+              />
+            </div>
           </div>
 
           <RechargePlanPicker
@@ -636,20 +650,6 @@ export function DthRecharge() {
                 value={customerMobile}
                 onChange={(e) => {
                   setCustomerMobile(e.target.value.replace(/\D/g, "").slice(0, 10));
-                  setError("");
-                }}
-              />
-            </div>
-            <div className="field full">
-              <label htmlFor="dth-email">Email (for confirmation)</label>
-              <input
-                id="dth-email"
-                type="email"
-                autoComplete="email"
-                placeholder="Optional"
-                value={confirmEmail}
-                onChange={(e) => {
-                  setConfirmEmail(e.target.value);
                   setError("");
                 }}
               />
