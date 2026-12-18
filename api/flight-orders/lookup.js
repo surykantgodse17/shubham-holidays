@@ -3,22 +3,34 @@ import { listBookingsAdmin } from "../../server/bookings.js";
 import { BODY_MAX_DEFAULT, readNodeBodyLimited, readWebBodyLimited } from "../../server/httpBody.js";
 import {
   paymentRateLimitWeb,
+  rateLimitWeb,
   requireAppOriginWeb,
   requireBrowserSessionWeb,
+  sameAppOriginWeb,
 } from "../../server/security.js";
 
 export async function GET(request) {
-  const limited = await paymentRateLimitWeb(request);
-  if (limited) return limited;
-  const forbidden = requireAppOriginWeb(request);
+  const url = new URL(request.url);
+  const isAdmin = url.searchParams.get("admin") === "1";
+
+  // Admin lists share the payment limiter (verified admin key is exempt).
+  // Public orderId lookup must use the search limiter — same as recharge order poll —
+  // so customers can refresh status after admin Approve without hitting PAY_MAX.
+  if (isAdmin) {
+    const limited = await paymentRateLimitWeb(request);
+    if (limited) return limited;
+  } else {
+    const limited = await rateLimitWeb(request);
+    if (limited) return limited;
+  }
+  const forbidden = isAdmin ? requireAppOriginWeb(request) : sameAppOriginWeb(request);
   if (forbidden) return forbidden;
   const browser = requireBrowserSessionWeb(request);
   if (browser.error) return browser.error;
 
   try {
-    const url = new URL(request.url);
     // Folded hotel admin list — stay within Vercel Hobby 12-function limit
-    if (url.searchParams.get("admin") === "1") {
+    if (isAdmin) {
       requireFlightTicketAdmin(
         request.headers.get("x-admin-key") || request.headers.get("authorization"),
       );
@@ -40,9 +52,10 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const limited = await paymentRateLimitWeb(request);
+  // Public POST lookup — search limiter (not payment abuse bucket).
+  const limited = await rateLimitWeb(request);
   if (limited) return limited;
-  const forbidden = requireAppOriginWeb(request);
+  const forbidden = sameAppOriginWeb(request);
   if (forbidden) return forbidden;
   const browser = requireBrowserSessionWeb(request);
   if (browser.error) return browser.error;

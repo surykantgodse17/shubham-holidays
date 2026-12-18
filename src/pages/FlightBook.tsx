@@ -14,6 +14,10 @@ import {
   type PiConnectionState,
 } from "../lib/pi";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
+import {
+  applyServerStatusToLocalBooking,
+  fetchBookingOrderStatus,
+} from "../lib/bookingStatus";
 import { addBooking, makeBookingId } from "../lib/storage";
 import { recallFlight } from "../lib/travelApi";
 import { TriplePrice } from "../components/TriplePrice";
@@ -22,7 +26,7 @@ import { useUsdInrRate } from "../hooks/useUsdInrRate";
 import { formatDisplayPi } from "../lib/displayPrice";
 
 type TravelerGender = "male" | "female";
-type Step = "details" | "PENDING_PI_PAYMENT" | "pending";
+type Step = "details" | "PENDING_PI_PAYMENT" | "pending" | "confirmed";
 
 async function submitPendingFlight(body: Record<string, unknown>) {
   await ensureCsrfToken();
@@ -91,6 +95,28 @@ export function FlightBook() {
       cancelled = true;
     };
   }, [step]);
+
+  // After admin Approves, server status becomes confirmed — mirror into local My bookings.
+  useEffect(() => {
+    if (step !== "pending" || !bookingId) return;
+    let cancelled = false;
+    async function tick() {
+      try {
+        const order = await fetchBookingOrderStatus(bookingId);
+        if (cancelled || !order) return;
+        const next = applyServerStatusToLocalBooking(bookingId, order);
+        if (next === "confirmed") setStep("confirmed");
+      } catch {
+        /* keep pending; try again */
+      }
+    }
+    void tick();
+    const id = window.setInterval(tick, 5000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [step, bookingId]);
 
   if (!flight) {
     return (
@@ -211,6 +237,63 @@ export function FlightBook() {
     }
   }
 
+  if (step === "confirmed") {
+    return (
+      <div className="page">
+        <div className="shell page-hero">
+          <span className="eyebrow">Flights</span>
+          <h1>Booking confirmed</h1>
+          <p>Your Pi payment was verified. This booking is successful.</p>
+          <Steps
+            items={[
+              { label: "Search", state: "done" },
+              { label: "Select", state: "done" },
+              { label: "Pay", state: "done" },
+              { label: "Confirmed", state: "active" },
+            ]}
+          />
+        </div>
+        <div className="shell">
+          <div className="panel" style={{ maxWidth: 520 }}>
+            <div className="summary-row">
+              <span>Booking ID</span>
+              <span>{bookingId || "—"}</span>
+            </div>
+            <div className="summary-row">
+              <span>Flight</span>
+              <span>
+                {flight.airline} {flight.flightNo}
+              </span>
+            </div>
+            <div className="summary-row">
+              <span>Route</span>
+              <span>
+                {cityName(flight.from)} → {cityName(flight.to)}
+              </span>
+            </div>
+            <div className="summary-row summary-row-stack">
+              <span>Amount</span>
+              <TriplePrice inr={flight.price} className="triple-price triple-price--end" />
+            </div>
+            <div className="summary-row">
+              <span>Status</span>
+              <span className="badge">CONFIRMED</span>
+            </div>
+            <p className="pay-note mt-085">Saved in My bookings on this device. Ticket PDF appears when admin uploads it.</p>
+            <div className="btn-row mt-115">
+              <Link to="/bookings" className="btn btn-sea">
+                My bookings
+              </Link>
+              <Link to="/flights" className="btn btn-ghost">
+                Search again
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (step === "pending") {
     return (
       <div className="page">
@@ -254,8 +337,7 @@ export function FlightBook() {
               <span className="badge badge-amber">PENDING</span>
             </div>
             <p className="pay-note mt-085">
-              We do not auto-ticket. After your Pi payment is confirmed, your booking will be
-              confirmed.
+              We do not auto-ticket. This page refreshes when admin confirms your Pi payment.
             </p>
             <Link to="/flights" className="btn btn-sea mt-115">
               Search again
