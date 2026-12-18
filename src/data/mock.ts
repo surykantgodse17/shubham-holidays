@@ -286,7 +286,7 @@ export const listings: Listing[] = [
     place: "Varanasi · Tirupati · Shirdi · Somnath",
     duration: "6 nights",
     price: 35900,
-    image: "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=1200&q=80",
+    image: "/pilgrimage/varanasi.jpg",
     highlights: ["Temple darshan", "Puja arrangements", "AC hotels", "Local transfers"],
     description:
       "Sacred circuit across India’s beloved shrines — calm travel, guided darshan, and comfortable stays.",
@@ -389,43 +389,57 @@ export const destinations = [
   },
 ];
 
-/** Pilgrimage places — same strip layout as destinations; add/remove freely. */
-export const pilgrimageDestinations = [
+/** Pilgrimage places — same strip layout as destinations; each opens its own photo. */
+export type PilgrimageDestination = {
+  id: string;
+  name: string;
+  blurb: string;
+  image: string;
+  href: string;
+};
+
+export const pilgrimageDestinations: PilgrimageDestination[] = [
   {
+    id: "pil-varanasi",
     name: "Varanasi",
     blurb: "Ganga aarti and ancient ghats",
-    image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=1200&q=80",
-    href: "/explore/l7",
+    image: "/pilgrimage/varanasi.jpg",
+    href: "/explore/pil-varanasi",
   },
   {
+    id: "pil-tirupati",
     name: "Tirupati",
     blurb: "Hills of Lord Venkateswara",
-    image: "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=1200&q=80",
-    href: "/explore/l7",
+    image: "/pilgrimage/tirupati.jpg",
+    href: "/explore/pil-tirupati",
   },
   {
+    id: "pil-shirdi",
     name: "Shirdi",
     blurb: "Sai Baba’s sacred town",
-    image: "/shirdi-sai-baba-temple.jpg",
-    href: "/explore/l7",
+    image: "/pilgrimage/shirdi.jpg",
+    href: "/explore/pil-shirdi",
   },
   {
+    id: "pil-somnath",
     name: "Somnath",
     blurb: "Jyotirlinga by the Arabian Sea",
-    image: "https://images.unsplash.com/photo-1605649487212-47bdab064df7?auto=format&fit=crop&w=1200&q=80",
-    href: "/explore/l7",
+    image: "/pilgrimage/somnath.jpg",
+    href: "/explore/pil-somnath",
   },
   {
+    id: "pil-amritsar",
     name: "Amritsar",
     blurb: "Golden Temple and langar",
-    image: "https://images.unsplash.com/photo-1514222134-b57cbb8ce073?auto=format&fit=crop&w=1200&q=80",
-    href: "/explore/l7",
+    image: "/pilgrimage/amritsar.jpg",
+    href: "/explore/pil-amritsar",
   },
   {
+    id: "pil-rameswaram",
     name: "Rameswaram",
     blurb: "Island shrine of the south",
-    image: "https://images.unsplash.com/photo-1604695573706-53170668f1e6?auto=format&fit=crop&w=1200&q=80",
-    href: "/explore/l7",
+    image: "/pilgrimage/rameswaram.jpg",
+    href: "/explore/pil-rameswaram",
   },
 ];
 
@@ -738,7 +752,9 @@ function servicesFromLines(packageId: string, lines: ServiceLine[]): PackageServ
 
 /** Real per-service INR lines; sum matches catalog package price. No equal-split. */
 export function getPackageServices(listing: Listing): PackageService[] {
-  const lines = PACKAGE_SERVICE_LINES[listing.id];
+  // Per-shrine pilgrimage tiles book the same circuit service lines as l7.
+  const priceKey = listing.id.startsWith("pil-") ? "l7" : listing.id;
+  const lines = PACKAGE_SERVICE_LINES[priceKey];
   if (!lines?.length) {
     throw new Error(`Missing real service prices for package ${listing.id}`);
   }
@@ -751,10 +767,28 @@ export function getPackageServices(listing: Listing): PackageService[] {
   return servicesFromLines(listing.id, lines);
 }
 
-/** Resolve domestic listings or international packages for the in-app book → checkout flow. */
+/** Resolve domestic listings, pilgrimage places, or international packages for book → checkout. */
 export function findBookablePackage(id: string): Listing | null {
   const listing = listings.find((l) => l.id === id);
   if (listing) return listing;
+
+  const shrine = pilgrimageDestinations.find((d) => d.id === id);
+  if (shrine) {
+    const circuit = listings.find((l) => l.id === "l7");
+    if (!circuit) return null;
+    return {
+      id: shrine.id,
+      title: `${shrine.name} · Pilgrimage`,
+      type: "Package",
+      place: shrine.name,
+      duration: circuit.duration,
+      price: circuit.price,
+      image: shrine.image,
+      highlights: circuit.highlights,
+      description: `${shrine.blurb}. Part of the Indian Pilgrimage Circuit — calm travel, guided darshan, and comfortable stays.`,
+    };
+  }
+
   const intl = internationalPackages.find((p) => p.id === id);
   if (!intl) return null;
   return {

@@ -462,8 +462,8 @@ export function Home() {
         </div>
         <div className="strip strip-pilgrimage">
           {pilgrimageDestinations.map((d) => (
-            <Link key={d.name} to={d.href} className="dest-tile">
-              <img src={d.image} alt="" loading="lazy" />
+            <Link key={d.id} to={d.href} className="dest-tile">
+              <img src={d.image} alt={d.name} loading="lazy" />
               <div className="dest-tile-body">
                 <h3>{d.name}</h3>
                 <p>{d.blurb}</p>
