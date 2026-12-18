@@ -101,7 +101,7 @@ export function Hotels() {
       <div className="shell page-hero">
         <span className="eyebrow">Hotels</span>
         <h1>Find a stay in India</h1>
-        <p>Pick an India city, review top hotels, set star category and dates, then continue to booking and Pi payment.</p>
+        <p>Pick an India city, set search preferences, review top hotels, then continue to booking and Pi payment.</p>
         <Steps
           items={[
             { label: "Search", state: "active" },
@@ -138,32 +138,6 @@ export function Hotels() {
             {cityError ? <p className="error-text mt-045">{cityError}</p> : null}
             <p className="ink-soft text-092 mt-045">Hotels are available for India cities only.</p>
           </div>
-
-          {selectedCity && previewHotels.length > 0 ? (
-            <section className="hotel-top-preview mt-125" aria-label={`Top hotels in ${selectedCity.name}`}>
-              <h2 className="hotel-section-title">Top hotels in {selectedCity.name}</h2>
-              <p className="ink-soft text-092">Popular stays for this city — refine with star category below.</p>
-              <div className="hotel-preview-list">
-                {previewHotels.map((h) => {
-                  const shown = quotedRates[h.id] ?? applyHotelLiveRateMarkup(h.pricePerNight);
-                  return (
-                    <article key={h.id} className="hotel-preview-card">
-                      <img src={h.image} alt="" loading="lazy" />
-                      <div>
-                        <h3>{h.name}</h3>
-                        <p className="result-meta">
-                          <span className="stars">{"★".repeat(h.stars)}</span>
-                          <span>{h.area}</span>
-                        </p>
-                        <p className="hotel-preview-rate per">per night</p>
-                        <TriplePrice inr={shown} />
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </section>
-          ) : null}
 
           <section className="hotel-prefs mt-125" aria-labelledby="search-prefs-heading">
             <h2 id="search-prefs-heading" className="hotel-section-title">
@@ -257,6 +231,32 @@ export function Hotels() {
               </button>
             </div>
           </section>
+
+          {selectedCity && previewHotels.length > 0 ? (
+            <section className="hotel-top-preview mt-125" aria-label={`Top hotels in ${selectedCity.name}`}>
+              <h2 className="hotel-section-title">Top hotels in {selectedCity.name}</h2>
+              <p className="ink-soft text-092">Popular stays for this city — refine with star category above.</p>
+              <div className="hotel-preview-list">
+                {previewHotels.map((h) => {
+                  const shown = quotedRates[h.id] ?? applyHotelLiveRateMarkup(h.pricePerNight);
+                  return (
+                    <article key={h.id} className="hotel-preview-card">
+                      <img src={h.image} alt="" loading="lazy" />
+                      <div>
+                        <h3>{h.name}</h3>
+                        <p className="result-meta">
+                          <span className="stars">{"★".repeat(h.stars)}</span>
+                          <span>{h.area}</span>
+                        </p>
+                        <p className="hotel-preview-rate per">per night</p>
+                        <TriplePrice inr={shown} />
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
         </form>
       </div>
     </div>
