@@ -10,7 +10,6 @@ import { GET, POST } from "../api/health.js";
 
 const MAIL_ENV = [
   "RESEND_API_KEY",
-  "BREVO_API_KEY",
   "RECHARGE_NOTIFY_EMAIL",
   "FLIGHT_TICKET_ADMIN_KEY",
   "ADMIN_TICKET_SECRET",
@@ -51,8 +50,8 @@ function installFetch(handler) {
       headers: opts.headers || {},
     };
     calls.push(call);
-    if (String(call.url).includes("brevo.com")) {
-      throw new Error("Brevo must not be called");
+    if (String(call.url) !== "https://api.resend.com/emails") {
+      throw new Error("unexpected mail host");
     }
     const res = await handler(call);
     const status = res.status;

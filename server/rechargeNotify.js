@@ -8,7 +8,7 @@
  *   Reply-To: shubhamholidays01@gmail.com
  *
  * A missing API key skips mail. The booking or recharge still succeeds.
- * No key belongs in source. RESEND_FROM and Brevo env names are not read.
+ * No key belongs in source. RESEND_FROM is not read.
  */
 
 const SENDER_NAME = "Shubham Holidays";
@@ -162,7 +162,7 @@ function redactSecret(value, secret) {
 /**
  * Send one message through Resend.
  * Throws on a missing sender address or a non-2xx response. Returns { status, id }.
- * Does not call the network when the API key is missing. Does not call Brevo.
+ * Does not call the network when the API key is missing.
  */
 export async function sendTransactionalEmail(to, subject, text) {
   const key = resendApiKey();
