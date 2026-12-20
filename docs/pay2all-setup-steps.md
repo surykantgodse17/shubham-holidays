@@ -17,7 +17,7 @@
 | `PAY2ALL_MODE` | Optional | `LIVE` (default) किंवा `UAT` |
 | `PAY2ALL_BASE_URL` | Optional | Default `https://pay2all.in/api/v1` |
 
-इतर अस्तित्वात असलेले (बदलू नका जोपर्यंत गरज नाही): `FLIGHT_TICKET_ADMIN_KEY`, `RECHARGE_NOTIFY_EMAIL`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` (किंवा `BREVO_FROM`), Pi पेमेंट सेटअप.
+इतर अस्तित्वात असलेले (बदलू नका जोपर्यंत गरज नाही): `FLIGHT_TICKET_ADMIN_KEY`, `RECHARGE_NOTIFY_EMAIL`, `RESEND_API_KEY`, Pi पेमेंट सेटअप. From `booking@shubham-holidays.com` कोडमध्येच आहे; `RESEND_FROM` वापरला जात नाही.
 
 ## 3) Vercel मध्ये टोकन कसा लावायचा
 

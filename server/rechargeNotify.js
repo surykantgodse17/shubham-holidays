@@ -2,32 +2,32 @@
  * Admin + customer booking emails and optional WhatsApp to admin.
  * Fail-soft — callers must never fail the booking if notify fails.
  *
- * Email (transactional API):
- *   RECHARGE_NOTIFY_EMAIL + BREVO_API_KEY
+ * Email (Resend):
+ *   RECHARGE_NOTIFY_EMAIL + RESEND_API_KEY
  *   Sender is fixed: SHUBHAM HOLIDAYS <booking@shubham-holidays.com>
  *   Reply-To: shubhamholidays01@gmail.com
  *
- * A missing API key skips mail the same way a missing sender key used to.
- * The booking or recharge still succeeds. No key belongs in source.
- * BREVO_SENDER_EMAIL, BREVO_SENDER_NAME, and BREVO_FROM are not read.
+ * A missing API key skips mail. The booking or recharge still succeeds.
+ * No key belongs in source. RESEND_FROM and Brevo env names are not read.
  */
 
 const SENDER_NAME = "SHUBHAM HOLIDAYS";
 const SENDER_EMAIL = "booking@shubham-holidays.com";
 const REPLY_TO_EMAIL = "shubhamholidays01@gmail.com";
+const SENDER_FROM = `${SENDER_NAME} <${SENDER_EMAIL}>`;
 
-function brevoApiKey() {
-  return String(process.env.BREVO_API_KEY || "").trim();
+function resendApiKey() {
+  return String(process.env.RESEND_API_KEY || "").trim();
 }
 
-/** Sender for the transactional API. Never falls back to another provider or env From. */
+/** Sender for Resend. Never falls back to another provider or env From. */
 function senderIdentity() {
-  return { name: SENDER_NAME, email: SENDER_EMAIL };
+  return { name: SENDER_NAME, email: SENDER_EMAIL, from: SENDER_FROM };
 }
 
 function emailConfigured() {
   const to = String(process.env.RECHARGE_NOTIFY_EMAIL || "").trim();
-  return Boolean(to && brevoApiKey());
+  return Boolean(to && resendApiKey());
 }
 
 function whatsappConfigured() {
@@ -52,7 +52,7 @@ export function rechargeNotifyEnvStatus() {
     whatsappConfigured: whatsappConfigured(),
     senderConfigured: Boolean(senderIdentity().email),
     requiredIfWanted: {
-      email: ["RECHARGE_NOTIFY_EMAIL", "BREVO_API_KEY"],
+      email: ["RECHARGE_NOTIFY_EMAIL", "RESEND_API_KEY"],
       whatsapp: [
         "RECHARGE_NOTIFY_WHATSAPP_TO",
         "WHATSAPP_API_URL + WHATSAPP_API_TOKEN",
@@ -160,12 +160,12 @@ function redactSecret(value, secret) {
 }
 
 /**
- * Send one plain-text message through the transactional email API.
+ * Send one message through Resend.
  * Throws on a missing sender address or a non-2xx response. Returns { status, id }.
- * Does not call the network when the API key is missing.
+ * Does not call the network when the API key is missing. Does not call Brevo.
  */
 export async function sendTransactionalEmail(to, subject, text) {
-  const key = brevoApiKey();
+  const key = resendApiKey();
   if (!key) {
     const err = new Error("Email failed: mail is not configured");
     err.status = 0;
@@ -177,20 +177,19 @@ export async function sendTransactionalEmail(to, subject, text) {
     err.status = 0;
     throw err;
   }
-  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+  const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
-      "api-key": key,
-      accept: "application/json",
-      "content-type": "application/json",
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      sender: { name: sender.name, email: sender.email },
-      replyTo: { email: REPLY_TO_EMAIL },
-      to: [{ email: to }],
+      from: sender.from,
+      reply_to: REPLY_TO_EMAIL,
+      to: [to],
       subject,
-      textContent: text,
-      htmlContent: plainTextAsHtml(text),
+      text,
+      html: plainTextAsHtml(text),
     }),
   });
   const bodyText = await res.text().catch(() => "");
@@ -206,7 +205,7 @@ export async function sendTransactionalEmail(to, subject, text) {
     err.status = res.status;
     throw err;
   }
-  return { status: res.status, id: String(parsed?.messageId || "") };
+  return { status: res.status, id: String(parsed?.id || "") };
 }
 
 const ADMIN_TEST_MAIL_TO = "shubhamholidays01@gmail.com";

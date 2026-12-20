@@ -8,7 +8,13 @@ import {
 } from "./adminTestMail.js";
 import { GET, POST } from "../api/health.js";
 
-const MAIL_ENV = ["BREVO_API_KEY", "RECHARGE_NOTIFY_EMAIL", "FLIGHT_TICKET_ADMIN_KEY", "ADMIN_TICKET_SECRET"];
+const MAIL_ENV = [
+  "RESEND_API_KEY",
+  "BREVO_API_KEY",
+  "RECHARGE_NOTIFY_EMAIL",
+  "FLIGHT_TICKET_ADMIN_KEY",
+  "ADMIN_TICKET_SECRET",
+];
 
 async function withEnv(overrides, fn) {
   const prev = new Map();
@@ -45,6 +51,9 @@ function installFetch(handler) {
       headers: opts.headers || {},
     };
     calls.push(call);
+    if (String(call.url).includes("brevo.com")) {
+      throw new Error("Brevo must not be called");
+    }
     const res = await handler(call);
     const status = res.status;
     return {
@@ -65,7 +74,7 @@ test("mail-test path detection covers the public URL and the health rewrite", ()
 });
 
 test("missing or wrong admin key does not send mail", async () => {
-  await withEnv({ BREVO_API_KEY: "mail-test-key", FLIGHT_TICKET_ADMIN_KEY: "admin-test-key" }, async () => {
+  await withEnv({ RESEND_API_KEY: "mail-test-key", FLIGHT_TICKET_ADMIN_KEY: "admin-test-key" }, async () => {
     const calls = installFetch(async () => {
       throw new Error("fetch must not run");
     });
@@ -79,10 +88,10 @@ test("missing or wrong admin key does not send mail", async () => {
 });
 
 test("admin key sends exactly one hardcoded test mail through the existing helper", async () => {
-  await withEnv({ BREVO_API_KEY: "mail-test-key", FLIGHT_TICKET_ADMIN_KEY: "admin-test-key" }, async () => {
+  await withEnv({ RESEND_API_KEY: "mail-test-key", FLIGHT_TICKET_ADMIN_KEY: "admin-test-key" }, async () => {
     const calls = installFetch(async () => ({
-      status: 201,
-      body: JSON.stringify({ messageId: "<test-mail@example>" }),
+      status: 200,
+      body: JSON.stringify({ id: "test-mail-1" }),
     }));
     const result = await handleAdminTestMail({
       authorization: "Bearer admin-test-key",
@@ -91,22 +100,21 @@ test("admin key sends exactly one hardcoded test mail through the existing helpe
     assert.equal(result.sent, true);
     assert.equal(result.to, "shubhamholidays01@gmail.com");
     assert.equal(result.subject, "SHUBHAM HOLIDAYS test mail");
-    assert.equal(result.id, "<test-mail@example>");
+    assert.equal(result.id, "test-mail-1");
     assert.equal(calls.length, 1);
-    assert.equal(calls[0].url, "https://api.brevo.com/v3/smtp/email");
+    assert.equal(calls[0].url, "https://api.resend.com/emails");
     const body = JSON.parse(calls[0].body);
-    assert.deepEqual(body.to, [{ email: "shubhamholidays01@gmail.com" }]);
+    assert.deepEqual(body.to, ["shubhamholidays01@gmail.com"]);
     assert.equal(body.subject, "SHUBHAM HOLIDAYS test mail");
-    assert.equal(body.sender.name, "SHUBHAM HOLIDAYS");
-    assert.equal(body.sender.email, "booking@shubham-holidays.com");
-    assert.equal(body.replyTo.email, "shubhamholidays01@gmail.com");
+    assert.equal(body.from, "SHUBHAM HOLIDAYS <booking@shubham-holidays.com>");
+    assert.equal(body.reply_to, "shubhamholidays01@gmail.com");
     assert.equal(JSON.stringify(result).includes("mail-test-key"), false);
     assert.equal(JSON.stringify(result).includes("admin-test-key"), false);
   });
 });
 
 test("health GET stays public and mail-test POST without a key stays closed", async () => {
-  await withEnv({ BREVO_API_KEY: "mail-test-key", FLIGHT_TICKET_ADMIN_KEY: "admin-test-key" }, async () => {
+  await withEnv({ RESEND_API_KEY: "mail-test-key", FLIGHT_TICKET_ADMIN_KEY: "admin-test-key" }, async () => {
     const calls = installFetch(async () => {
       throw new Error("fetch must not run");
     });
@@ -131,7 +139,7 @@ test("health GET stays public and mail-test POST without a key stays closed", as
 });
 
 test("provider errors are returned without the API key", async () => {
-  await withEnv({ BREVO_API_KEY: "mail-test-key", FLIGHT_TICKET_ADMIN_KEY: "admin-test-key" }, async () => {
+  await withEnv({ RESEND_API_KEY: "mail-test-key", FLIGHT_TICKET_ADMIN_KEY: "admin-test-key" }, async () => {
     installFetch(async () => ({
       status: 401,
       statusText: "Unauthorized",
