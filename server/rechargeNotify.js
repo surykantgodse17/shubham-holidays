@@ -4,37 +4,25 @@
  *
  * Email (transactional API):
  *   RECHARGE_NOTIFY_EMAIL + BREVO_API_KEY
- *   BREVO_SENDER_EMAIL, or BREVO_FROM as "Name <email>" or a bare email
- *   optional BREVO_SENDER_NAME (default display name: Shubham Holidays)
+ *   Sender is fixed: SHUBHAM HOLIDAYS <booking@shubham-holidays.com>
+ *   Reply-To: shubhamholidays01@gmail.com
  *
  * A missing API key skips mail the same way a missing sender key used to.
  * The booking or recharge still succeeds. No key belongs in source.
+ * BREVO_SENDER_EMAIL, BREVO_SENDER_NAME, and BREVO_FROM are not read.
  */
 
-const DEFAULT_SENDER_NAME = "Shubham Holidays";
+const SENDER_NAME = "SHUBHAM HOLIDAYS";
+const SENDER_EMAIL = "booking@shubham-holidays.com";
+const REPLY_TO_EMAIL = "shubhamholidays01@gmail.com";
 
 function brevoApiKey() {
   return String(process.env.BREVO_API_KEY || "").trim();
 }
 
-/** Sender for the transactional API. Never falls back to another provider. */
+/** Sender for the transactional API. Never falls back to another provider or env From. */
 function senderIdentity() {
-  const nameEnv = String(process.env.BREVO_SENDER_NAME || "").trim();
-  const emailEnv = String(process.env.BREVO_SENDER_EMAIL || "").trim();
-  const fromRaw = String(process.env.BREVO_FROM || "").trim();
-  let name = nameEnv || DEFAULT_SENDER_NAME;
-  let email = emailEnv;
-  if (!email && fromRaw) {
-    const match = fromRaw.match(/^(.*)<([^>]+)>$/);
-    if (match) {
-      const parsedName = match[1].trim().replace(/^"|"$/g, "").trim();
-      if (!nameEnv && parsedName) name = parsedName;
-      email = match[2].trim();
-    } else {
-      email = fromRaw;
-    }
-  }
-  return { name: name || DEFAULT_SENDER_NAME, email: email.trim() };
+  return { name: SENDER_NAME, email: SENDER_EMAIL };
 }
 
 function emailConfigured() {
@@ -64,12 +52,7 @@ export function rechargeNotifyEnvStatus() {
     whatsappConfigured: whatsappConfigured(),
     senderConfigured: Boolean(senderIdentity().email),
     requiredIfWanted: {
-      email: [
-        "RECHARGE_NOTIFY_EMAIL",
-        "BREVO_API_KEY",
-        "BREVO_SENDER_EMAIL or BREVO_FROM",
-        "optional BREVO_SENDER_NAME",
-      ],
+      email: ["RECHARGE_NOTIFY_EMAIL", "BREVO_API_KEY"],
       whatsapp: [
         "RECHARGE_NOTIFY_WHATSAPP_TO",
         "WHATSAPP_API_URL + WHATSAPP_API_TOKEN",
@@ -203,6 +186,7 @@ async function sendTransactionalEmail(to, subject, text) {
     },
     body: JSON.stringify({
       sender: { name: sender.name, email: sender.email },
+      replyTo: { email: REPLY_TO_EMAIL },
       to: [{ email: to }],
       subject,
       textContent: text,
