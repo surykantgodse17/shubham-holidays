@@ -78,7 +78,7 @@ const readyEnv = {
   RESEND_API_KEY: "mail-test-key",
 };
 
-const EXPECTED_FROM = "SHUBHAM HOLIDAYS <booking@shubham-holidays.com>";
+const EXPECTED_FROM = "Shubham Holidays <orders@shubham-holidays.com>";
 const EXPECTED_REPLY_TO = "shubhamholidays01@gmail.com";
 
 function assertFixedSender(body) {
@@ -278,6 +278,7 @@ test("booking, recharge, and admin messages use Resend and keep the same copy", 
       assert.equal(String(call.url).includes("brevo.com"), false);
       const body = JSON.parse(call.body);
       assertFixedSender(body);
+      assert.equal(String(body.from).includes("booking@"), false);
       assert.equal(typeof body.text, "string");
       assert.equal(body.html.includes(body.text.replace(/&/g, "&amp;")), true);
       assert.equal(/resend|brevo/i.test(body.subject + body.text), false);

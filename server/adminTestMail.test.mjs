@@ -106,7 +106,7 @@ test("admin key sends exactly one hardcoded test mail through the existing helpe
     const body = JSON.parse(calls[0].body);
     assert.deepEqual(body.to, ["shubhamholidays01@gmail.com"]);
     assert.equal(body.subject, "SHUBHAM HOLIDAYS test mail");
-    assert.equal(body.from, "SHUBHAM HOLIDAYS <booking@shubham-holidays.com>");
+    assert.equal(body.from, "Shubham Holidays <orders@shubham-holidays.com>");
     assert.equal(body.reply_to, "shubhamholidays01@gmail.com");
     assert.equal(JSON.stringify(result).includes("mail-test-key"), false);
     assert.equal(JSON.stringify(result).includes("admin-test-key"), false);

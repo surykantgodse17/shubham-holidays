@@ -4,15 +4,15 @@
  *
  * Email (Resend):
  *   RECHARGE_NOTIFY_EMAIL + RESEND_API_KEY
- *   Sender is fixed: SHUBHAM HOLIDAYS <booking@shubham-holidays.com>
+ *   Sender is fixed: Shubham Holidays <orders@shubham-holidays.com>
  *   Reply-To: shubhamholidays01@gmail.com
  *
  * A missing API key skips mail. The booking or recharge still succeeds.
  * No key belongs in source. RESEND_FROM and Brevo env names are not read.
  */
 
-const SENDER_NAME = "SHUBHAM HOLIDAYS";
-const SENDER_EMAIL = "booking@shubham-holidays.com";
+const SENDER_NAME = "Shubham Holidays";
+const SENDER_EMAIL = "orders@shubham-holidays.com";
 const REPLY_TO_EMAIL = "shubhamholidays01@gmail.com";
 const SENDER_FROM = `${SENDER_NAME} <${SENDER_EMAIL}>`;
 
