@@ -848,7 +848,21 @@ async function createApp() {
           pay2allBbpsBillers,
           pay2allBbpsBillerDetails,
         } = await import("./server/pay2all.js");
-        if (!pay2allConfigured()) {
+        const { testModeBbpsGet } = await import("./server/billPaymentTestMode.js");
+        const pay2allOn = pay2allConfigured();
+        const category =
+          req.query?.category || req.query?.slug || req.query?.billerSlug || "";
+        const billerId = req.query?.biller_id || req.query?.billerId || req.query?.id || "";
+        const testCatalog = testModeBbpsGet(purpose, {
+          category,
+          billerId,
+          pay2allOn,
+        });
+        if (testCatalog) {
+          res.json(testCatalog);
+          return;
+        }
+        if (!pay2allOn) {
           res.json({
             ok: false,
             blocked: true,
@@ -878,8 +892,6 @@ async function createApp() {
             return;
           }
           if (purpose === "bbps-billers") {
-            const category =
-              req.query?.category || req.query?.slug || req.query?.billerSlug || "";
             const data = await pay2allBbpsBillers({ category });
             res.json(
               data.ok
@@ -893,7 +905,6 @@ async function createApp() {
             );
             return;
           }
-          const billerId = req.query?.biller_id || req.query?.billerId || req.query?.id || "";
           const data = await pay2allBbpsBillerDetails({ billerId });
           res.json(
             data.ok ? data : { ok: false, error: data.message || "Biller details unavailable." },
@@ -926,6 +937,18 @@ async function createApp() {
     try {
       if (String(req.body?.purpose || "") === "bbps-fetch") {
         const { pay2allConfigured, pay2allBbpsFetch } = await import("./server/pay2all.js");
+        const { dummyBbpsFetchResult, shouldSkipPay2allBillNetwork } = await import(
+          "./server/billPaymentTestMode.js"
+        );
+        if (
+          shouldSkipPay2allBillNetwork({
+            serviceType: req.body?.serviceType,
+            category: req.body?.category || req.body?.bbpsCategory,
+          })
+        ) {
+          res.json(dummyBbpsFetchResult());
+          return;
+        }
         if (!pay2allConfigured()) {
           res.json({ ok: false, blocked: true, error: "Bill fetch unavailable." });
           return;
