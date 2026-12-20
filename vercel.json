@@ -5,6 +5,7 @@
   "framework": null,
   "rewrites": [
     { "source": "/api/health", "destination": "/api/health" },
+    { "source": "/api/admin/mail-test", "destination": "/api/health?mailTest=1" },
     { "source": "/api/session", "destination": "/api/session" },
     { "source": "/api/flights", "destination": "/api/flights" },
     { "source": "/api/hotels", "destination": "/api/hotels" },

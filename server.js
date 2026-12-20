@@ -32,6 +32,7 @@ import {
   RECHARGE_SCREENSHOT_MAX_BYTES,
 } from "./server/rechargeOrders.js";
 import { notifyAdminNewOrder } from "./server/rechargeNotify.js";
+import { adminTestMailError, handleAdminTestMail } from "./server/adminTestMail.js";
 import {
   rateLimit,
   sameAppOrigin,
@@ -145,6 +146,21 @@ async function createApp() {
       provider: mode,
       piRate: "1 Pi = $314159",
     });
+  });
+
+  // Folded on Vercel into /api/health (Hobby 12-function limit). Admin key required.
+  app.get("/api/admin/mail-test", (_req, res) => {
+    res.status(405).json({ ok: false, error: "Method not allowed." });
+  });
+  app.post("/api/admin/mail-test", async (req, res) => {
+    try {
+      const result = await handleAdminTestMail(req.headers);
+      res.setHeader("Cache-Control", "no-store");
+      res.json(result);
+    } catch (err) {
+      const safe = adminTestMailError(err);
+      res.status(safe.status).json({ ok: false, error: safe.error });
+    }
   });
 
   /** Mint HttpOnly browser cookie + CSRF token — rate-limited + same-app origin (not an auth grant). */

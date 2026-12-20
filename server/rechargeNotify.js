@@ -164,7 +164,7 @@ function redactSecret(value, secret) {
  * Throws on a missing sender address or a non-2xx response. Returns { status, id }.
  * Does not call the network when the API key is missing.
  */
-async function sendTransactionalEmail(to, subject, text) {
+export async function sendTransactionalEmail(to, subject, text) {
   const key = brevoApiKey();
   if (!key) {
     const err = new Error("Email failed: mail is not configured");
@@ -207,6 +207,15 @@ async function sendTransactionalEmail(to, subject, text) {
     throw err;
   }
   return { status: res.status, id: String(parsed?.messageId || "") };
+}
+
+const ADMIN_TEST_MAIL_TO = "shubhamholidays01@gmail.com";
+const ADMIN_TEST_MAIL_SUBJECT = "SHUBHAM HOLIDAYS test mail";
+const ADMIN_TEST_MAIL_TEXT = "This is a SHUBHAM HOLIDAYS test mail.";
+
+/** One hardcoded test message. From and Reply-To come from sendTransactionalEmail. */
+export async function sendAdminTestMail() {
+  return sendTransactionalEmail(ADMIN_TEST_MAIL_TO, ADMIN_TEST_MAIL_SUBJECT, ADMIN_TEST_MAIL_TEXT);
 }
 
 async function sendWhatsAppHttp(to, text) {
