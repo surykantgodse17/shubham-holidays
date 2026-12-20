@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
-import { isTravelBookingPending } from "../lib/adminPending";
+import {
+  displayAdminStatusCounts,
+  isTravelBookingPending,
+  pendingCountFromAdminPayload,
+  readAdminStatusCounts,
+  type AdminStatusCounts,
+} from "../lib/adminPending";
 import { TriplePrice } from "../components/TriplePrice";
 import { AdminFlightTickets } from "./AdminFlightTickets";
 
@@ -32,6 +38,8 @@ type Props = {
   onStatusFilterChange?: (next: StatusFilter) => void;
   /** How many flight orders use the admin pending status. */
   onPendingCount?: (count: number) => void;
+  /** Hub poll / Refresh counts bumps this so the list reloads. */
+  refreshToken?: number;
 };
 
 function flightStatusBucket(b: FlightBooking): Exclude<StatusFilter, "all"> {
@@ -77,6 +85,7 @@ export function AdminFlightOrders({
   statusFilter: statusFilterProp,
   onStatusFilterChange,
   onPendingCount,
+  refreshToken = 0,
 }: Props) {
   const [adminKey, setAdminKey] = useState(() => {
     if (keyProp) return keyProp;
@@ -87,6 +96,7 @@ export function AdminFlightOrders({
     }
   });
   const [bookings, setBookings] = useState<FlightBooking[]>([]);
+  const [serverCounts, setServerCounts] = useState<AdminStatusCounts | null>(null);
   const [statusFilterState, setStatusFilterState] = useState<StatusFilter>("all");
   const statusFilter = statusFilterProp ?? statusFilterState;
   function selectStatus(next: StatusFilter) {
@@ -119,6 +129,7 @@ export function AdminFlightOrders({
     const res = await fetch("/api/flight-orders/lookup?admin=1&kind=flight", {
       method: "GET",
       credentials: "include",
+      cache: "no-store",
       headers: {
         Accept: "application/json",
         "X-Admin-Key": key,
@@ -129,29 +140,39 @@ export function AdminFlightOrders({
       ok?: boolean;
       error?: string;
       bookings?: FlightBooking[];
+      counts?: unknown;
     };
     if (!res.ok || !data.ok) {
-      setListError(data.error || "Could not load flight bookings.");
+      setBookings((prev) => {
+        if (prev.length === 0) setListError(data.error || "Could not load flight bookings.");
+        return prev;
+      });
       setLoaded(true);
       return;
     }
     const rows = data.bookings || [];
     setBookings(rows);
+    setServerCounts(readAdminStatusCounts(data.counts));
     setLoaded(true);
-    onPendingCount?.(rows.filter((b) => isTravelBookingPending(b.status)).length);
+    onPendingCount?.(
+      pendingCountFromAdminPayload(
+        data as Record<string, unknown>,
+        rows.filter((b) => isTravelBookingPending(b.status)).length,
+      ),
+    );
   }, [adminKey, keyProp, onPendingCount]);
 
   useEffect(() => {
     if (embedded && (keyProp || adminKey).trim()) {
       void load();
     }
-  }, [embedded, keyProp, adminKey, load]);
+  }, [embedded, keyProp, adminKey, load, refreshToken]);
 
   const statusCounts = useMemo(() => {
     const counts = { all: bookings.length, pending: 0, success: 0, failed: 0 };
     for (const b of bookings) counts[flightStatusBucket(b)] += 1;
-    return counts;
-  }, [bookings]);
+    return displayAdminStatusCounts(serverCounts, bookings.length, counts);
+  }, [bookings, serverCounts]);
 
   const visibleBookings = useMemo(() => {
     const filtered =
@@ -209,15 +230,29 @@ export function AdminFlightOrders({
       }
       const confirmedStatus = String(data.booking?.status || "confirmed");
       // Optimistic: show Success immediately even if a follow-up list reload is slow.
-      setBookings((prev) => {
-        const rows = prev.map((row) =>
+      setBookings((prev) =>
+        prev.map((row) =>
           row.bookingId === b.bookingId
             ? { ...row, status: confirmedStatus, subtitle: nextSubtitle }
             : row,
-        );
-        onPendingCount?.(rows.filter((row) => isTravelBookingPending(row.status)).length);
-        return rows;
-      });
+        ),
+      );
+      setServerCounts((prev) =>
+        prev
+          ? {
+              ...prev,
+              pending: Math.max(0, prev.pending - 1),
+              success: prev.success + 1,
+            }
+          : prev,
+      );
+      onPendingCount?.(
+        Math.max(
+          0,
+          (serverCounts?.pending ??
+            bookings.filter((row) => isTravelBookingPending(row.status)).length) - 1,
+        ),
+      );
       setActionNote(`${b.bookingId} marked SUCCESS (confirmed).`);
       selectStatus("success");
       await load();

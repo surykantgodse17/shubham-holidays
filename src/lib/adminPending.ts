@@ -21,6 +21,47 @@ export type AdminPendingSnapshot = {
   items: PendingItem[];
 };
 
+/** Full-table All / Pending / Success / Failed totals from the admin list APIs. */
+export type AdminStatusCounts = {
+  all: number;
+  pending: number;
+  success: number;
+  failed: number;
+};
+
+export function readAdminStatusCounts(value: unknown): AdminStatusCounts | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  const all = Number(row.all);
+  const pending = Number(row.pending);
+  const success = Number(row.success);
+  const failed = Number(row.failed);
+  if (![all, pending, success, failed].every((n) => Number.isFinite(n) && n >= 0)) return null;
+  return { all, pending, success, failed };
+}
+
+/** Prefer the API pending total so a capped list cannot freeze the hub badge. */
+export function pendingCountFromAdminPayload(
+  data: Record<string, unknown>,
+  fallback: number,
+): number {
+  const counts = readAdminStatusCounts(data.counts);
+  return counts ? counts.pending : fallback;
+}
+
+/**
+ * Tab labels use the full-table totals when the list is truncated.
+ * Otherwise count the loaded rows so an optimistic Approve updates immediately.
+ */
+export function displayAdminStatusCounts(
+  server: AdminStatusCounts | null,
+  loadedRows: number,
+  computed: AdminStatusCounts,
+): AdminStatusCounts {
+  if (server && server.all > loadedRows) return server;
+  return computed;
+}
+
 /**
  * Same pending rule as the flight, hotel, and bus admin filters:
  * status is exactly "pending" (any letter case). Refund-pending stays in Failed.
@@ -141,6 +182,7 @@ export async function loadAdminPending(adminKey: string): Promise<AdminPendingSn
         const res = await fetch(SECTION_URL[section], {
           method: "GET",
           credentials: "include",
+          cache: "no-store",
           headers,
         });
         let data: Record<string, unknown> = {};
@@ -158,7 +200,7 @@ export async function loadAdminPending(adminKey: string): Promise<AdminPendingSn
           section === "recharge"
             ? rechargePendingItems(asRecords(data.orders))
             : travelPendingItems(section, asRecords(data.bookings));
-        counts[section] = pending.length;
+        counts[section] = pendingCountFromAdminPayload(data, pending.length);
         items.push(...pending);
       } catch {
         errors[section] = "Could not load pending orders.";

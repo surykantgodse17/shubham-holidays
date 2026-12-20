@@ -375,6 +375,28 @@ export async function getRechargeOrderPublic(orderNo) {
   return mapRow(rows[0], { includeAdmin: false });
 }
 
+function rechargeAdminStatusBucket(status) {
+  const s = String(status || "").toUpperCase();
+  if (s === "PENDING" || s === "PROVIDER_PENDING") return "pending";
+  if (s === "SUCCESSFUL") return "success";
+  return "failed";
+}
+
+async function countRechargeOrdersAdmin() {
+  const counts = { all: 0, pending: 0, success: 0, failed: 0 };
+  const rows = await sql(
+    `select status, count(*)::int as n
+     from recharge_orders
+     group by status`,
+  );
+  for (const row of rows) {
+    const n = Number(row.n) || 0;
+    counts.all += n;
+    counts[rechargeAdminStatusBucket(row.status)] += n;
+  }
+  return counts;
+}
+
 export async function listRechargeOrdersAdmin() {
   const rows = await sql(
     `select ${ADMIN_SELECT}
@@ -382,8 +404,10 @@ export async function listRechargeOrdersAdmin() {
      order by created_at desc
      limit 200`,
   );
+  const counts = await countRechargeOrdersAdmin();
   return {
     orders: rows.map((r) => mapRow(r, { includeAdmin: true })),
+    counts,
     notifyEnv: rechargeNotifyEnvStatus(),
     pay2allConfigured: pay2allConfigured(),
     pay2allMode: pay2allConfigured() ? pay2allMode() : "",

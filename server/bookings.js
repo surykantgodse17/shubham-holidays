@@ -359,13 +359,39 @@ export async function savePendingClientBooking({
   return { id, bookingId: bid, paymentId: payId, duplicate: false };
 }
 
+function travelAdminStatusBucket(status) {
+  const s = String(status || "").toLowerCase();
+  if (s === "pending") return "pending";
+  if (s === "confirmed" || s === "successful" || s === "success" || s === "completed") {
+    return "success";
+  }
+  return "failed";
+}
+
+async function countBookingsAdmin(kind) {
+  const counts = { all: 0, pending: 0, success: 0, failed: 0 };
+  const rows = await sql(
+    `select status, count(*)::int as n
+     from bookings
+     where kind = $1
+     group by status`,
+    [kind],
+  );
+  for (const row of rows) {
+    const n = Number(row.n) || 0;
+    counts.all += n;
+    counts[travelAdminStatusBucket(row.status)] += n;
+  }
+  return counts;
+}
+
 /** Admin list of hotel (or other kind) bookings — newest first. */
-export async function listBookingsAdmin({ kind = "hotel", limit = 100 } = {}) {
+export async function listBookingsAdmin({ kind = "hotel", limit = 200 } = {}) {
   const k = String(kind || "hotel")
     .trim()
     .toLowerCase()
     .slice(0, 40);
-  const lim = Math.min(200, Math.max(1, Number(limit) || 100));
+  const lim = Math.min(200, Math.max(1, Number(limit) || 200));
   const rows = await sql(
     `select booking_id, kind, product_id, title, subtitle, guest_name, email,
             amount_inr, amount_pi, guests, nights, payment_method, status, meta,
@@ -376,7 +402,9 @@ export async function listBookingsAdmin({ kind = "hotel", limit = 100 } = {}) {
      limit $2`,
     [k, lim],
   );
+  const counts = await countBookingsAdmin(k);
   return {
+    counts,
     bookings: rows.map((row) => {
       let meta = row.meta;
       if (typeof meta === "string") {

@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
-import { isTravelBookingPending } from "../lib/adminPending";
+import {
+  displayAdminStatusCounts,
+  isTravelBookingPending,
+  pendingCountFromAdminPayload,
+  readAdminStatusCounts,
+  type AdminStatusCounts,
+} from "../lib/adminPending";
 import { TriplePrice } from "../components/TriplePrice";
 
 type StatusFilter = "all" | "pending" | "success" | "failed";
@@ -33,6 +39,8 @@ type Props = {
   onStatusFilterChange?: (next: StatusFilter) => void;
   /** How many bus orders use the admin pending status. */
   onPendingCount?: (count: number) => void;
+  /** Hub poll / Refresh counts bumps this so the list reloads. */
+  refreshToken?: number;
 };
 
 function busStatusBucket(b: BusBooking): Exclude<StatusFilter, "all"> {
@@ -79,6 +87,7 @@ export function AdminBusOrders({
   statusFilter: statusFilterProp,
   onStatusFilterChange,
   onPendingCount,
+  refreshToken = 0,
 }: Props) {
   const [adminKey, setAdminKey] = useState(() => {
     if (keyProp) return keyProp;
@@ -89,6 +98,7 @@ export function AdminBusOrders({
     }
   });
   const [bookings, setBookings] = useState<BusBooking[]>([]);
+  const [serverCounts, setServerCounts] = useState<AdminStatusCounts | null>(null);
   const [statusFilterState, setStatusFilterState] = useState<StatusFilter>("all");
   const statusFilter = statusFilterProp ?? statusFilterState;
   function selectStatus(next: StatusFilter) {
@@ -120,6 +130,7 @@ export function AdminBusOrders({
     const res = await fetch("/api/flight-orders/lookup?admin=1&kind=bus", {
       method: "GET",
       credentials: "include",
+      cache: "no-store",
       headers: {
         Accept: "application/json",
         "X-Admin-Key": key,
@@ -130,29 +141,39 @@ export function AdminBusOrders({
       ok?: boolean;
       error?: string;
       bookings?: BusBooking[];
+      counts?: unknown;
     };
     if (!res.ok || !data.ok) {
-      setListError(data.error || "Could not load bus bookings.");
+      setBookings((prev) => {
+        if (prev.length === 0) setListError(data.error || "Could not load bus bookings.");
+        return prev;
+      });
       setLoaded(true);
       return;
     }
     const rows = data.bookings || [];
     setBookings(rows);
+    setServerCounts(readAdminStatusCounts(data.counts));
     setLoaded(true);
-    onPendingCount?.(rows.filter((b) => isTravelBookingPending(b.status)).length);
+    onPendingCount?.(
+      pendingCountFromAdminPayload(
+        data as Record<string, unknown>,
+        rows.filter((b) => isTravelBookingPending(b.status)).length,
+      ),
+    );
   }, [adminKey, keyProp, onPendingCount]);
 
   useEffect(() => {
     if (embedded && (keyProp || adminKey).trim()) {
       void load();
     }
-  }, [embedded, keyProp, adminKey, load]);
+  }, [embedded, keyProp, adminKey, load, refreshToken]);
 
   const statusCounts = useMemo(() => {
     const counts = { all: bookings.length, pending: 0, success: 0, failed: 0 };
     for (const b of bookings) counts[busStatusBucket(b)] += 1;
-    return counts;
-  }, [bookings]);
+    return displayAdminStatusCounts(serverCounts, bookings.length, counts);
+  }, [bookings, serverCounts]);
 
   const visibleBookings = useMemo(() => {
     const filtered =

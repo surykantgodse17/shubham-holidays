@@ -36,7 +36,10 @@ export async function GET(request) {
       );
       const kind = url.searchParams.get("kind") || "hotel";
       const data = await listBookingsAdmin({ kind });
-      return Response.json({ ok: true, ...data });
+      return Response.json(
+        { ok: true, ...data },
+        { headers: { "Cache-Control": "no-store" } },
+      );
     }
     const orderId = url.searchParams.get("orderId") || url.searchParams.get("id") || "";
     const data = await lookupFlightOrder(orderId);

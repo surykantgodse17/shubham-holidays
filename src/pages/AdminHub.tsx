@@ -20,6 +20,28 @@ type StatusFilter = "all" | "pending" | "success" | "failed";
 type ServiceScope = "all" | "mobile" | "dth" | "bill" | "fastag";
 type TravelSection = "flights" | "hotels" | "buses";
 
+/** Keep Operations counts in sync while the admin stays on this screen. */
+const ADMIN_REFRESH_MS = 15000;
+
+function mergePendingSnapshot(
+  prev: AdminPendingSnapshot,
+  next: AdminPendingSnapshot,
+): AdminPendingSnapshot {
+  const counts = { ...next.counts };
+  const errors = { ...next.errors };
+  let items = next.items;
+  for (const section of ADMIN_SECTIONS) {
+    if (!errors[section] || prev.counts[section] === null) continue;
+    counts[section] = prev.counts[section];
+    delete errors[section];
+    items = [
+      ...items.filter((item) => item.section !== section),
+      ...prev.items.filter((item) => item.section === section),
+    ];
+  }
+  return { counts, errors, items };
+}
+
 const TABS: { id: Tab; label: string }[] = [
   { id: "flights", label: "Flights" },
   { id: "hotels", label: "Hotels" },
@@ -184,7 +206,7 @@ export function AdminHub() {
     let cancel = false;
     loadAdminPending(key)
       .then((next) => {
-        if (!cancel) setSnapshot(next);
+        if (!cancel) setSnapshot((prev) => mergePendingSnapshot(prev, next));
       })
       .catch(() => {
         if (cancel) return;
@@ -206,6 +228,22 @@ export function AdminHub() {
       cancel = true;
     };
   }, [unlocked, key, reloadToken]);
+
+  useEffect(() => {
+    if (!unlocked || !key) return;
+    const refresh = () => {
+      if (document.visibilityState === "hidden") return;
+      setReloadToken((n) => n + 1);
+    };
+    const timer = window.setInterval(refresh, ADMIN_REFRESH_MS);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [unlocked, key]);
 
   const reportCount = useCallback((section: AdminSection, count: number) => {
     setSnapshot((prev) => {
@@ -348,6 +386,13 @@ export function AdminHub() {
                   );
                 })}
               </div>
+              <button
+                type="button"
+                className="btn btn-sea admin-ops-refresh"
+                onClick={() => setReloadToken((n) => n + 1)}
+              >
+                Refresh counts
+              </button>
             </div>
             {errorNote ? <p className="pay-note admin-pending-note">{errorNote}</p> : null}
             <p className="sr-only" aria-live="polite">
@@ -362,6 +407,7 @@ export function AdminHub() {
               {showCombined ? (
                 <AdminPendingAll
                   items={snapshot.items}
+                  counts={snapshot.counts}
                   errors={snapshot.errors}
                   loading={loading}
                   onOpenSection={openSectionPending}
@@ -376,6 +422,7 @@ export function AdminHub() {
                     setTravelStatus((prev) => ({ ...prev, flights: next }))
                   }
                   onPendingCount={onFlightCount}
+                  refreshToken={reloadToken}
                 />
               ) : null}
               {!showCombined && tab === "hotels" ? (
@@ -387,6 +434,7 @@ export function AdminHub() {
                     setTravelStatus((prev) => ({ ...prev, hotels: next }))
                   }
                   onPendingCount={onHotelCount}
+                  refreshToken={reloadToken}
                 />
               ) : null}
               {!showCombined && tab === "buses" ? (
@@ -398,6 +446,7 @@ export function AdminHub() {
                     setTravelStatus((prev) => ({ ...prev, buses: next }))
                   }
                   onPendingCount={onBusCount}
+                  refreshToken={reloadToken}
                 />
               ) : null}
               {!showCombined && tab === "recharge" ? (
@@ -409,9 +458,12 @@ export function AdminHub() {
                   serviceScope={rechargeService}
                   onServiceScopeChange={setRechargeService}
                   onPendingCount={onRechargeCount}
+                  refreshToken={reloadToken}
                 />
               ) : null}
-              {!showCombined && tab === "wallet" ? <AdminWallet embedded adminKey={key} /> : null}
+              {!showCombined && tab === "wallet" ? (
+                <AdminWallet embedded adminKey={key} refreshToken={reloadToken} />
+              ) : null}
             </div>
           </div>
         ) : null}
