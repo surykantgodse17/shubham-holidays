@@ -76,8 +76,17 @@ function installFetch(handler) {
 const readyEnv = {
   RECHARGE_NOTIFY_EMAIL: "admin@example.com",
   BREVO_API_KEY: "mail-test-key",
-  BREVO_FROM: "Shubham Holidays <bookings@shubham-holidays.com>",
 };
+
+const EXPECTED_SENDER_EMAIL = "booking@shubham-holidays.com";
+const EXPECTED_SENDER_NAME = "SHUBHAM HOLIDAYS";
+const EXPECTED_REPLY_TO = "shubhamholidays01@gmail.com";
+
+function assertFixedSender(body) {
+  assert.equal(body.sender.email, EXPECTED_SENDER_EMAIL);
+  assert.equal(body.sender.name, EXPECTED_SENDER_NAME);
+  assert.equal(body.replyTo.email, EXPECTED_REPLY_TO);
+}
 
 function flightPayload() {
   return {
@@ -129,7 +138,7 @@ test("missing API key skips mail and does not throw, even if the old key is set"
       RECHARGE_NOTIFY_EMAIL: "admin@example.com",
       RESEND_API_KEY: "old-provider-key",
       RESEND_FROM: "Shubham Holidays <onboarding@resend.dev>",
-      BREVO_SENDER_EMAIL: "bookings@shubham-holidays.com",
+      BREVO_SENDER_EMAIL: "old-sender@example.com",
     },
     async () => {
       const calls = installFetch(async () => {
@@ -270,8 +279,7 @@ test("booking, recharge, and admin messages use the transactional API and keep t
       assert.equal(call.headers.Authorization, undefined);
       assert.equal(String(call.url).includes("resend.com"), false);
       const body = JSON.parse(call.body);
-      assert.equal(body.sender.email, "bookings@shubham-holidays.com");
-      assert.equal(body.sender.name, "Shubham Holidays");
+      assertFixedSender(body);
       assert.equal(typeof body.textContent, "string");
       assert.equal(body.htmlContent.includes(body.textContent.replace(/&/g, "&amp;")), true);
       assert.equal(/resend|brevo/i.test(body.subject + body.textContent), false);
@@ -297,22 +305,28 @@ test("a provider error is stored and the caller still gets a result", async () =
   });
 });
 
-test("a missing sender address does not call the network", async () => {
+test("sender and reply-to stay fixed even when old sender env is set", async () => {
   await withMailEnv(
     {
       RECHARGE_NOTIFY_EMAIL: "admin@example.com",
       BREVO_API_KEY: "mail-test-key",
+      BREVO_SENDER_EMAIL: "shubhamholidays01@gmail.com",
+      BREVO_SENDER_NAME: "Desk",
+      BREVO_FROM: "Old Name <old@example.com>",
     },
     async () => {
-      const calls = installFetch(async () => {
-        throw new Error("fetch must not run");
-      });
+      const calls = installFetch(async () => ({
+        status: 201,
+        body: JSON.stringify({ messageId: "<id>" }),
+      }));
       const notify = await notifyAdminNewOrder(flightPayload());
-      assert.equal(calls.length, 0);
-      assert.equal(notify.emailSent, false);
-      assert.match(notify.error, /sender address is not configured/);
-      assert.equal(rechargeNotifyEnvStatus().emailConfigured, true);
-      assert.equal(rechargeNotifyEnvStatus().senderConfigured, false);
+      assert.equal(notify.adminEmailSent, true);
+      assert.equal(notify.customerEmailSent, true);
+      assert.equal(calls.length, 2);
+      assert.equal(rechargeNotifyEnvStatus().senderConfigured, true);
+      for (const call of calls) {
+        assertFixedSender(JSON.parse(call.body));
+      }
     },
   );
 });
@@ -345,8 +359,7 @@ test("placeholder .local customer addresses and notifyCustomer false send admin 
       assert.equal(adminOnly.customerEmailSent, false);
       assert.equal(calls.length, 2);
       const first = JSON.parse(calls[0].body);
-      assert.equal(first.sender.email, "ops@shubham-holidays.com");
-      assert.equal(first.sender.name, "Desk");
+      assertFixedSender(first);
       assert.equal(first.subject, "New Flights order · SHFL123");
       const failedCustomerWouldBe = "Flights failed — refund pending · SHFL123";
       assert.equal(JSON.parse(calls[0].body).subject === failedCustomerWouldBe, false);
