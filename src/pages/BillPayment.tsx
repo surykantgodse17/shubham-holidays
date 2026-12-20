@@ -26,6 +26,7 @@ import {
   type BbpsParam,
 } from "../lib/bbpsApi";
 import { addBooking, makeBookingId, updateBooking } from "../lib/storage";
+import { isBillPaymentTestMode } from "../lib/billPaymentTestMode";
 import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
 
@@ -123,6 +124,7 @@ export function BillPayment({
 
   const pageEyebrow = eyebrow || (isFastag ? "Recharge" : "Bill Payment");
   const pageTitle = title || categoryMeta?.label || "Bill Payment";
+  const billTestMode = isBillPaymentTestMode() && !isFastag;
 
   const [step, setStep] = useState<Step>("form");
   const [billers, setBillers] = useState<BbpsBiller[]>([]);
@@ -135,6 +137,7 @@ export function BillPayment({
   const [customerMobile, setCustomerMobile] = useState("");
   const [confirmEmail, setConfirmEmail] = useState("");
   const [fetched, setFetched] = useState<BbpsFetchResult | null>(null);
+  const [typedAmount, setTypedAmount] = useState("");
   const [fetching, setFetching] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
@@ -144,7 +147,12 @@ export function BillPayment({
   const [localBookingId, setLocalBookingId] = useState("");
   const [conn, setConn] = useState<PiConnectionState>(() => initialPiConnectionState());
 
-  const amountInr = fetched?.amountInr ?? null;
+  const typedAmountInr = (() => {
+    const n = Number(typedAmount);
+    if (!Number.isInteger(n) || n < AMOUNT_MIN || n > AMOUNT_MAX) return null;
+    return n;
+  })();
+  const amountInr = billTestMode ? typedAmountInr : (fetched?.amountInr ?? null);
   const amountPi = amountInr != null ? inrToPi(amountInr) : 0;
   const productId =
     amountInr != null ? `bp-${serviceType}-${categorySlug}-${amountInr}` : "";
@@ -164,6 +172,7 @@ export function BillPayment({
     setBillerId("");
     setDetails(null);
     setFetched(null);
+    setTypedAmount("");
     (async () => {
       const result = await fetchBbpsBillers(categorySlug);
       if (cancelled) return;
@@ -196,6 +205,7 @@ export function BillPayment({
     let cancelled = false;
     setDetailsLoading(true);
     setFetched(null);
+    setTypedAmount("");
     (async () => {
       const result = await fetchBbpsBillerDetails(billerId);
       if (cancelled) return;
@@ -273,6 +283,7 @@ export function BillPayment({
     return (
       <div className="page">
         <div className="shell page-hero">
+          {billTestMode ? <p className="test-mode-label">TEST MODE</p> : null}
           <span className="eyebrow">Bill Payment</span>
           <h1>Category not found</h1>
           <p>
@@ -287,6 +298,7 @@ export function BillPayment({
     e.preventDefault();
     setError("");
     setFetched(null);
+    setTypedAmount("");
     if (!billerId || !details?.ok) {
       setError("Select a biller first.");
       return;
@@ -309,7 +321,24 @@ export function BillPayment({
         billerId,
         params: paramValues,
         mobileNumber: mobile,
+        serviceType,
+        category: categorySlug,
       });
+      if (billTestMode) {
+        if (!result.ok || !result.referenceId) {
+          setError(result.error || "Could not fetch this bill.");
+          return;
+        }
+        setFetched({
+          ...result,
+          customerName: "Customer",
+          dueDate: "-",
+          amount: null,
+          amountInr: null,
+        });
+        setConfirmed(false);
+        return;
+      }
       if (!result.ok || !result.referenceId || result.amountInr == null) {
         setError(result.error || "Could not fetch this bill.");
         return;
@@ -327,8 +356,16 @@ export function BillPayment({
 
   function onProceed(e: FormEvent) {
     e.preventDefault();
-    if (!fetched?.ok || amountInr == null) {
+    if (!fetched?.ok) {
       setError("Fetch the bill before paying.");
+      return;
+    }
+    if (amountInr == null) {
+      setError(
+        billTestMode
+          ? `Enter an amount from ₹${AMOUNT_MIN} to ₹${AMOUNT_MAX}.`
+          : "Fetch the bill before paying.",
+      );
       return;
     }
     if (!confirmed) {
@@ -387,10 +424,10 @@ export function BillPayment({
       bbpsBillerId: billerId,
       bbpsReferenceId: fetched.referenceId,
       bbpsParams: paramValues,
-      bbpsFetchAmount: String(fetched.amount ?? amountInr),
-      bbpsCustomerName: fetched.customerName,
+      bbpsFetchAmount: String(billTestMode ? amountInr : (fetched.amount ?? amountInr)),
+      bbpsCustomerName: billTestMode ? "Customer" : fetched.customerName,
       bbpsBillNumber: fetched.billNumber,
-      bbpsDueDate: fetched.dueDate,
+      bbpsDueDate: billTestMode ? "-" : fetched.dueDate,
       bbpsPaymentBy: details?.paymentBy || "wallet",
     });
     rememberLocalBooking(created, bookingId, amountInr);
@@ -459,6 +496,7 @@ export function BillPayment({
     return (
       <div className="page">
         <div className="shell page-hero">
+          {billTestMode ? <p className="test-mode-label">TEST MODE</p> : null}
           <span className="eyebrow">{pageEyebrow}</span>
           <h1>Payment verification</h1>
           <PaymentProcessingNote />
@@ -508,6 +546,7 @@ export function BillPayment({
     return (
       <div className="page">
         <div className="shell page-hero">
+          {billTestMode ? <p className="test-mode-label">TEST MODE</p> : null}
           <span className="eyebrow">{pageEyebrow}</span>
           <h1>{isFastag ? "FASTag Successful" : "Bill Paid"}</h1>
           <p>Order No. {order.orderNo}</p>
@@ -548,6 +587,7 @@ export function BillPayment({
     return (
       <div className="page">
         <div className="shell page-hero">
+          {billTestMode ? <p className="test-mode-label">TEST MODE</p> : null}
           <span className="eyebrow">{pageEyebrow}</span>
           <h1>Payment failed</h1>
           <p>
@@ -576,6 +616,7 @@ export function BillPayment({
     return (
       <div className="page">
         <div className="shell page-hero">
+          {billTestMode ? <p className="test-mode-label">TEST MODE</p> : null}
           <span className="eyebrow">{pageEyebrow}</span>
           <h1>Pay with Pi</h1>
           <p>
@@ -638,6 +679,7 @@ export function BillPayment({
   return (
     <div className="page">
       <div className="shell page-hero">
+        {billTestMode ? <p className="test-mode-label">TEST MODE</p> : null}
         <span className="eyebrow">{pageEyebrow}</span>
         <h1>{pageTitle}</h1>
         <p>
@@ -755,10 +797,10 @@ export function BillPayment({
           {fetched?.ok ? (
             <div className="mt-1" style={{ borderTop: "1px solid var(--line)", paddingTop: "1rem" }}>
               <h2 style={{ fontSize: "1.05rem", marginTop: 0 }}>Bill details</h2>
-              {fetched.customerName ? (
+              {(billTestMode ? "Customer" : fetched.customerName) ? (
                 <div className="summary-row">
                   <span>Name</span>
-                  <span>{fetched.customerName}</span>
+                  <span>{billTestMode ? "Customer" : fetched.customerName}</span>
                 </div>
               ) : null}
               {fetched.billNumber ? (
@@ -767,19 +809,36 @@ export function BillPayment({
                   <span>{fetched.billNumber}</span>
                 </div>
               ) : null}
-              {fetched.dueDate ? (
+              {(billTestMode || fetched.dueDate) ? (
                 <div className="summary-row">
                   <span>Due</span>
-                  <span>{fetched.dueDate}</span>
+                  <span>{billTestMode ? "-" : fetched.dueDate}</span>
                 </div>
               ) : null}
-              <div className="summary-row summary-row-stack">
-                <span>Amount</span>
-                <TriplePrice
-                  inr={fetched.amountInr || 0}
-                  className="triple-price triple-price--end"
-                />
-              </div>
+              {billTestMode ? (
+                <div className="field full mt-1">
+                  <label htmlFor="bp-amount">Bill Amount</label>
+                  <input
+                    id="bp-amount"
+                    value={typedAmount}
+                    onChange={(e) => setTypedAmount(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    inputMode="numeric"
+                    required
+                    placeholder="Enter amount in ₹"
+                  />
+                  {typedAmountInr != null ? (
+                    <TriplePrice inr={typedAmountInr} className="triple-price mt-055" />
+                  ) : null}
+                </div>
+              ) : (
+                <div className="summary-row summary-row-stack">
+                  <span>Amount</span>
+                  <TriplePrice
+                    inr={fetched.amountInr || 0}
+                    className="triple-price triple-price--end"
+                  />
+                </div>
+              )}
               <label className="recharge-confirm mt-1">
                 <input
                   type="checkbox"
@@ -804,6 +863,7 @@ export function BillPayment({
                   className="btn btn-ghost"
                   onClick={() => {
                     setFetched(null);
+                    setTypedAmount("");
                     setConfirmed(false);
                   }}
                 >

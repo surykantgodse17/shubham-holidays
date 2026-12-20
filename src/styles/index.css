@@ -1392,6 +1392,21 @@ p {
   margin-bottom: 0.55rem;
 }
 
+.test-mode-label {
+  display: inline-block;
+  margin: 0 0 0.45rem;
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--amber);
+  border-radius: 999px;
+  color: var(--amber-hot);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+}
+
 /* Search panel — interactive, so card-like is OK */
 .search-panel {
   background: rgba(255, 255, 255, 0.88);

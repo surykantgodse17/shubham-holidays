@@ -31,6 +31,7 @@ import {
   pay2allSubmitRecharge,
   providerIdForCompany,
 } from "./pay2all.js";
+import { shouldSkipPay2allBillNetwork } from "./billPaymentTestMode.js";
 
 export const RECHARGE_SCREENSHOT_MAX_BYTES = 1_800_000;
 
@@ -623,6 +624,16 @@ export async function submitPay2allForOrder(orderNo, { fetchImpl } = {}) {
   }
 
   const serviceType = normalizeServiceType(row.service_type || "mobile");
+  if (
+    shouldSkipPay2allBillNetwork({
+      serviceType,
+      category: row.bbps_category,
+    })
+  ) {
+    const err = new Error("Bill payment provider submit is paused.");
+    err.status = 409;
+    throw err;
+  }
   const bbps = isBbpsServiceType(serviceType);
 
   let providerId = null;
@@ -745,6 +756,14 @@ export async function checkPay2allStatusForOrder(orderNo, { fetchImpl } = {}) {
     );
   }
   if (isBbpsServiceType(serviceType)) {
+    if (
+      shouldSkipPay2allBillNetwork({
+        serviceType,
+        category: row.bbps_category,
+      })
+    ) {
+      return mapRow(row, { includeAdmin: true });
+    }
     const envelope = await pay2allBbpsCheckStatus({ clientId }, { fetchImpl });
     return applyPay2allMapped(orderNo, mapPay2allBbpsResult(envelope));
   }
@@ -862,6 +881,19 @@ export async function completeRechargeOrderAdmin(input, { fetchImpl } = {}) {
   const status = String(input.status || "").toUpperCase();
   const approve =
     action === "submit-pay2all" || status === "APPROVE" || (pay2allConfigured() && status === "SUCCESSFUL");
+
+  if (approve) {
+    const pending = await loadOrderByNo(orderNo);
+    const pendingType = normalizeServiceType(pending.service_type || "mobile");
+    if (
+      shouldSkipPay2allBillNetwork({
+        serviceType: pendingType,
+        category: pending.bbps_category,
+      })
+    ) {
+      return approveRechargeLocally(orderNo, input);
+    }
+  }
 
   if (approve && !pay2allWalletReady()) {
     return approveRechargeLocally(orderNo, input);

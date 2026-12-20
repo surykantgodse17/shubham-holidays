@@ -164,6 +164,8 @@ export async function fetchBbpsBill(body: {
   billerId: string;
   params: Record<string, string>;
   mobileNumber: string;
+  serviceType?: "bill" | "fastag";
+  category?: string;
 }): Promise<BbpsFetchResult> {
   await ensureCsrfToken();
   try {
@@ -180,6 +182,8 @@ export async function fetchBbpsBill(body: {
         billerId: body.billerId,
         params: body.params,
         mobileNumber: body.mobileNumber,
+        serviceType: body.serviceType || "bill",
+        category: body.category || "",
       }),
     });
     const data = await res.json();

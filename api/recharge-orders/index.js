@@ -17,6 +17,11 @@ import {
   pay2allFetchCircles,
   pay2allFetchPlans,
 } from "../../server/pay2all.js";
+import {
+  dummyBbpsFetchResult,
+  shouldSkipPay2allBillNetwork,
+  testModeBbpsGet,
+} from "../../server/billPaymentTestMode.js";
 import { readNodeBodyLimited, readWebBodyLimited } from "../../server/httpBody.js";
 import {
   paymentRateLimitWeb,
@@ -185,7 +190,22 @@ export async function GET(request) {
 }
 
 async function handleBbpsGet(purpose, url) {
-  if (!pay2allConfigured()) {
+  const pay2allOn = pay2allConfigured();
+  const category =
+    url.searchParams.get("category") ||
+    url.searchParams.get("slug") ||
+    url.searchParams.get("billerSlug") ||
+    "";
+  const billerId =
+    url.searchParams.get("biller_id") ||
+    url.searchParams.get("billerId") ||
+    url.searchParams.get("id") ||
+    "";
+  const testCatalog = testModeBbpsGet(purpose, { category, billerId, pay2allOn });
+  if (testCatalog) {
+    return Response.json(testCatalog);
+  }
+  if (!pay2allOn) {
     return Response.json(
       {
         ok: false,
@@ -224,11 +244,6 @@ async function handleBbpsGet(purpose, url) {
       return Response.json(data);
     }
     if (purpose === "bbps-billers") {
-      const category =
-        url.searchParams.get("category") ||
-        url.searchParams.get("slug") ||
-        url.searchParams.get("billerSlug") ||
-        "";
       const data = await pay2allBbpsBillers({ category });
       return Response.json(
         data.ok
@@ -242,11 +257,6 @@ async function handleBbpsGet(purpose, url) {
       );
     }
     // bbps-biller
-    const billerId =
-      url.searchParams.get("biller_id") ||
-      url.searchParams.get("billerId") ||
-      url.searchParams.get("id") ||
-      "";
     const data = await pay2allBbpsBillerDetails({ billerId });
     return Response.json(
       data.ok
@@ -289,6 +299,14 @@ export async function POST(request) {
 
     // BBPS bill fetch — read-only (no wallet debit). Folded for Hobby 12-fn limit.
     if (body.purpose === "bbps-fetch") {
+      if (
+        shouldSkipPay2allBillNetwork({
+          serviceType: body.serviceType,
+          category: body.category || body.bbpsCategory,
+        })
+      ) {
+        return Response.json(dummyBbpsFetchResult());
+      }
       if (!pay2allConfigured()) {
         return Response.json(
           { ok: false, blocked: true, error: "Bill fetch unavailable." },
