@@ -8,6 +8,7 @@ import {
 
 type Props = {
   items: PendingItem[];
+  counts: Record<AdminSection, number | null>;
   errors: Partial<Record<AdminSection, string>>;
   loading: boolean;
   onOpenSection: (section: AdminSection) => void;
@@ -27,7 +28,7 @@ function byNewest(a: PendingItem, b: PendingItem) {
  * Read-only combined pending list for the admin hub.
  * Opening a section is navigation only — no confirm, book, or email.
  */
-export function AdminPendingAll({ items, errors, loading, onOpenSection }: Props) {
+export function AdminPendingAll({ items, counts, errors, loading, onOpenSection }: Props) {
   return (
     <div>
       <h2>Pending orders</h2>
@@ -45,7 +46,7 @@ export function AdminPendingAll({ items, errors, loading, onOpenSection }: Props
           <section key={section} className="mt-125" aria-labelledby={`pending-${section}`}>
             <div className="admin-pending-head">
               <h3 id={`pending-${section}`}>
-                {label} ({err ? "—" : rows.length})
+                {label} ({err ? "—" : (counts[section] ?? rows.length)})
               </h3>
               <button
                 type="button"

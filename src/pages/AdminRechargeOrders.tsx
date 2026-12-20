@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
-import { isRechargeOrderPending } from "../lib/adminPending";
+import {
+  isRechargeOrderPending,
+  pendingCountFromAdminPayload,
+  readAdminStatusCounts,
+  type AdminStatusCounts,
+} from "../lib/adminPending";
 import { TriplePrice } from "../components/TriplePrice";
 
 type ServiceFilter = "mobile" | "dth" | "bill" | "fastag";
@@ -91,6 +96,8 @@ type Props = {
   onServiceScopeChange?: (next: ServiceScope) => void;
   /** Pending count across mobile, DTH, bill, and FASTag. */
   onPendingCount?: (count: number) => void;
+  /** Hub poll / Refresh counts bumps this so the list reloads. */
+  refreshToken?: number;
 };
 
 function statusBadgeClass(status: string, refundPending?: boolean) {
@@ -119,6 +126,7 @@ export function AdminRechargeOrders({
   serviceScope: serviceScopeProp,
   onServiceScopeChange,
   onPendingCount,
+  refreshToken = 0,
 }: Props) {
   const [adminKey, setAdminKey] = useState(() => {
     if (keyProp) return keyProp;
@@ -129,6 +137,7 @@ export function AdminRechargeOrders({
     }
   });
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [serverCounts, setServerCounts] = useState<AdminStatusCounts | null>(null);
   const [serviceScopeState, setServiceScopeState] = useState<ServiceScope>("mobile");
   const [statusFilterState, setStatusFilterState] = useState<StatusFilter>("all");
   const serviceScope = serviceScopeProp ?? serviceScopeState;
@@ -209,6 +218,7 @@ export function AdminRechargeOrders({
     const res = await fetch("/api/recharge-orders?admin=1", {
       method: "GET",
       credentials: "include",
+      cache: "no-store",
       headers: {
         Accept: "application/json",
         "X-Admin-Key": key,
@@ -219,28 +229,38 @@ export function AdminRechargeOrders({
       ok?: boolean;
       error?: string;
       orders?: AdminOrder[];
+      counts?: unknown;
       pay2allConfigured?: boolean;
       pay2allMode?: string;
       notifyEnv?: { emailConfigured?: boolean; whatsappConfigured?: boolean };
       env?: { emailConfigured?: boolean; whatsappConfigured?: boolean };
     };
     if (!res.ok || !data.ok) {
-      setListError(data.error || "Could not load orders.");
+      setOrders((prev) => {
+        if (prev.length === 0) setListError(data.error || "Could not load orders.");
+        return prev;
+      });
       return;
     }
     const rows = data.orders || [];
     setOrders(rows);
+    setServerCounts(readAdminStatusCounts(data.counts));
     setPay2allConfigured(Boolean(data.pay2allConfigured));
     setPay2allMode(String(data.pay2allMode || ""));
     setNotifyEnv(data.notifyEnv || data.env || null);
-    onPendingCount?.(rows.filter((o) => isRechargeOrderPending(o.status)).length);
+    onPendingCount?.(
+      pendingCountFromAdminPayload(
+        data as Record<string, unknown>,
+        rows.filter((o) => isRechargeOrderPending(o.status)).length,
+      ),
+    );
   }, [adminKey, keyProp, onPendingCount]);
 
   useEffect(() => {
     if (embedded && (keyProp || adminKey).trim()) {
       void load();
     }
-  }, [embedded, keyProp, adminKey, load]);
+  }, [embedded, keyProp, adminKey, load, refreshToken]);
 
   function draftFor(orderNo: number): Draft {
     return (
@@ -386,7 +406,7 @@ export function AdminRechargeOrders({
             aria-selected={serviceScope === "all"}
             onClick={() => selectService("all")}
           >
-            All services ({orders.length})
+            All services ({serverCounts && serverCounts.all > orders.length ? serverCounts.all : orders.length})
           </button>
           <button
             type="button"

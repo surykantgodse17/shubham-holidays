@@ -51,6 +51,8 @@ type WalletPayload = {
 type Props = {
   adminKey: string;
   embedded?: boolean;
+  /** Hub poll / Refresh counts bumps this so wallet totals reload. */
+  refreshToken?: number;
 };
 
 function formatInr(n: number | null | undefined) {
@@ -89,24 +91,25 @@ function StatusTable({ title, data }: { title: string; data?: StatusTotals }) {
  * Admin Wallet — Pay2All balance + local recharge totals / ledger.
  * Requires X-Admin-Key (same as other admin tabs).
  */
-export function AdminWallet({ adminKey, embedded = false }: Props) {
+export function AdminWallet({ adminKey, embedded = false, refreshToken = 0 }: Props) {
   const [data, setData] = useState<WalletPayload | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     const key = adminKey.trim();
     if (!key) {
       setError("Admin key required.");
       return;
     }
-    setBusy(true);
+    if (!quiet) setBusy(true);
     setError("");
     try {
       await ensureCsrfToken();
       const res = await fetch("/api/recharge-orders?admin=1&purpose=wallet", {
         method: "GET",
         credentials: "include",
+        cache: "no-store",
         headers: {
           Accept: "application/json",
           "X-Admin-Key": key,
@@ -122,13 +125,13 @@ export function AdminWallet({ adminKey, embedded = false }: Props) {
       setData(null);
       setError(err instanceof Error ? err.message : "Could not load wallet.");
     } finally {
-      setBusy(false);
+      if (!quiet) setBusy(false);
     }
   }, [adminKey]);
 
   useEffect(() => {
-    if (adminKey.trim()) void load();
-  }, [adminKey, load]);
+    if (adminKey.trim()) void load(refreshToken > 0);
+  }, [adminKey, load, refreshToken]);
 
   return (
     <div className={embedded ? undefined : "page"}>

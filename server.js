@@ -165,6 +165,17 @@ async function createApp() {
   const protect = [rateLimit, sameAppOrigin, requireBrowserSession];
   const protectPay = [paymentRateLimit, requireAppOrigin, requireBrowserSession, requireCsrf];
   const protectCheckout = [paymentRateLimit, requireAppOrigin, requireBrowserSession, requireCsrf];
+  // Admin lists match Vercel: payment limiter, and a verified admin key is exempt.
+  function protectAdminList(req, res, next) {
+    if (String(req.query?.admin || "") === "1") {
+      return paymentRateLimit(req, res, () =>
+        requireAppOrigin(req, res, () => requireBrowserSession(req, res, next)),
+      );
+    }
+    return rateLimit(req, res, () =>
+      sameAppOrigin(req, res, () => requireBrowserSession(req, res, next)),
+    );
+  }
 
   async function flightsHandler(req, res) {
     try {
@@ -667,11 +678,12 @@ async function createApp() {
     }
   });
 
-  app.get("/api/flight-orders/lookup", ...protect, async (req, res) => {
+  app.get("/api/flight-orders/lookup", protectAdminList, async (req, res) => {
     try {
       if (String(req.query?.admin || "") === "1") {
         requireFlightTicketAdmin(req.headers["x-admin-key"] || req.headers.authorization);
         const data = await listBookingsAdmin({ kind: req.query?.kind || "hotel" });
+        res.setHeader("Cache-Control", "no-store");
         res.json({ ok: true, ...data });
         return;
       }
@@ -746,7 +758,7 @@ async function createApp() {
     }
   });
 
-  app.get("/api/recharge-orders", ...protect, async (req, res) => {
+  app.get("/api/recharge-orders", protectAdminList, async (req, res) => {
     try {
       if (String(req.query?.admin || "") === "1") {
         requireRechargeAdmin(req.headers["x-admin-key"] || req.headers.authorization);
@@ -756,10 +768,12 @@ async function createApp() {
         if (adminPurpose === "wallet") {
           const { getAdminWalletDashboard } = await import("./server/rechargeOrders.js");
           const data = await getAdminWalletDashboard();
+          res.setHeader("Cache-Control", "no-store");
           res.json({ ok: true, ...data });
           return;
         }
         const data = await listRechargeOrdersAdmin();
+        res.setHeader("Cache-Control", "no-store");
         res.json({ ok: true, ...data });
         return;
       }

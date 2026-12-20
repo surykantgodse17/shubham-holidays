@@ -126,10 +126,16 @@ export async function GET(request) {
       // Admin Wallet — folded into recharge-orders (Hobby 12-fn limit). Requires admin key.
       if (purpose === "wallet") {
         const data = await getAdminWalletDashboard();
-        return Response.json({ ok: true, ...data });
+        return Response.json(
+          { ok: true, ...data },
+          { headers: { "Cache-Control": "no-store" } },
+        );
       }
       const data = await listRechargeOrdersAdmin();
-      return Response.json({ ok: true, ...data, env: rechargeNotifyEnvStatus() });
+      return Response.json(
+        { ok: true, ...data, env: rechargeNotifyEnvStatus() },
+        { headers: { "Cache-Control": "no-store" } },
+      );
     } catch (err) {
       const status = err?.status || 500;
       const safe =
