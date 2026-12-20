@@ -47,7 +47,7 @@ export function dummyBbpsFetchResult() {
     currentBalance: null,
     dueDate: "-",
     billDate: "",
-    customerName: "Customer",
+    customerName: "",
     billNumber: "",
     billPeriod: "",
     referenceId: `TESTMODE-${Date.now()}`,

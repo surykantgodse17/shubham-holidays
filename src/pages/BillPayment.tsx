@@ -138,6 +138,7 @@ export function BillPayment({
   const [confirmEmail, setConfirmEmail] = useState("");
   const [fetched, setFetched] = useState<BbpsFetchResult | null>(null);
   const [typedAmount, setTypedAmount] = useState("");
+  const [typedName, setTypedName] = useState("");
   const [fetching, setFetching] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
@@ -153,6 +154,8 @@ export function BillPayment({
     return n;
   })();
   const amountInr = billTestMode ? typedAmountInr : (fetched?.amountInr ?? null);
+  const typedCustomerName = typedName.trim();
+  const billCustomerName = billTestMode ? typedCustomerName : fetched?.customerName || "";
   const amountPi = amountInr != null ? inrToPi(amountInr) : 0;
   const productId =
     amountInr != null ? `bp-${serviceType}-${categorySlug}-${amountInr}` : "";
@@ -173,6 +176,7 @@ export function BillPayment({
     setDetails(null);
     setFetched(null);
     setTypedAmount("");
+    setTypedName("");
     (async () => {
       const result = await fetchBbpsBillers(categorySlug);
       if (cancelled) return;
@@ -206,6 +210,7 @@ export function BillPayment({
     setDetailsLoading(true);
     setFetched(null);
     setTypedAmount("");
+    setTypedName("");
     (async () => {
       const result = await fetchBbpsBillerDetails(billerId);
       if (cancelled) return;
@@ -299,6 +304,7 @@ export function BillPayment({
     setError("");
     setFetched(null);
     setTypedAmount("");
+    setTypedName("");
     if (!billerId || !details?.ok) {
       setError("Select a biller first.");
       return;
@@ -331,7 +337,7 @@ export function BillPayment({
         }
         setFetched({
           ...result,
-          customerName: "Customer",
+          customerName: "",
           dueDate: "-",
           amount: null,
           amountInr: null,
@@ -358,6 +364,10 @@ export function BillPayment({
     e.preventDefault();
     if (!fetched?.ok) {
       setError("Fetch the bill before paying.");
+      return;
+    }
+    if (billTestMode && typedCustomerName.length < 2) {
+      setError("Enter the customer name.");
       return;
     }
     if (amountInr == null) {
@@ -425,7 +435,7 @@ export function BillPayment({
       bbpsReferenceId: fetched.referenceId,
       bbpsParams: paramValues,
       bbpsFetchAmount: String(billTestMode ? amountInr : (fetched.amount ?? amountInr)),
-      bbpsCustomerName: billTestMode ? "Customer" : fetched.customerName,
+      bbpsCustomerName: billTestMode ? typedCustomerName : fetched.customerName,
       bbpsBillNumber: fetched.billNumber,
       bbpsDueDate: billTestMode ? "-" : fetched.dueDate,
       bbpsPaymentBy: details?.paymentBy || "wallet",
@@ -456,7 +466,7 @@ export function BillPayment({
       nights: 1,
       memo: `Shubham Holidays · ${pageTitle}`.slice(0, 120),
       bookingId,
-      guestName: fetched?.customerName || customerMobile,
+      guestName: billCustomerName || customerMobile,
       email: confirmEmail.trim() || "bill@shubhamholidays.local",
       title: pageTitle,
       subtitle: selectedBiller?.billerName || categorySlug,
@@ -633,6 +643,12 @@ export function BillPayment({
         </div>
         <div className="shell">
           <form className="panel" style={{ maxWidth: 520 }} onSubmit={onIHavePaid}>
+            {billTestMode && typedCustomerName ? (
+              <div className="summary-row">
+                <span>Name</span>
+                <span>{typedCustomerName}</span>
+              </div>
+            ) : null}
             <div className="summary-row summary-row-stack">
               <span>Amount</span>
               <TriplePrice inr={amountInr} className="triple-price triple-price--end" />
@@ -797,10 +813,22 @@ export function BillPayment({
           {fetched?.ok ? (
             <div className="mt-1" style={{ borderTop: "1px solid var(--line)", paddingTop: "1rem" }}>
               <h2 style={{ fontSize: "1.05rem", marginTop: 0 }}>Bill details</h2>
-              {(billTestMode ? "Customer" : fetched.customerName) ? (
+              {billTestMode ? (
+                <div className="field full">
+                  <label htmlFor="bp-name">Name</label>
+                  <input
+                    id="bp-name"
+                    value={typedName}
+                    onChange={(e) => setTypedName(e.target.value.slice(0, 80))}
+                    required
+                    placeholder="Enter customer name"
+                    autoComplete="name"
+                  />
+                </div>
+              ) : fetched.customerName ? (
                 <div className="summary-row">
                   <span>Name</span>
-                  <span>{billTestMode ? "Customer" : fetched.customerName}</span>
+                  <span>{fetched.customerName}</span>
                 </div>
               ) : null}
               {fetched.billNumber ? (
@@ -864,6 +892,7 @@ export function BillPayment({
                   onClick={() => {
                     setFetched(null);
                     setTypedAmount("");
+                    setTypedName("");
                     setConfirmed(false);
                   }}
                 >

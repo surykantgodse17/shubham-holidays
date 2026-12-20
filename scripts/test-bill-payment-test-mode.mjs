@@ -20,7 +20,7 @@ assert.equal(shouldSkipPay2allBillNetwork({}), true);
 
 const dummy = dummyBbpsFetchResult();
 assert.equal(dummy.ok, true);
-assert.equal(dummy.customerName, "Customer");
+assert.equal(dummy.customerName, "");
 assert.equal(dummy.dueDate, "-");
 assert.equal(dummy.amountInr, null);
 assert.ok(dummy.referenceId.startsWith("TESTMODE-"));
