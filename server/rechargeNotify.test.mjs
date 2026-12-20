@@ -8,10 +8,6 @@ import {
 } from "./rechargeNotify.js";
 
 const MAIL_ENV = [
-  "BREVO_API_KEY",
-  "BREVO_FROM",
-  "BREVO_SENDER_EMAIL",
-  "BREVO_SENDER_NAME",
   "RESEND_API_KEY",
   "RESEND_FROM",
   "RECHARGE_NOTIFY_EMAIL",
@@ -58,7 +54,7 @@ function installFetch(handler) {
       headers: opts.headers || {},
     };
     calls.push(call);
-    if (call.url.includes("brevo.com") || call.url !== "https://api.resend.com/emails") {
+    if (call.url !== "https://api.resend.com/emails") {
       throw new Error("unexpected mail host");
     }
     const res = await handler(call);
@@ -130,12 +126,10 @@ const flightAdminText = [
   "Status: pending",
 ].join("\n");
 
-test("missing API key skips mail and does not throw, even if the old key is set", async () => {
+test("missing API key skips mail and does not throw", async () => {
   await withMailEnv(
     {
       RECHARGE_NOTIFY_EMAIL: "admin@example.com",
-      BREVO_API_KEY: "old-provider-key",
-      BREVO_SENDER_EMAIL: "old-sender@example.com",
       RESEND_FROM: "Shubham Holidays <onboarding@resend.dev>",
     },
     async () => {
@@ -275,13 +269,12 @@ test("booking, recharge, and admin messages use Resend and keep the same copy", 
       assert.equal(call.method, "POST");
       assert.equal(call.headers.Authorization, "Bearer mail-test-key");
       assert.equal(call.headers["api-key"], undefined);
-      assert.equal(String(call.url).includes("brevo.com"), false);
       const body = JSON.parse(call.body);
       assertFixedSender(body);
       assert.equal(String(body.from).includes("booking@"), false);
       assert.equal(typeof body.text, "string");
       assert.equal(body.html.includes(body.text.replace(/&/g, "&amp;")), true);
-      assert.equal(/resend|brevo/i.test(body.subject + body.text), false);
+      assert.equal(/resend/i.test(body.subject + body.text), false);
     }
   });
 });
@@ -310,10 +303,6 @@ test("sender and reply-to stay fixed even when old sender env is set", async () 
       RECHARGE_NOTIFY_EMAIL: "admin@example.com",
       RESEND_API_KEY: "mail-test-key",
       RESEND_FROM: "Old Name <old@example.com>",
-      BREVO_API_KEY: "brevo-must-not-run",
-      BREVO_SENDER_EMAIL: "shubhamholidays01@gmail.com",
-      BREVO_SENDER_NAME: "Desk",
-      BREVO_FROM: "Old Name <old@example.com>",
     },
     async () => {
       const calls = installFetch(async () => ({
