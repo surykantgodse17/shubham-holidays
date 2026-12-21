@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
 import {
   isRechargeOrderPending,
@@ -396,18 +397,59 @@ export function AdminRechargeOrders({
         )}
 
         <div
-          className={`search-tabs${embedded ? " mt-1" : " mt-125"}`}
+          className={`admin-recharge-toolbar search-tabs${embedded ? " mt-1" : " mt-125"}`}
+        >
+          <Link to="/" className="btn btn-ghost admin-recharge-home">
+            Home
+          </Link>
+          <div className="admin-recharge-count-pair">
+            <div role="tablist" aria-label="All recharge services">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={serviceScope === "all"}
+                onClick={() => selectService("all")}
+              >
+                All services ({serverCounts && serverCounts.all > orders.length ? serverCounts.all : orders.length})
+              </button>
+            </div>
+            <div role="tablist" aria-label="Pending orders">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={statusFilter === "pending"}
+                onClick={() => selectStatus("pending")}
+              >
+                Pending ({statusCounts.pending})
+              </button>
+            </div>
+          </div>
+          <div className="admin-recharge-status-tabs" role="tablist" aria-label="Order status">
+            {(
+              [
+                ["all", "All"],
+                ["success", "Success"],
+                ["failed", "Failed"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={statusFilter === id}
+                onClick={() => selectStatus(id)}
+              >
+                {label} ({statusCounts[id]})
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div
+          className="search-tabs mt-085"
           role="tablist"
           aria-label="Recharge type"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={serviceScope === "all"}
-            onClick={() => selectService("all")}
-          >
-            All services ({serverCounts && serverCounts.all > orders.length ? serverCounts.all : orders.length})
-          </button>
           <button
             type="button"
             role="tab"
@@ -452,27 +494,6 @@ export function AdminRechargeOrders({
           >
             FASTag ({fastagCount})
           </button>
-        </div>
-
-        <div className="search-tabs mt-085" role="tablist" aria-label="Order status">
-          {(
-            [
-              ["all", "All"],
-              ["pending", "Pending"],
-              ["success", "Success"],
-              ["failed", "Failed"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={statusFilter === id}
-              onClick={() => selectStatus(id)}
-            >
-              {label} ({statusCounts[id]})
-            </button>
-          ))}
         </div>
 
         <div className="listing-grid mt-1">
