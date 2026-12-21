@@ -396,14 +396,13 @@ export function AdminRechargeOrders({
           </>
         )}
 
-        <div
-          className={`admin-recharge-toolbar search-tabs${embedded ? " mt-1" : " mt-125"}`}
-        >
-          <Link to="/" className="btn btn-ghost admin-recharge-home">
-            Home
-          </Link>
-          <div className="admin-recharge-count-pair">
-            <div role="tablist" aria-label="All recharge services">
+        {embedded ? (
+          <>
+            <div
+              className="search-tabs mt-1"
+              role="tablist"
+              aria-label="Recharge type"
+            >
               <button
                 type="button"
                 role="tab"
@@ -412,89 +411,169 @@ export function AdminRechargeOrders({
               >
                 All services ({serverCounts && serverCounts.all > orders.length ? serverCounts.all : orders.length})
               </button>
-            </div>
-            <div role="tablist" aria-label="Pending orders">
               <button
                 type="button"
                 role="tab"
-                aria-selected={statusFilter === "pending"}
-                onClick={() => selectStatus("pending")}
+                aria-selected={serviceScope === "mobile"}
+                onClick={() => {
+                  selectService("mobile");
+                  selectStatus("all");
+                }}
               >
-                Pending ({statusCounts.pending})
+                Mobile Recharge ({mobileCount})
               </button>
-            </div>
-          </div>
-          <div className="admin-recharge-status-tabs" role="tablist" aria-label="Order status">
-            {(
-              [
-                ["all", "All"],
-                ["success", "Success"],
-                ["failed", "Failed"],
-              ] as const
-            ).map(([id, label]) => (
               <button
-                key={id}
                 type="button"
                 role="tab"
-                aria-selected={statusFilter === id}
-                onClick={() => selectStatus(id)}
+                aria-selected={serviceScope === "dth"}
+                onClick={() => {
+                  selectService("dth");
+                  selectStatus("all");
+                }}
               >
-                {label} ({statusCounts[id]})
+                DTH Recharge ({dthCount})
               </button>
-            ))}
-          </div>
-        </div>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={serviceScope === "bill"}
+                onClick={() => {
+                  selectService("bill");
+                  selectStatus("all");
+                }}
+              >
+                Bill Payment ({billCount})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={serviceScope === "fastag"}
+                onClick={() => {
+                  selectService("fastag");
+                  selectStatus("all");
+                }}
+              >
+                FASTag ({fastagCount})
+              </button>
+            </div>
+            <div className="search-tabs mt-085" role="tablist" aria-label="Order status">
+              {(
+                [
+                  ["all", "All"],
+                  ["pending", "Pending"],
+                  ["success", "Success"],
+                  ["failed", "Failed"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={statusFilter === id}
+                  onClick={() => selectStatus(id)}
+                >
+                  {label} ({statusCounts[id]})
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="admin-recharge-toolbar search-tabs mt-125">
+              <Link to="/" className="btn btn-ghost admin-recharge-home">
+                Home
+              </Link>
+              <div className="admin-recharge-count-pair">
+                <div role="tablist" aria-label="All recharge services">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={serviceScope === "all"}
+                    onClick={() => selectService("all")}
+                  >
+                    All services ({serverCounts && serverCounts.all > orders.length ? serverCounts.all : orders.length})
+                  </button>
+                </div>
+                <div role="tablist" aria-label="Pending orders">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={statusFilter === "pending"}
+                    onClick={() => selectStatus("pending")}
+                  >
+                    Pending ({statusCounts.pending})
+                  </button>
+                </div>
+              </div>
+              <div className="admin-recharge-status-tabs" role="tablist" aria-label="Order status">
+                {(
+                  [
+                    ["all", "All"],
+                    ["success", "Success"],
+                    ["failed", "Failed"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={statusFilter === id}
+                    onClick={() => selectStatus(id)}
+                  >
+                    {label} ({statusCounts[id]})
+                  </button>
+                ))}
+              </div>
+            </div>
 
-        <div
-          className="search-tabs mt-085"
-          role="tablist"
-          aria-label="Recharge type"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={serviceScope === "mobile"}
-            onClick={() => {
-              selectService("mobile");
-              selectStatus("all");
-            }}
-          >
-            Mobile Recharge ({mobileCount})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={serviceScope === "dth"}
-            onClick={() => {
-              selectService("dth");
-              selectStatus("all");
-            }}
-          >
-            DTH Recharge ({dthCount})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={serviceScope === "bill"}
-            onClick={() => {
-              selectService("bill");
-              selectStatus("all");
-            }}
-          >
-            Bill Payment ({billCount})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={serviceScope === "fastag"}
-            onClick={() => {
-              selectService("fastag");
-              selectStatus("all");
-            }}
-          >
-            FASTag ({fastagCount})
-          </button>
-        </div>
+            <div className="search-tabs mt-085" role="tablist" aria-label="Recharge type">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={serviceScope === "mobile"}
+                onClick={() => {
+                  selectService("mobile");
+                  selectStatus("all");
+                }}
+              >
+                Mobile Recharge ({mobileCount})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={serviceScope === "dth"}
+                onClick={() => {
+                  selectService("dth");
+                  selectStatus("all");
+                }}
+              >
+                DTH Recharge ({dthCount})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={serviceScope === "bill"}
+                onClick={() => {
+                  selectService("bill");
+                  selectStatus("all");
+                }}
+              >
+                Bill Payment ({billCount})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={serviceScope === "fastag"}
+                onClick={() => {
+                  selectService("fastag");
+                  selectStatus("all");
+                }}
+              >
+                FASTag ({fastagCount})
+              </button>
+            </div>
+          </>
+        )}
 
         <div className="listing-grid mt-1">
           {visibleOrders.length === 0 ? (
