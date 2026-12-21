@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { AdminPendingAll } from "../components/AdminPendingAll";
 import {
   ADMIN_SECTIONS,
   adminSectionLabel,
@@ -84,26 +83,6 @@ function countText(count: number | null, error?: string) {
   return String(count);
 }
 
-/** Sum of loaded section counts. "…" while any section is still loading, "—" if every section failed. */
-function totalText(snapshot: AdminPendingSnapshot) {
-  let waiting = false;
-  let known = 0;
-  let total = 0;
-  for (const section of ADMIN_SECTIONS) {
-    if (snapshot.errors[section]) continue;
-    const n = snapshot.counts[section];
-    if (n === null) {
-      waiting = true;
-      continue;
-    }
-    known += 1;
-    total += n;
-  }
-  if (waiting) return "…";
-  if (known === 0) return "—";
-  return String(total);
-}
-
 function PendingIconButton({
   label,
   count,
@@ -178,7 +157,6 @@ export function AdminHub() {
   });
   const [unlocked, setUnlocked] = useState(() => Boolean(adminKey.trim()));
   const [tab, setTab] = useState<Tab>("flights");
-  const [showCombined, setShowCombined] = useState(false);
   const [travelStatus, setTravelStatus] = useState<Record<TravelSection, StatusFilter>>({
     flights: "all",
     hotels: "all",
@@ -264,7 +242,6 @@ export function AdminHub() {
   const onRechargeCount = useCallback((n: number) => reportCount("recharge", n), [reportCount]);
 
   function openSection(next: Tab) {
-    setShowCombined(false);
     setTab(next);
     if (next === "flights" || next === "hotels" || next === "buses") {
       setTravelStatus((prev) => ({ ...prev, [next]: "all" }));
@@ -276,14 +253,12 @@ export function AdminHub() {
   }
 
   function openAllRechargeServices() {
-    setShowCombined(false);
     setTab("recharge");
     setRechargeStatus("all");
     setRechargeService("all");
   }
 
   function openSectionPending(section: AdminSection) {
-    setShowCombined(false);
     setTab(section);
     if (section === "recharge") {
       setRechargeStatus("pending");
@@ -293,23 +268,14 @@ export function AdminHub() {
     setTravelStatus((prev) => ({ ...prev, [section]: "pending" }));
   }
 
-  function openCombined() {
-    setLoading(true);
-    setShowCombined(true);
-    setReloadToken((n) => n + 1);
-  }
-
   function sectionPendingOpen(section: AdminSection) {
-    if (showCombined || tab !== section) return false;
+    if (tab !== section) return false;
     if (section === "recharge") {
       return rechargeStatus === "pending" && rechargeService === "all";
     }
     return travelStatus[section] === "pending";
   }
 
-  const totalLabel = totalText(snapshot);
-  const totalIsError = totalLabel === "—";
-  const totalCount = totalLabel === "…" || totalIsError ? null : Number(totalLabel);
   const errorNote = ADMIN_SECTIONS.flatMap((section) => {
     const msg = snapshot.errors[section];
     return msg ? [`${adminSectionLabel(section)}: ${msg}`] : [];
@@ -364,9 +330,9 @@ export function AdminHub() {
                 <button
                   type="button"
                   className={`admin-ops-all-services${
-                    !showCombined && tab === "recharge" && rechargeService === "all" ? " is-on" : ""
+                    tab === "recharge" && rechargeService === "all" ? " is-on" : ""
                   }`}
-                  aria-pressed={!showCombined && tab === "recharge" && rechargeService === "all"}
+                  aria-pressed={tab === "recharge" && rechargeService === "all"}
                   onClick={openAllRechargeServices}
                 >
                   All services (
@@ -377,18 +343,10 @@ export function AdminHub() {
                       : snapshot.rechargeAll}
                   )
                 </button>
-                <PendingIconButton
-                  label="Pending"
-                  pendingId="all"
-                  count={totalCount}
-                  error={totalIsError ? errorNote || "Could not load pending orders." : undefined}
-                  pressed={showCombined}
-                  onClick={openCombined}
-                />
               </div>
               <div className="admin-section-tabs" role="group" aria-label="Admin sections">
                 {TABS.map((t) => {
-                  const selected = !showCombined && tab === t.id;
+                  const selected = tab === t.id;
                   const section = t.id === "wallet" ? null : t.id;
                   return (
                     <div
@@ -428,24 +386,11 @@ export function AdminHub() {
             </div>
             {errorNote ? <p className="pay-note admin-pending-note">{errorNote}</p> : null}
             <p className="sr-only" aria-live="polite">
-              {loading
-                ? "Loading pending counts"
-                : totalIsError
-                  ? "Pending counts unavailable"
-                  : `${totalLabel} pending orders`}
+              {loading ? "Loading pending counts" : errorNote ? "Pending counts unavailable" : "Pending counts loaded"}
             </p>
 
-            <div className="mt-125" role="region" aria-label={showCombined ? "Pending orders" : tab}>
-              {showCombined ? (
-                <AdminPendingAll
-                  items={snapshot.items}
-                  counts={snapshot.counts}
-                  errors={snapshot.errors}
-                  loading={loading}
-                  onOpenSection={openSectionPending}
-                />
-              ) : null}
-              {!showCombined && tab === "flights" ? (
+            <div className="mt-125" role="region" aria-label={tab}>
+              {tab === "flights" ? (
                 <AdminFlightOrders
                   embedded
                   adminKey={key}
@@ -457,7 +402,7 @@ export function AdminHub() {
                   refreshToken={reloadToken}
                 />
               ) : null}
-              {!showCombined && tab === "hotels" ? (
+              {tab === "hotels" ? (
                 <AdminHotelOrders
                   embedded
                   adminKey={key}
@@ -469,7 +414,7 @@ export function AdminHub() {
                   refreshToken={reloadToken}
                 />
               ) : null}
-              {!showCombined && tab === "buses" ? (
+              {tab === "buses" ? (
                 <AdminBusOrders
                   embedded
                   adminKey={key}
@@ -481,7 +426,7 @@ export function AdminHub() {
                   refreshToken={reloadToken}
                 />
               ) : null}
-              {!showCombined && tab === "recharge" ? (
+              {tab === "recharge" ? (
                 <AdminRechargeOrders
                   embedded
                   adminKey={key}
@@ -493,7 +438,7 @@ export function AdminHub() {
                   refreshToken={reloadToken}
                 />
               ) : null}
-              {!showCombined && tab === "wallet" ? (
+              {tab === "wallet" ? (
                 <AdminWallet embedded adminKey={key} refreshToken={reloadToken} />
               ) : null}
             </div>
