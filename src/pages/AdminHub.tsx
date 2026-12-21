@@ -39,7 +39,9 @@ function mergePendingSnapshot(
       ...prev.items.filter((item) => item.section === section),
     ];
   }
-  return { counts, errors, items };
+  const rechargeAll =
+    next.errors.recharge && prev.rechargeAll !== null ? prev.rechargeAll : next.rechargeAll;
+  return { counts, errors, items, rechargeAll };
 }
 
 const TABS: { id: Tab; label: string }[] = [
@@ -55,6 +57,7 @@ function emptySnapshot(): AdminPendingSnapshot {
     counts: { flights: null, hotels: null, buses: null, recharge: null },
     errors: {},
     items: [],
+    rechargeAll: null,
   };
 }
 
@@ -219,6 +222,7 @@ export function AdminHub() {
             recharge: "Could not load pending orders.",
           },
           items: [],
+          rechargeAll: null,
         });
       })
       .finally(() => {
@@ -269,6 +273,13 @@ export function AdminHub() {
       setRechargeStatus("all");
       setRechargeService("mobile");
     }
+  }
+
+  function openAllRechargeServices() {
+    setShowCombined(false);
+    setTab("recharge");
+    setRechargeStatus("all");
+    setRechargeService("all");
   }
 
   function openSectionPending(section: AdminSection) {
@@ -346,14 +357,35 @@ export function AdminHub() {
         {unlocked && key ? (
           <div className="mt-125">
             <div className="admin-ops-bar" aria-busy={loading}>
-              <PendingIconButton
-                label="Pending"
-                pendingId="all"
-                count={totalCount}
-                error={totalIsError ? errorNote || "Could not load pending orders." : undefined}
-                pressed={showCombined}
-                onClick={openCombined}
-              />
+              <Link to="/" className="btn btn-ghost admin-ops-home">
+                Home
+              </Link>
+              <div className="admin-ops-count-pair">
+                <button
+                  type="button"
+                  className={`admin-ops-all-services${
+                    !showCombined && tab === "recharge" && rechargeService === "all" ? " is-on" : ""
+                  }`}
+                  aria-pressed={!showCombined && tab === "recharge" && rechargeService === "all"}
+                  onClick={openAllRechargeServices}
+                >
+                  All services (
+                  {snapshot.errors.recharge && snapshot.rechargeAll === null
+                    ? "—"
+                    : snapshot.rechargeAll === null
+                      ? "…"
+                      : snapshot.rechargeAll}
+                  )
+                </button>
+                <PendingIconButton
+                  label="Pending"
+                  pendingId="all"
+                  count={totalCount}
+                  error={totalIsError ? errorNote || "Could not load pending orders." : undefined}
+                  pressed={showCombined}
+                  onClick={openCombined}
+                />
+              </div>
               <div className="admin-section-tabs" role="group" aria-label="Admin sections">
                 {TABS.map((t) => {
                   const selected = !showCombined && tab === t.id;

@@ -19,6 +19,8 @@ export type AdminPendingSnapshot = {
   counts: Record<AdminSection, number | null>;
   errors: Partial<Record<AdminSection, string>>;
   items: PendingItem[];
+  /** Recharge orders across mobile, DTH, bill, and FASTag. */
+  rechargeAll: number | null;
 };
 
 /** Full-table All / Pending / Success / Failed totals from the admin list APIs. */
@@ -163,10 +165,11 @@ export async function loadAdminPending(adminKey: string): Promise<AdminPendingSn
   const counts = emptyCounts();
   const errors: Partial<Record<AdminSection, string>> = {};
   const items: PendingItem[] = [];
+  let rechargeAll: number | null = null;
   const key = adminKey.trim();
   if (!key) {
     for (const section of ADMIN_SECTIONS) errors[section] = "Enter the admin key.";
-    return { counts, errors, items };
+    return { counts, errors, items, rechargeAll };
   }
 
   await ensureCsrfToken();
@@ -201,6 +204,11 @@ export async function loadAdminPending(adminKey: string): Promise<AdminPendingSn
             ? rechargePendingItems(asRecords(data.orders))
             : travelPendingItems(section, asRecords(data.bookings));
         counts[section] = pendingCountFromAdminPayload(data, pending.length);
+        if (section === "recharge") {
+          const statusCounts = readAdminStatusCounts(data.counts);
+          const rows = asRecords(data.orders);
+          rechargeAll = statusCounts && statusCounts.all > rows.length ? statusCounts.all : rows.length;
+        }
         items.push(...pending);
       } catch {
         errors[section] = "Could not load pending orders.";
@@ -208,5 +216,5 @@ export async function loadAdminPending(adminKey: string): Promise<AdminPendingSn
     }),
   );
 
-  return { counts, errors, items };
+  return { counts, errors, items, rechargeAll };
 }
