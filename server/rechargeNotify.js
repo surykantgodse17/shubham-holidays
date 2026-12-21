@@ -9,12 +9,27 @@
  *
  * A missing API key skips mail. The booking or recharge still succeeds.
  * No key belongs in source. RESEND_FROM is not read.
+ *
+ * While testing is on, customer-facing transactional email is paused.
+ * To start sending customer mail again, set CUSTOMER_EMAIL_PAUSED to false.
+ * Admin notification mail (RECHARGE_NOTIFY_EMAIL) and the admin test mail
+ * stay on. A skipped customer send never fails the booking or order.
  */
 
 const SENDER_NAME = "Shubham Holidays";
 const SENDER_EMAIL = "orders@shubham-holidays.com";
 const REPLY_TO_EMAIL = "shubhamholidays01@gmail.com";
 const SENDER_FROM = `${SENDER_NAME} <${SENDER_EMAIL}>`;
+
+/**
+ * Testing pause: customer booking, recharge, DTH, bill, and FASTag mail.
+ * Flip to false to resume customer sends. Admin inbox mail is unchanged.
+ */
+export const CUSTOMER_EMAIL_PAUSED = true;
+
+export function customerEmailPaused() {
+  return CUSTOMER_EMAIL_PAUSED;
+}
 
 function resendApiKey() {
   return String(process.env.RESEND_API_KEY || "").trim();
@@ -314,7 +329,10 @@ export async function notifyAdminNewOrder(payload) {
 
   const customerTo = String(payload.customerEmail || payload.email || "").trim();
   const sendCustomer =
-    payload.notifyCustomer !== false && looksLikeEmail(customerTo) && emailConfigured();
+    !customerEmailPaused() &&
+    payload.notifyCustomer !== false &&
+    looksLikeEmail(customerTo) &&
+    emailConfigured();
   if (sendCustomer) {
     try {
       const sent = await sendTransactionalEmail(customerTo, customerSubject, customerText);

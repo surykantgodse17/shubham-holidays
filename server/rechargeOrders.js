@@ -317,7 +317,16 @@ export async function createRechargeOrder(input) {
   );
   const order = mapRow(rows[0], { includeAdmin: true });
 
-  const notify = await notifyNewRechargeOrder(order);
+  let notify = {
+    emailSent: false,
+    whatsappSent: false,
+    error: "",
+  };
+  try {
+    notify = await notifyNewRechargeOrder(order);
+  } catch {
+    /* Fail-soft: a skipped or failed customer mail must not fail the order. */
+  }
   if (notify.emailSent || notify.whatsappSent || notify.error) {
     await sql(
       `update recharge_orders
