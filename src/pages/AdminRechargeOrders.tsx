@@ -5,8 +5,6 @@ import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
 import {
   isRechargeOrderPending,
   pendingCountFromAdminPayload,
-  readAdminStatusCounts,
-  type AdminStatusCounts,
 } from "../lib/adminPending";
 import { TriplePrice } from "../components/TriplePrice";
 
@@ -138,7 +136,6 @@ export function AdminRechargeOrders({
     }
   });
   const [orders, setOrders] = useState<AdminOrder[]>([]);
-  const [serverCounts, setServerCounts] = useState<AdminStatusCounts | null>(null);
   const [serviceScopeState, setServiceScopeState] = useState<ServiceScope>("mobile");
   const [statusFilterState, setStatusFilterState] = useState<StatusFilter>("all");
   const serviceScope = serviceScopeProp ?? serviceScopeState;
@@ -245,7 +242,6 @@ export function AdminRechargeOrders({
     }
     const rows = data.orders || [];
     setOrders(rows);
-    setServerCounts(readAdminStatusCounts(data.counts));
     setPay2allConfigured(Boolean(data.pay2allConfigured));
     setPay2allMode(String(data.pay2allMode || ""));
     setNotifyEnv(data.notifyEnv || data.env || null);
@@ -406,14 +402,6 @@ export function AdminRechargeOrders({
               <button
                 type="button"
                 role="tab"
-                aria-selected={serviceScope === "all"}
-                onClick={() => selectService("all")}
-              >
-                All services ({serverCounts && serverCounts.all > orders.length ? serverCounts.all : orders.length})
-              </button>
-              <button
-                type="button"
-                role="tab"
                 aria-selected={serviceScope === "mobile"}
                 onClick={() => {
                   selectService("mobile");
@@ -483,27 +471,15 @@ export function AdminRechargeOrders({
               <Link to="/" className="btn btn-ghost admin-recharge-home">
                 Home
               </Link>
-              <div className="admin-recharge-count-pair">
-                <div role="tablist" aria-label="All recharge services">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={serviceScope === "all"}
-                    onClick={() => selectService("all")}
-                  >
-                    All services ({serverCounts && serverCounts.all > orders.length ? serverCounts.all : orders.length})
-                  </button>
-                </div>
-                <div role="tablist" aria-label="Pending orders">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={statusFilter === "pending"}
-                    onClick={() => selectStatus("pending")}
-                  >
-                    Pending ({statusCounts.pending})
-                  </button>
-                </div>
+              <div className="admin-recharge-count-pair" role="tablist" aria-label="Pending orders">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={statusFilter === "pending"}
+                  onClick={() => selectStatus("pending")}
+                >
+                  Pending ({statusCounts.pending})
+                </button>
               </div>
               <div className="admin-recharge-status-tabs" role="tablist" aria-label="Order status">
                 {(
