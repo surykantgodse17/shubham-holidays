@@ -36,6 +36,7 @@ export const flightAirports = [
   { code: "IXE", name: "Mangaluru International", city: "Mangaluru", country: "India" },
   { code: "IXM", name: "Madurai", city: "Madurai", country: "India" },
   { code: "IXR", name: "Birsa Munda", city: "Ranchi", country: "India" },
+  { code: "DGH", name: "Baba Baidhyanath Airport", city: "Devghar", country: "India" },
   { code: "IXZ", name: "Veer Savarkar International", city: "Port Blair", country: "India" },
   { code: "NAG", name: "Dr. Babasaheb Ambedkar International", city: "Nagpur", country: "India" },
   { code: "IDR", name: "Devi Ahilya Bai Holkar", city: "Indore", country: "India" },
