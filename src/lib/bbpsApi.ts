@@ -117,12 +117,17 @@ export async function fetchBbpsBillers(category: string): Promise<{
   }
 }
 
-export async function fetchBbpsBillerDetails(billerId: string): Promise<BbpsBillerDetails> {
+export async function fetchBbpsBillerDetails(
+  billerId: string,
+  category?: string,
+): Promise<BbpsBillerDetails> {
   try {
     const params = new URLSearchParams({
       purpose: "bbps-biller",
       biller_id: String(billerId || "").trim(),
     });
+    const cat = String(category || "").trim();
+    if (cat) params.set("category", cat);
     const { data } = await bbpsGet(params.toString());
     if (!data?.ok) {
       return {

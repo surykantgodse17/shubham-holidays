@@ -125,8 +125,16 @@ export function testModeBbpsBillers(category) {
   };
 }
 
-export function testModeBbpsBillerDetails(billerId) {
+function isCreditCardBillCategory(category) {
+  return String(category || "")
+    .trim()
+    .toLowerCase() === "credit-card";
+}
+
+/** Dummy biller fields. Credit card uses the live Pay2All field names, not electricity fields. */
+export function testModeBbpsBillerDetails(billerId, category) {
   const id = String(billerId || "TEST-BOARD").trim() || "TEST-BOARD";
+  const creditCard = isCreditCardBillCategory(category);
   return {
     ok: true,
     statusId: 1,
@@ -134,35 +142,56 @@ export function testModeBbpsBillerDetails(billerId) {
     billerId: id,
     billerName: "Test Board",
     fetchRequirement: "MANDATORY",
-    params: [
-      {
-        paramName: "State",
-        dataType: "ALPHANUMERIC",
-        optional: false,
-        minLength: "2",
-        maxLength: "40",
-        regex: "",
-        values: TEST_STATES,
-      },
-      {
-        paramName: "Board",
-        dataType: "ALPHANUMERIC",
-        optional: false,
-        minLength: "2",
-        maxLength: "80",
-        regex: "",
-        values: TEST_BOARDS,
-      },
-      {
-        paramName: "Consumer Number",
-        dataType: "NUMERIC",
-        optional: false,
-        minLength: "5",
-        maxLength: "20",
-        regex: "",
-        values: [],
-      },
-    ],
+    params: creditCard
+      ? [
+          {
+            paramName: "Last 4 Digits of Credit Card",
+            dataType: "NUMERIC",
+            optional: false,
+            minLength: "4",
+            maxLength: "4",
+            regex: "",
+            values: [],
+          },
+          {
+            paramName: "Registered Mobile No",
+            dataType: "NUMERIC",
+            optional: false,
+            minLength: "10",
+            maxLength: "10",
+            regex: "",
+            values: [],
+          },
+        ]
+      : [
+          {
+            paramName: "State",
+            dataType: "ALPHANUMERIC",
+            optional: false,
+            minLength: "2",
+            maxLength: "40",
+            regex: "",
+            values: TEST_STATES,
+          },
+          {
+            paramName: "Board",
+            dataType: "ALPHANUMERIC",
+            optional: false,
+            minLength: "2",
+            maxLength: "80",
+            regex: "",
+            values: TEST_BOARDS,
+          },
+          {
+            paramName: "Consumer Number",
+            dataType: "NUMERIC",
+            optional: false,
+            minLength: "5",
+            maxLength: "20",
+            regex: "",
+            values: [],
+          },
+        ],
     paymentBy: "wallet",
     walletAllowed: true,
     walletLimit: null,

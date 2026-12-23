@@ -47,8 +47,43 @@ assert.deepEqual(
   ["State", "Board", "Consumer Number"],
 );
 
+const creditDetails = testModeBbpsBillerDetails("TEST-BOARD", "credit-card");
+assert.deepEqual(
+  creditDetails.params.map((p) => p.paramName),
+  ["Last 4 Digits of Credit Card", "Registered Mobile No"],
+);
+assert.equal(creditDetails.params[0].minLength, "4");
+assert.equal(creditDetails.params[0].maxLength, "4");
+assert.equal(creditDetails.params[1].minLength, "10");
+assert.equal(creditDetails.params[1].maxLength, "10");
+assert.ok(!creditDetails.params.some((p) => ["State", "Board", "Consumer Number"].includes(p.paramName)));
+
+const creditCatalog = testModeBbpsGet("bbps-biller", {
+  category: "credit-card",
+  billerId: "TEST-BOARD",
+  pay2allOn: false,
+});
+assert.deepEqual(
+  creditCatalog.params.map((p) => p.paramName),
+  ["Last 4 Digits of Credit Card", "Registered Mobile No"],
+);
+
+const electricityCatalog = testModeBbpsGet("bbps-biller", {
+  category: "electricity",
+  billerId: "TEST-BOARD",
+  pay2allOn: false,
+});
+assert.deepEqual(
+  electricityCatalog.params.map((p) => p.paramName),
+  ["State", "Board", "Consumer Number"],
+);
+
 assert.equal(testModeBbpsGet("bbps-billers", { category: "fastag", pay2allOn: false }), null);
 assert.ok(testModeBbpsGet("bbps-menu", { pay2allOn: false }));
 assert.equal(testModeBbpsGet("bbps-menu", { pay2allOn: true }), null);
+assert.equal(
+  testModeBbpsGet("bbps-biller", { category: "credit-card", billerId: "LIVE-BANK", pay2allOn: true }),
+  null,
+);
 
 console.log("ok — bill payment test mode helpers");

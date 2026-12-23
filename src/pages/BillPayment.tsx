@@ -212,7 +212,7 @@ export function BillPayment({
     setTypedAmount("");
     setTypedName("");
     (async () => {
-      const result = await fetchBbpsBillerDetails(billerId);
+      const result = await fetchBbpsBillerDetails(billerId, categorySlug);
       if (cancelled) return;
       setDetailsLoading(false);
       setDetails(result);
@@ -223,7 +223,7 @@ export function BillPayment({
     return () => {
       cancelled = true;
     };
-  }, [billerId]);
+  }, [billerId, categorySlug]);
 
   useEffect(() => {
     if (step !== "PENDING_PI_PAYMENT") return;
