@@ -15,6 +15,7 @@ import { testModeBbpsGet } from "../server/billPaymentTestMode.js";
 
 assert.equal(BILL_PAYMENT_TEST_MODE, true);
 assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "bill", category: "electricity" }), true);
+assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "bill", category: "credit-card" }), true);
 assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "fastag", category: "fastag" }), false);
 assert.equal(shouldSkipPay2allBillNetwork({}), true);
 
@@ -30,9 +31,15 @@ assert.equal(menu.ok, true);
 assert.equal(menu.blocked, false);
 assert.equal(menu.fastag.available, false);
 assert.ok(menu.categories.some((c) => c.slug === "electricity"));
+assert.ok(menu.categories.some((c) => c.slug === "credit-card" && c.label === "Credit Card"));
 
 const billers = testModeBbpsBillers("electricity");
 assert.equal(billers.billers[0].billerId, "TEST-BOARD");
+
+const creditBillers = testModeBbpsBillers("credit-card");
+assert.equal(creditBillers.category, "credit-card");
+assert.equal(creditBillers.billers[0].billerId, "TEST-BOARD");
+assert.equal(creditBillers.billers[0].billerName, "Test Board");
 
 const details = testModeBbpsBillerDetails("TEST-BOARD");
 assert.deepEqual(

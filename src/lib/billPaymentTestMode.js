@@ -84,6 +84,7 @@ export function testModeBbpsMenu({ includeFastag = true, fastagAvailable = false
     { slug: "mobile-postpaid", label: "Mobile Postpaid" },
     { slug: "lpg-gas", label: "LPG Gas" },
     { slug: "water", label: "Water" },
+    { slug: "credit-card", label: "Credit Card" },
   ].map((c) => ({
     slug: c.slug,
     label: c.label,
