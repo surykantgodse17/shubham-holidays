@@ -7,7 +7,8 @@ export type BillCategorySlug =
   | "landline-postpaid"
   | "mobile-postpaid"
   | "lpg-gas"
-  | "water";
+  | "water"
+  | "credit-card";
 
 export type BillCategory = {
   slug: BillCategorySlug;
@@ -24,6 +25,7 @@ export const BILL_CATEGORIES: BillCategory[] = [
   { slug: "mobile-postpaid", label: "Mobile Postpaid", short: "Mobile Postpaid" },
   { slug: "lpg-gas", label: "LPG Gas", short: "LPG" },
   { slug: "water", label: "Water", short: "Water" },
+  { slug: "credit-card", label: "Credit Card", short: "Credit Card" },
 ];
 
 export const FASTAG_SLUG = "fastag" as const;

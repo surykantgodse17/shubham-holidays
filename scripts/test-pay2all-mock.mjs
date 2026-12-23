@@ -10,7 +10,9 @@ import {
   pay2allBbpsBillers,
   pay2allBbpsCategories,
   pay2allBbpsFetch,
+  pay2allBbpsMenu,
   pay2allBbpsPay,
+  resolveCategorySlug,
   pay2allCheckStatus,
   pay2allClientIdForOrder,
   pay2allSubmitRecharge,
@@ -105,13 +107,37 @@ ok("DTH UAT mock submit (type DTH, no wallet)");
 const cats = await pay2allBbpsCategories({}, { fetchImpl });
 assert.equal(cats.ok, true);
 assert.ok(cats.categories.some((c) => c.billerSlug === "electricity"));
+assert.ok(cats.categories.some((c) => c.billerSlug === "credit-card" && c.name === "Credit Card"));
 assert.ok(cats.categories.some((c) => c.billerSlug === "fastag"));
 ok("BBPS categories mock");
+
+const menu = await pay2allBbpsMenu({}, { fetchImpl });
+assert.equal(menu.ok, true);
+const creditMenu = menu.categories.find((c) => c.slug === "credit-card");
+assert.ok(creditMenu);
+assert.equal(creditMenu.available, true);
+assert.equal(creditMenu.liveSlug, "credit-card");
+assert.equal(creditMenu.liveName, "Credit Card");
+ok("BBPS menu includes credit card bill category");
 
 const billers = await pay2allBbpsBillers({ category: "electricity" }, { fetchImpl });
 assert.equal(billers.ok, true);
 assert.ok(billers.billers.length >= 1);
 ok("BBPS billers mock");
+
+const creditBillers = await pay2allBbpsBillers({ category: "credit-card" }, { fetchImpl });
+assert.equal(creditBillers.ok, true);
+assert.ok(creditBillers.billers.length >= 1);
+assert.ok(creditBillers.billers.every((b) => String(b.billerId).startsWith("MOCK-CREDIT-CARD")));
+ok("BBPS credit card billers mock");
+
+const resolvedCredit = resolveCategorySlug("credit-card", [
+  { name: "Fleet Card Recharge", billerSlug: "fleet-card-recharge" },
+  { name: "Credit Card", billerSlug: "credit-card" },
+]);
+assert.equal(resolvedCredit?.slug, "credit-card");
+assert.equal(resolvedCredit?.name, "Credit Card");
+ok("credit card slug does not match fleet card");
 
 const fetched = await pay2allBbpsFetch(
   {

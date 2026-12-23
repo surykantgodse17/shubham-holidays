@@ -47,7 +47,7 @@ export function testModeBbpsGet(purpose, { category, billerId, pay2allOn } = {})
   if (purpose === "bbps-biller") {
     const id = String(billerId || "").trim();
     if (id === "TEST-BOARD" || (!pay2allOn && id)) {
-      return testModeBbpsBillerDetails(id || "TEST-BOARD");
+      return testModeBbpsBillerDetails(id || "TEST-BOARD", category);
     }
     return null;
   }

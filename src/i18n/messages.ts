@@ -19,6 +19,7 @@ export type MessageKey =
   | "nav.billsMobilePostpaid"
   | "nav.billsLandline"
   | "nav.billsCable"
+  | "nav.billsCreditCard"
   | "nav.packages"
   | "nav.explore"
   | "nav.bookings"
@@ -117,6 +118,7 @@ const en: Dictionary = {
   "nav.billsMobilePostpaid": "Mobile Postpaid",
   "nav.billsLandline": "Landline Postpaid",
   "nav.billsCable": "Cable TV",
+  "nav.billsCreditCard": "Credit Card",
   "nav.packages": "Packages",
   "nav.explore": "Explore",
   "nav.bookings": "My bookings",
@@ -216,6 +218,7 @@ const mr: Dictionary = {
   "nav.billsMobilePostpaid": "मोबाइल पोस्टपेड",
   "nav.billsLandline": "लँडलाइन पोस्टपेड",
   "nav.billsCable": "केबल टीव्ही",
+  "nav.billsCreditCard": "क्रेडिट कार्ड",
   "nav.packages": "पॅकेजेस",
   "nav.explore": "एक्सप्लोर",
   "nav.bookings": "माझ्या बुकिंग्ज",
@@ -315,6 +318,7 @@ const hi: Dictionary = {
   "nav.billsMobilePostpaid": "मोबाइल पोस्टपेड",
   "nav.billsLandline": "लैंडलाइन पोस्टपेड",
   "nav.billsCable": "केबल टीवी",
+  "nav.billsCreditCard": "क्रेडिट कार्ड",
   "nav.packages": "पैकेज",
   "nav.explore": "एक्सप्लोर",
   "nav.bookings": "मेरी बुकिंग",

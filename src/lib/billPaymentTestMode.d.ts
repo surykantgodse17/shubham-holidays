@@ -36,4 +36,4 @@ export function testModeBbpsMenu(opts?: {
 
 export function testModeBbpsBillers(category?: string): unknown;
 
-export function testModeBbpsBillerDetails(billerId?: string): unknown;
+export function testModeBbpsBillerDetails(billerId?: string, category?: string): unknown;

@@ -194,6 +194,14 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
               >
                 {t("nav.billsCable")}
               </NavLink>
+              <NavLink
+                to="/bills/credit-card"
+                role="menuitem"
+                className="nav-sublink"
+                onClick={closeAll}
+              >
+                {t("nav.billsCreditCard")}
+              </NavLink>
             </div>
           </div>
 

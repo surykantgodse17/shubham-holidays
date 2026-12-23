@@ -45,8 +45,8 @@ export function BillPaymentHub() {
         <span className="eyebrow">Bill Payment</span>
         <h1>Pay utility bills</h1>
         <p>
-          Broadband, gas, electricity, cable TV, landline, mobile postpaid, LPG, and water — choose
-          your biller, fetch the outstanding bill, then pay securely with Pi.
+          Broadband, gas, electricity, cable TV, landline, mobile postpaid, LPG, water, and credit
+          card bills — choose your biller, fetch the outstanding bill, then pay securely with Pi.
         </p>
       </div>
 
