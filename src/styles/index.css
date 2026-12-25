@@ -671,6 +671,7 @@ p {
 /* Long labels stay one line; tighter horizontal padding only — keep 15px type */
 .nav-link-recharge,
 .nav-link-bills,
+.nav-link-finance,
 .nav-link-bookings {
   font-size: var(--nav-item-font);
   padding-inline: 0.5rem 0.5rem;
@@ -799,24 +800,68 @@ p {
 
 .nav-submenu-bills {
   min-width: 13.5rem;
-  max-height: min(70vh, 28rem);
-  overflow-y: auto;
+  gap: 0.4rem;
 }
 
-.nav-bill-group {
-  display: flex;
-  flex-direction: column;
+.nav-bill-items {
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 0.35rem;
 }
 
-.nav-bill-group-label {
-  margin: 0.35rem 0.35rem 0;
-  padding: 0.15rem 0.4rem 0;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #1a4a6e;
+.nav-link-finance {
+  color: var(--sea-deep);
+  background: #dff0f2;
+  border-color: rgba(15, 110, 117, 0.38);
+}
+.nav-link-finance::before { background: #3d8f98; }
+.nav-link-finance:hover,
+.nav-link-finance.active {
+  color: #fff;
+  background: #2f7f88;
+  border-color: var(--sea-deep);
+  box-shadow: 0 4px 12px rgba(15, 110, 117, 0.26);
+}
+
+.nav-item-finance .nav-sublink {
+  color: var(--sea-deep);
+  background: #eef7f8;
+  border-color: rgba(15, 110, 117, 0.22);
+}
+.nav-item-finance .nav-sublink:hover,
+.nav-item-finance .nav-sublink.active {
+  color: #fff;
+  background: #2f7f88;
+  border-color: var(--sea-deep);
+}
+
+.admin-dock {
+  display: flex;
+  justify-content: center;
+  padding: 0.85rem 1rem 1.15rem;
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+
+.admin-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.45rem 1.15rem;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: #3d2a12;
+  background: #f3ebe0;
+  border: 1.5px solid rgba(90, 70, 40, 0.35);
+  text-decoration: none;
+}
+.admin-dock-btn:hover,
+.admin-dock-btn.active {
+  color: #fff;
+  background: #5a4634;
+  border-color: #3d2a12;
 }
 
 .bill-menu-group {
@@ -889,6 +934,17 @@ p {
   }
   .nav-item-has-sub:hover > .nav-submenu {
     display: flex;
+  }
+}
+
+@media (min-width: 1101px) {
+  .nav-submenu-bills {
+    right: 0;
+    left: auto;
+    min-width: 22rem;
+  }
+  .nav-bill-items {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
@@ -996,6 +1052,7 @@ p {
   }
   .nav-link-recharge,
   .nav-link-bills,
+  .nav-link-finance,
   .nav-link-bookings {
     padding-inline: 0.38rem 0.38rem;
     padding-left: calc(0.38rem + 0.45rem);
@@ -1092,10 +1149,22 @@ p {
     transform: translateY(0);
     opacity: 1;
     pointer-events: auto;
+    max-height: calc(100vh - var(--nav-h));
+    overflow-y: auto;
+    padding-bottom: 4.75rem;
     background:
       linear-gradient(180deg, rgba(15, 110, 117, 0.06), transparent 28%),
       linear-gradient(180deg, rgba(201, 137, 42, 0.05), transparent 55%),
       rgba(243, 247, 244, 0.98);
+  }
+  .nav-bill-items {
+    grid-template-columns: 1fr 1fr;
+  }
+  .nav-item-bills .nav-sublink {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+    padding: 0.5rem 0.4rem;
   }
   .nav-links a.nav-link,
   .nav-links button.nav-link,
@@ -1112,6 +1181,7 @@ p {
   }
   .nav-link-recharge,
   .nav-link-bills,
+  .nav-link-finance,
   .nav-link-bookings {
     font-size: 0.9rem;
     padding: 0 1rem 0 1.35rem;

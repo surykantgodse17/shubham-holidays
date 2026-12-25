@@ -51,7 +51,7 @@ export type BillMenuItem = {
 };
 
 export type BillMenuGroup = {
-  id: "utility" | "finance";
+  id: "utility";
   label: string;
   navKey: MessageKey;
   items: BillMenuItem[];
@@ -61,7 +61,7 @@ function billItem(slug: BillCategorySlug, label: string, navKey: MessageKey): Bi
   return { id: slug, to: `/bills/${slug}`, label, navKey, billSlug: slug };
 }
 
-/** Same groups and items on the hub, nav submenu, and home category control. */
+/** Bill Payment items only. Finance lives on its own top menu. */
 export const BILL_MENU_GROUPS: BillMenuGroup[] = [
   {
     id: "utility",
@@ -78,14 +78,19 @@ export const BILL_MENU_GROUPS: BillMenuGroup[] = [
       billItem("water", "Water", "nav.billsWater"),
     ],
   },
-  {
-    id: "finance",
-    label: "Finance",
-    navKey: "nav.billsGroupFinance",
-    items: [
-      billItem("loan-repayment", "Loan Repayment", "nav.billsLoan"),
-      billItem("insurance", "Insurance", "nav.billsInsurance"),
-      billItem("credit-card", "Credit Card", "nav.billsCreditCard"),
-    ],
-  },
 ];
+
+/** Finance items shown once, under the Finance top menu. */
+export const FINANCE_MENU_ITEMS: BillMenuItem[] = [
+  billItem("loan-repayment", "Loan Repayment", "nav.billsLoan"),
+  billItem("insurance", "Insurance", "nav.billsInsurance"),
+  billItem("credit-card", "Credit Card", "nav.billsCreditCard"),
+];
+
+export const FINANCE_BILL_SLUGS: BillCategorySlug[] = FINANCE_MENU_ITEMS.flatMap((item) =>
+  item.billSlug ? [item.billSlug] : [],
+);
+
+export function isFinanceBillPath(pathname: string): boolean {
+  return FINANCE_BILL_SLUGS.some((slug) => pathname === `/bills/${slug}`);
+}

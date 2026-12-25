@@ -10,6 +10,7 @@ export type MessageKey =
   | "nav.rechargeDth"
   | "nav.rechargeFastag"
   | "nav.bills"
+  | "nav.finance"
   | "nav.billsAll"
   | "nav.billsGroupUtility"
   | "nav.billsGroupFinance"
@@ -113,6 +114,7 @@ const en: Dictionary = {
   "nav.rechargeDth": "DTH Recharge",
   "nav.rechargeFastag": "FASTag",
   "nav.bills": "Bill Payment",
+  "nav.finance": "Finance",
   "nav.billsAll": "All categories",
   "nav.billsGroupUtility": "Utility Bills",
   "nav.billsGroupFinance": "Finance",
@@ -217,6 +219,7 @@ const mr: Dictionary = {
   "nav.rechargeDth": "DTH रिचार्ज",
   "nav.rechargeFastag": "FASTag",
   "nav.bills": "बिल पेमेंट",
+  "nav.finance": "वित्त",
   "nav.billsAll": "सर्व श्रेणी",
   "nav.billsGroupUtility": "युटिलिटी बिले",
   "nav.billsGroupFinance": "वित्त",
@@ -321,6 +324,7 @@ const hi: Dictionary = {
   "nav.rechargeDth": "DTH रिचार्ज",
   "nav.rechargeFastag": "FASTag",
   "nav.bills": "बिल पेमेंट",
+  "nav.finance": "वित्त",
   "nav.billsAll": "सभी श्रेणियाँ",
   "nav.billsGroupUtility": "यूटिलिटी बिल",
   "nav.billsGroupFinance": "वित्त",
