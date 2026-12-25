@@ -24,12 +24,19 @@ assert.equal(stored.count, 20000);
 assert.equal(stored.billers.length, 20000);
 assert.equal(stored.billers[0].billerId, "EDU017960UTT01");
 assert.equal(stored.billers[0].billerName, "5Th Centenary School");
+assert.equal(stored.billers[0].place, "IND-UTT-Udham Singh Nagar");
 assert.equal(stored.billers[2].billerId, "EDU001861BIH01");
 assert.equal(stored.billers[2].billerName, "A A M Childrens Academy");
+assert.equal(stored.billers[2].place, "IND-BIH-Katihar");
 assert.equal(
-  stored.billers.some((row) => row.place),
-  false,
+  stored.billers.every((row) => typeof row.place === "string" && row.place.trim()),
+  true,
 );
+const shortPlace = stored.billers.find((row) => row.billerId === "AESE00000KER02");
+assert.equal(shortPlace?.billerName, "A E S English Medium School");
+assert.equal(shortPlace?.place, "IND-KER");
+const countryOnly = stored.billers.find((row) => row.place === "IND");
+assert.ok(countryOnly);
 assert.equal(stored.stored, true);
 
 const ids = new Set(stored.billers.map((row) => row.billerId));

@@ -75,9 +75,7 @@ assert.equal(
 const stored = storedEducationFeesBillers();
 assert.equal(stored.stored, true);
 assert.equal(stored.count, 20000);
-assert.equal(
-  stored.billers.some((row) => row.place),
-  false,
-);
+assert.equal(stored.billers[0].place, "IND-UTT-Udham Singh Nagar");
+assert.equal(stored.billers[2].place, "IND-BIH-Katihar");
 
 console.log("ok — education fees place fields");

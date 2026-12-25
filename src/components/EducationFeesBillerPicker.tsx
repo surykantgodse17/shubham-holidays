@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { BbpsBiller } from "../lib/bbpsApi";
+import { formatEducationFeesPlaceLine } from "../lib/educationFeesPlace";
 import { useI18n } from "../i18n/I18nProvider";
 
 const ROW_HEIGHT = 68;
@@ -18,8 +19,8 @@ export function billerInitials(name: string): string {
 }
 
 function billerPlaceLine(biller: BbpsBiller): string {
-  const place = String(biller.place || "").trim();
-  return place ? `${biller.billerId} · ${place}` : biller.billerId;
+  const place = formatEducationFeesPlaceLine(String(biller.place || ""));
+  return place || biller.billerId;
 }
 
 export function EducationFeesBillerPicker({
@@ -51,7 +52,8 @@ export function EducationFeesBillerPicker({
       const name = biller.billerName.toLowerCase();
       const id = biller.billerId.toLowerCase();
       const place = String(biller.place || "").toLowerCase();
-      return name.includes(q) || id.includes(q) || place.includes(q);
+      const shown = formatEducationFeesPlaceLine(String(biller.place || "")).toLowerCase();
+      return name.includes(q) || id.includes(q) || place.includes(q) || shown.includes(q);
     });
   }, [billers, query]);
 

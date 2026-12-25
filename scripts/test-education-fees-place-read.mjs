@@ -80,7 +80,7 @@ assert.equal(educationFeesPlaceReadCallCount(), 1);
 
 const stored = storedEducationFeesBillers();
 assert.equal(stored.stored, true);
-assert.equal(stored.billers.some((row) => row.place), false);
+assert.equal(stored.billers[0].place, "IND-UTT-Udham Singh Nagar");
 
 if (previousToken == null) delete process.env.PAY2ALL_API_TOKEN;
 else process.env.PAY2ALL_API_TOKEN = previousToken;
