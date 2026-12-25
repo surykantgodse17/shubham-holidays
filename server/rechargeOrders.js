@@ -50,7 +50,7 @@ const DTH_COMPANIES = new Set([
   "Sun Direct",
 ]);
 const BILL_CATEGORY_SLUGS = new Set(BILL_PAYMENT_CATEGORIES.map((c) => c.slug));
-const FINANCE_CATEGORY_SLUGS = new Set(["loan-repayment", "insurance", "credit-card"]);
+const FINANCE_CATEGORY_SLUGS = new Set(["loan-repayment", "insurance", "credit-card", "education-fees"]);
 const CIRCLE_MAX = 80;
 
 function isFinanceBillRow(row) {

@@ -12,7 +12,8 @@ export type BillCategorySlug =
   | "water"
   | "loan-repayment"
   | "insurance"
-  | "credit-card";
+  | "credit-card"
+  | "education-fees";
 
 export type BillCategory = {
   slug: BillCategorySlug;
@@ -32,6 +33,7 @@ export const BILL_CATEGORIES: BillCategory[] = [
   { slug: "loan-repayment", label: "Loan Repayment", short: "Loan" },
   { slug: "insurance", label: "Insurance", short: "Insurance" },
   { slug: "credit-card", label: "Credit Card", short: "Credit Card" },
+  { slug: "education-fees", label: "Education Fees", short: "Education Fees" },
 ];
 
 export const FASTAG_SLUG = "fastag" as const;
@@ -85,6 +87,7 @@ export const FINANCE_MENU_ITEMS: BillMenuItem[] = [
   billItem("loan-repayment", "Loan Repayment", "nav.billsLoan"),
   billItem("insurance", "Insurance", "nav.billsInsurance"),
   billItem("credit-card", "Credit Card", "nav.billsCreditCard"),
+  billItem("education-fees", "Education Fees", "nav.billsEducation"),
 ];
 
 export const FINANCE_BILL_SLUGS: BillCategorySlug[] = FINANCE_MENU_ITEMS.flatMap((item) =>

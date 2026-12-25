@@ -110,6 +110,7 @@ assert.ok(cats.categories.some((c) => c.billerSlug === "electricity"));
 assert.ok(cats.categories.some((c) => c.billerSlug === "credit-card" && c.name === "Credit Card"));
 assert.ok(cats.categories.some((c) => c.billerSlug === "loan-repayment" && c.name === "Loan Repayment"));
 assert.ok(cats.categories.some((c) => c.billerSlug === "insurance" && c.name === "Insurance"));
+assert.ok(cats.categories.some((c) => c.billerSlug === "education-fees" && c.name === "Education Fees"));
 assert.ok(cats.categories.some((c) => c.billerSlug === "fastag"));
 ok("BBPS categories mock");
 
@@ -130,7 +131,11 @@ const insuranceMenu = menu.categories.find((c) => c.slug === "insurance");
 assert.ok(insuranceMenu);
 assert.equal(insuranceMenu.available, true);
 assert.equal(insuranceMenu.liveSlug, "insurance");
-ok("BBPS menu includes loan repayment and insurance");
+const educationMenu = menu.categories.find((c) => c.slug === "education-fees");
+assert.ok(educationMenu);
+assert.equal(educationMenu.available, true);
+assert.equal(educationMenu.liveSlug, "education-fees");
+ok("BBPS menu includes loan repayment, insurance, and education fees");
 
 const billers = await pay2allBbpsBillers({ category: "electricity" }, { fetchImpl });
 assert.equal(billers.ok, true);
@@ -152,6 +157,11 @@ const insuranceBillers = await pay2allBbpsBillers({ category: "insurance" }, { f
 assert.equal(insuranceBillers.ok, true);
 assert.ok(insuranceBillers.billers.length >= 1);
 ok("BBPS insurance billers mock");
+
+const educationBillers = await pay2allBbpsBillers({ category: "education-fees" }, { fetchImpl });
+assert.equal(educationBillers.ok, true);
+assert.ok(educationBillers.billers.length >= 1);
+ok("BBPS education fees billers mock");
 
 const resolvedCredit = resolveCategorySlug("credit-card", [
   { name: "Fleet Card Recharge", billerSlug: "fleet-card-recharge" },

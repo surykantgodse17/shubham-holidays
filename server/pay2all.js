@@ -48,6 +48,7 @@ export const BILL_PAYMENT_CATEGORIES = [
   { slug: "loan-repayment", label: "Loan Repayment", aliases: ["loan repayment", "loan emi"] },
   { slug: "insurance", label: "Insurance", aliases: ["insurance"] },
   { slug: "credit-card", label: "Credit Card", aliases: ["credit card", "credit card bill"] },
+  { slug: "education-fees", label: "Education Fees", aliases: ["education fees", "education fee"] },
 ];
 
 export const FASTAG_CATEGORY = {
@@ -651,7 +652,7 @@ export function sanitizeBbpsBillersEnvelope(envelope, categorySlug = "") {
       return { billerId, billerName };
     })
     .filter(Boolean)
-    .slice(0, 500);
+    .slice(0, String(categorySlug || "").trim().toLowerCase() === "education-fees" ? 20000 : 500);
   return {
     ok: statusId === 1 && billers.length > 0,
     statusId: Number.isFinite(statusId) ? statusId : 0,
@@ -1005,6 +1006,7 @@ export function mockPay2allFetchFactory() {
           { name: "Loan Repayment", billerSlug: "loan-repayment" },
           { name: "Insurance", billerSlug: "insurance" },
           { name: "Credit Card", billerSlug: "credit-card" },
+          { name: "Education Fees", billerSlug: "education-fees" },
           { name: "FASTag", billerSlug: "fastag" },
         ],
       });
