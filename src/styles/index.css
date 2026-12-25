@@ -4040,6 +4040,73 @@ p {
   gap: 0.35rem;
 }
 
+/* Keep Operations tabs clear of the fixed Support button on a phone. */
+@media (max-width: 640px) {
+  .page-admin-ops {
+    padding-bottom: 6.5rem;
+  }
+
+  .page-admin-ops .page-hero {
+    padding-top: 1.35rem;
+  }
+
+  .page-admin-ops .admin-ops-panel {
+    margin-top: 0.7rem;
+  }
+
+  .page-admin-ops .admin-section-tabs {
+    width: 100%;
+    box-sizing: border-box;
+    padding-right: 0;
+  }
+
+  .page-admin-ops .admin-ops-wallet-break {
+    display: block;
+    flex-basis: 100%;
+    width: 0;
+    height: 0;
+  }
+
+  .page-admin-ops .admin-section-tab {
+    scroll-margin-bottom: 5.75rem;
+    scroll-margin-top: 5rem;
+  }
+}
+
+.admin-ops-wallet-break {
+  display: none;
+}
+
+/* Narrow phones: keep every Operations tab left of Support. */
+@media (max-width: 380px) {
+  .page-admin-ops .page-hero {
+    padding-top: 0.7rem;
+  }
+
+  .page-admin-ops .page-hero h1 {
+    margin-bottom: 0.2rem;
+  }
+
+  .page-admin-ops form.panel {
+    padding: 0.85rem 1rem;
+  }
+
+  .page-admin-ops .admin-ops-panel {
+    margin-top: 0.45rem;
+  }
+}
+
+/* Short narrow phones: keep the tab column left of Support. */
+@media (max-width: 380px) and (max-height: 819px) {
+  .page-admin-ops .admin-section-tabs {
+    padding-right: 8.75rem;
+  }
+
+  .page-admin-ops .admin-ops-wallet-break {
+    display: none;
+  }
+}
+
 .admin-section-tab {
   display: inline-flex;
   align-items: center;

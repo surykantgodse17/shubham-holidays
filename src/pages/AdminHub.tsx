@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -14,9 +14,10 @@ import { AdminHotelOrders } from "./AdminHotelOrders";
 import { AdminRechargeOrders } from "./AdminRechargeOrders";
 import { AdminWallet } from "./AdminWallet";
 
-type Tab = "flights" | "hotels" | "buses" | "recharge" | "wallet";
+type Tab = "flights" | "hotels" | "buses" | "recharge" | "bill" | "finance" | "wallet";
 type StatusFilter = "all" | "pending" | "success" | "failed";
-type ServiceScope = "all" | "mobile" | "dth" | "bill" | "fastag";
+type ServiceScope = "all" | "mobile" | "dth" | "fastag";
+type FinanceScope = "all" | "loan-repayment" | "insurance" | "credit-card";
 type TravelSection = "flights" | "hotels" | "buses";
 
 /** Keep Operations counts in sync while the admin stays on this screen. */
@@ -48,12 +49,14 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "hotels", label: "Hotels" },
   { id: "buses", label: "Buses" },
   { id: "recharge", label: "Recharge" },
+  { id: "bill", label: "Bill Payment" },
+  { id: "finance", label: "Finance" },
   { id: "wallet", label: "Wallet" },
 ];
 
 function emptySnapshot(): AdminPendingSnapshot {
   return {
-    counts: { flights: null, hotels: null, buses: null, recharge: null },
+    counts: { flights: null, hotels: null, buses: null, recharge: null, bill: null, finance: null },
     errors: {},
     items: [],
     rechargeAll: null,
@@ -144,7 +147,7 @@ function PendingIconButton({
 }
 
 /**
- * Combined admin: one key for Flights / Hotels / Buses / Recharge / Wallet.
+ * Combined admin: one key for Flights / Hotels / Buses / Recharge / Bill Payment / Finance / Wallet.
  * Pending icons use the same list endpoints and pending statuses as each section.
  */
 export function AdminHub() {
@@ -164,6 +167,9 @@ export function AdminHub() {
   });
   const [rechargeStatus, setRechargeStatus] = useState<StatusFilter>("all");
   const [rechargeService, setRechargeService] = useState<ServiceScope>("mobile");
+  const [billStatus, setBillStatus] = useState<StatusFilter>("all");
+  const [financeStatus, setFinanceStatus] = useState<StatusFilter>("all");
+  const [financeService, setFinanceService] = useState<FinanceScope>("loan-repayment");
   const [snapshot, setSnapshot] = useState<AdminPendingSnapshot>(emptySnapshot);
   const [loading, setLoading] = useState(() => Boolean(adminKey.trim()));
   const [reloadToken, setReloadToken] = useState(0);
@@ -192,12 +198,21 @@ export function AdminHub() {
       .catch(() => {
         if (cancel) return;
         setSnapshot({
-          counts: { flights: null, hotels: null, buses: null, recharge: null },
+          counts: {
+            flights: null,
+            hotels: null,
+            buses: null,
+            recharge: null,
+            bill: null,
+            finance: null,
+          },
           errors: {
             flights: "Could not load pending orders.",
             hotels: "Could not load pending orders.",
             buses: "Could not load pending orders.",
             recharge: "Could not load pending orders.",
+            bill: "Could not load pending orders.",
+            finance: "Could not load pending orders.",
           },
           items: [],
           rechargeAll: null,
@@ -240,6 +255,8 @@ export function AdminHub() {
   const onHotelCount = useCallback((n: number) => reportCount("hotels", n), [reportCount]);
   const onBusCount = useCallback((n: number) => reportCount("buses", n), [reportCount]);
   const onRechargeCount = useCallback((n: number) => reportCount("recharge", n), [reportCount]);
+  const onBillCount = useCallback((n: number) => reportCount("bill", n), [reportCount]);
+  const onFinanceCount = useCallback((n: number) => reportCount("finance", n), [reportCount]);
 
   function openSection(next: Tab) {
     setTab(next);
@@ -249,6 +266,13 @@ export function AdminHub() {
     if (next === "recharge") {
       setRechargeStatus("all");
       setRechargeService("mobile");
+    }
+    if (next === "bill") {
+      setBillStatus("all");
+    }
+    if (next === "finance") {
+      setFinanceStatus("all");
+      setFinanceService("loan-repayment");
     }
   }
 
@@ -265,6 +289,15 @@ export function AdminHub() {
       setRechargeService("all");
       return;
     }
+    if (section === "bill") {
+      setBillStatus("pending");
+      return;
+    }
+    if (section === "finance") {
+      setFinanceStatus("pending");
+      setFinanceService("all");
+      return;
+    }
     setTravelStatus((prev) => ({ ...prev, [section]: "pending" }));
   }
 
@@ -272,6 +305,12 @@ export function AdminHub() {
     if (tab !== section) return false;
     if (section === "recharge") {
       return rechargeStatus === "pending" && rechargeService === "all";
+    }
+    if (section === "bill") {
+      return billStatus === "pending";
+    }
+    if (section === "finance") {
+      return financeStatus === "pending" && financeService === "all";
     }
     return travelStatus[section] === "pending";
   }
@@ -282,14 +321,15 @@ export function AdminHub() {
   }).join(" ");
 
   return (
-    <div className="page">
+    <div className="page page-admin-ops">
       <div className="shell page-hero">
         <span className="eyebrow">Admin</span>
         <h1>Operations</h1>
         <p>
-          One admin key for Flights, Hotels, Buses, Recharge, and Wallet. Inside Recharge: Mobile,
-          DTH, Bill Payment, and FASTag. Wallet shows Pay2All balance (admin-only). Pending icons
-          show how many orders are still waiting in each section.
+          One admin key for Flights, Hotels, Buses, Recharge, Bill Payment, Finance, and Wallet.
+          Inside Recharge: Mobile, DTH, and FASTag. Bill Payment lists utility bills. Inside Finance:
+          Loan Repayment, Insurance, and Credit Card. Wallet shows Pay2All balance (admin-only).
+          Pending icons show how many orders are still waiting in each section.
         </p>
       </div>
 
@@ -321,7 +361,7 @@ export function AdminHub() {
         </form>
 
         {unlocked && key ? (
-          <div className="mt-125">
+          <div className="mt-125 admin-ops-panel">
             <div className="admin-ops-bar" aria-busy={loading}>
               <Link to="/" className="btn btn-ghost admin-ops-home">
                 Home
@@ -349,8 +389,11 @@ export function AdminHub() {
                   const selected = tab === t.id;
                   const section = t.id === "wallet" ? null : t.id;
                   return (
+                    <Fragment key={t.id}>
+                    {t.id === "wallet" ? (
+                      <span className="admin-ops-wallet-break" aria-hidden="true" />
+                    ) : null}
                     <div
-                      key={t.id}
                       className={`admin-section-tab${selected ? " is-on" : ""}`}
                     >
                       <button
@@ -373,6 +416,7 @@ export function AdminHub() {
                         />
                       ) : null}
                     </div>
+                    </Fragment>
                   );
                 })}
               </div>
@@ -433,8 +477,37 @@ export function AdminHub() {
                   statusFilter={rechargeStatus}
                   onStatusFilterChange={setRechargeStatus}
                   serviceScope={rechargeService}
-                  onServiceScopeChange={setRechargeService}
+                  onServiceScopeChange={(next) => {
+                    if (next === "bill") return;
+                    setRechargeService(next);
+                  }}
                   onPendingCount={onRechargeCount}
+                  refreshToken={reloadToken}
+                  splitFinance
+                  splitBills
+                />
+              ) : null}
+              {tab === "bill" ? (
+                <AdminRechargeOrders
+                  embedded
+                  adminKey={key}
+                  panel="bill"
+                  statusFilter={billStatus}
+                  onStatusFilterChange={setBillStatus}
+                  onPendingCount={onBillCount}
+                  refreshToken={reloadToken}
+                />
+              ) : null}
+              {tab === "finance" ? (
+                <AdminRechargeOrders
+                  embedded
+                  adminKey={key}
+                  panel="finance"
+                  statusFilter={financeStatus}
+                  onStatusFilterChange={setFinanceStatus}
+                  financeScope={financeService}
+                  onFinanceScopeChange={setFinanceService}
+                  onPendingCount={onFinanceCount}
                   refreshToken={reloadToken}
                 />
               ) : null}

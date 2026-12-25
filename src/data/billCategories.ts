@@ -94,3 +94,10 @@ export const FINANCE_BILL_SLUGS: BillCategorySlug[] = FINANCE_MENU_ITEMS.flatMap
 export function isFinanceBillPath(pathname: string): boolean {
   return FINANCE_BILL_SLUGS.some((slug) => pathname === `/bills/${slug}`);
 }
+
+export function isFinanceBillCategory(slug: string | undefined): boolean {
+  const s = String(slug || "")
+    .trim()
+    .toLowerCase();
+  return FINANCE_BILL_SLUGS.some((item) => item === s);
+}

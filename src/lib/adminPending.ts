@@ -1,7 +1,8 @@
+import { isFinanceBillCategory } from "../data/billCategories";
 import { browserSessionHeaders, ensureCsrfToken } from "./csrf";
 
 /** Admin sections that have a pending queue. Wallet is not one of them. */
-export const ADMIN_SECTIONS = ["flights", "hotels", "buses", "recharge"] as const;
+export const ADMIN_SECTIONS = ["flights", "hotels", "buses", "recharge", "bill", "finance"] as const;
 
 export type AdminSection = (typeof ADMIN_SECTIONS)[number];
 
@@ -19,7 +20,7 @@ export type AdminPendingSnapshot = {
   counts: Record<AdminSection, number | null>;
   errors: Partial<Record<AdminSection, string>>;
   items: PendingItem[];
-  /** Recharge orders across mobile, DTH, bill, and FASTag. */
+  /** Operations All services: mobile, DTH, FASTag, Bill Payment, and Finance. */
   rechargeAll: number | null;
 };
 
@@ -81,15 +82,39 @@ export function isRechargeOrderPending(status: unknown): boolean {
   return s === "PENDING" || s === "PROVIDER_PENDING";
 }
 
+/** Loan Repayment, Insurance, and Credit Card bills belong to Admin Finance. */
+export function isFinanceAdminOrder(row: {
+  serviceType?: unknown;
+  bbpsCategory?: unknown;
+}): boolean {
+  const serviceType = String(row.serviceType || "")
+    .trim()
+    .toLowerCase();
+  return serviceType === "bill" && isFinanceBillCategory(String(row.bbpsCategory || ""));
+}
+
+/** Utility bills belong to the Admin Bill Payment tab, not Recharge or Finance. */
+export function isUtilityBillAdminOrder(row: {
+  serviceType?: unknown;
+  bbpsCategory?: unknown;
+}): boolean {
+  const serviceType = String(row.serviceType || "")
+    .trim()
+    .toLowerCase();
+  return serviceType === "bill" && !isFinanceAdminOrder(row);
+}
+
 export function adminSectionLabel(section: AdminSection): string {
   if (section === "flights") return "Flights";
   if (section === "hotels") return "Hotels";
   if (section === "buses") return "Buses";
+  if (section === "bill") return "Bill Payment";
+  if (section === "finance") return "Finance";
   return "Recharge";
 }
 
 function emptyCounts(): Record<AdminSection, number | null> {
-  return { flights: null, hotels: null, buses: null, recharge: null };
+  return { flights: null, hotels: null, buses: null, recharge: null, bill: null, finance: null };
 }
 
 function asRecords(value: unknown): Record<string, unknown>[] {
@@ -99,16 +124,22 @@ function asRecords(value: unknown): Record<string, unknown>[] {
   );
 }
 
-function rechargeServiceLabel(serviceType: string): string {
+function rechargeServiceLabel(serviceType: string, bbpsCategory = ""): string {
   const s = serviceType.toLowerCase();
   if (s === "dth") return "DTH";
-  if (s === "bill") return "Bill";
+  if (s === "bill") {
+    const category = bbpsCategory.trim().toLowerCase();
+    if (category === "loan-repayment") return "Loan Repayment";
+    if (category === "insurance") return "Insurance";
+    if (category === "credit-card") return "Credit Card";
+    return "Bill";
+  }
   if (s === "fastag") return "FASTag";
   return "Mobile";
 }
 
 function travelPendingItems(
-  section: Exclude<AdminSection, "recharge">,
+  section: "flights" | "hotels" | "buses",
   rows: Record<string, unknown>[],
 ): PendingItem[] {
   const items: PendingItem[] = [];
@@ -130,15 +161,31 @@ function travelPendingItems(
   return items;
 }
 
-function rechargePendingItems(rows: Record<string, unknown>[]): PendingItem[] {
+function orderBelongsToSection(
+  section: "recharge" | "bill" | "finance",
+  row: Record<string, unknown>,
+): boolean {
+  if (section === "finance") return isFinanceAdminOrder(row);
+  if (section === "bill") return isUtilityBillAdminOrder(row);
+  return !isFinanceAdminOrder(row) && !isUtilityBillAdminOrder(row);
+}
+
+function orderPendingItems(
+  section: "recharge" | "bill" | "finance",
+  rows: Record<string, unknown>[],
+): PendingItem[] {
   const items: PendingItem[] = [];
   for (const row of rows) {
     if (!isRechargeOrderPending(row.status)) continue;
+    if (!orderBelongsToSection(section, row)) continue;
     const raw = String(row.status || "").trim().toUpperCase();
     const company = String(row.company || "").trim();
-    const service = rechargeServiceLabel(String(row.serviceType || "mobile"));
+    const service = rechargeServiceLabel(
+      String(row.serviceType || "mobile"),
+      String(row.bbpsCategory || ""),
+    );
     items.push({
-      section: "recharge",
+      section,
       id: String(row.orderNo ?? "").trim(),
       title: company ? `${service} · ${company}` : service,
       detail: String(row.mobile || "").trim(),
@@ -150,12 +197,50 @@ function rechargePendingItems(rows: Record<string, unknown>[]): PendingItem[] {
   return items;
 }
 
+function countFromSplitPayload(
+  data: Record<string, unknown>,
+  key: "opsRechargeCounts" | "billCounts" | "financeCounts",
+  fallback: number,
+): number {
+  const counts = readAdminStatusCounts(data[key]);
+  return counts ? counts.pending : fallback;
+}
+
 const SECTION_URL: Record<AdminSection, string> = {
   flights: "/api/flight-orders/lookup?admin=1&kind=flight",
   hotels: "/api/flight-orders/lookup?admin=1&kind=hotel",
   buses: "/api/flight-orders/lookup?admin=1&kind=bus",
   recharge: "/api/recharge-orders?admin=1",
+  bill: "/api/recharge-orders?admin=1",
+  finance: "/api/recharge-orders?admin=1",
 };
+
+async function fetchAdminJson(
+  url: string,
+  headers: Record<string, string>,
+): Promise<{ ok: boolean; data: Record<string, unknown>; error: string }> {
+  const res = await fetch(url, {
+    method: "GET",
+    credentials: "include",
+    cache: "no-store",
+    headers,
+  });
+  let data: Record<string, unknown> = {};
+  try {
+    data = (await res.json()) as Record<string, unknown>;
+  } catch {
+    data = {};
+  }
+  if (!res.ok || data.ok === false) {
+    const msg = String(data.error || "").trim();
+    return {
+      ok: false,
+      data,
+      error: msg ? msg.slice(0, 240) : "Could not load pending orders.",
+    };
+  }
+  return { ok: true, data, error: "" };
+}
 
 /**
  * Read pending rows from the existing admin list endpoints.
@@ -179,42 +264,57 @@ export async function loadAdminPending(adminKey: string): Promise<AdminPendingSn
     ...browserSessionHeaders(),
   };
 
-  await Promise.all(
-    ADMIN_SECTIONS.map(async (section) => {
+  const travelSections = ["flights", "hotels", "buses"] as const;
+  await Promise.all([
+    ...travelSections.map(async (section) => {
       try {
-        const res = await fetch(SECTION_URL[section], {
-          method: "GET",
-          credentials: "include",
-          cache: "no-store",
-          headers,
-        });
-        let data: Record<string, unknown> = {};
-        try {
-          data = (await res.json()) as Record<string, unknown>;
-        } catch {
-          data = {};
-        }
-        if (!res.ok || data.ok === false) {
-          const msg = String(data.error || "").trim();
-          errors[section] = msg ? msg.slice(0, 240) : "Could not load pending orders.";
+        const result = await fetchAdminJson(SECTION_URL[section], headers);
+        if (!result.ok) {
+          errors[section] = result.error;
           return;
         }
-        const pending =
-          section === "recharge"
-            ? rechargePendingItems(asRecords(data.orders))
-            : travelPendingItems(section, asRecords(data.bookings));
-        counts[section] = pendingCountFromAdminPayload(data, pending.length);
-        if (section === "recharge") {
-          const statusCounts = readAdminStatusCounts(data.counts);
-          const rows = asRecords(data.orders);
-          rechargeAll = statusCounts && statusCounts.all > rows.length ? statusCounts.all : rows.length;
-        }
+        const pending = travelPendingItems(section, asRecords(result.data.bookings));
+        counts[section] = pendingCountFromAdminPayload(result.data, pending.length);
         items.push(...pending);
       } catch {
         errors[section] = "Could not load pending orders.";
       }
     }),
-  );
+    (async () => {
+      try {
+        const result = await fetchAdminJson(SECTION_URL.recharge, headers);
+        if (!result.ok) {
+          errors.recharge = result.error;
+          errors.bill = result.error;
+          errors.finance = result.error;
+          return;
+        }
+        const rows = asRecords(result.data.orders);
+        const rechargePending = orderPendingItems("recharge", rows);
+        const billPending = orderPendingItems("bill", rows);
+        const financePending = orderPendingItems("finance", rows);
+        counts.recharge = countFromSplitPayload(
+          result.data,
+          "opsRechargeCounts",
+          rechargePending.length,
+        );
+        counts.bill = countFromSplitPayload(result.data, "billCounts", billPending.length);
+        counts.finance = countFromSplitPayload(
+          result.data,
+          "financeCounts",
+          financePending.length,
+        );
+        const statusCounts = readAdminStatusCounts(result.data.counts);
+        rechargeAll =
+          statusCounts && statusCounts.all > rows.length ? statusCounts.all : rows.length;
+        items.push(...rechargePending, ...billPending, ...financePending);
+      } catch {
+        errors.recharge = "Could not load pending orders.";
+        errors.bill = "Could not load pending orders.";
+        errors.finance = "Could not load pending orders.";
+      }
+    })(),
+  ]);
 
   return { counts, errors, items, rechargeAll };
 }
