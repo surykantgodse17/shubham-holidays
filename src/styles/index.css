@@ -4057,7 +4057,14 @@ p {
   .page-admin-ops .admin-section-tabs {
     width: 100%;
     box-sizing: border-box;
-    padding-right: 2rem;
+    padding-right: 0;
+  }
+
+  .page-admin-ops .admin-ops-wallet-break {
+    display: block;
+    flex-basis: 100%;
+    width: 0;
+    height: 0;
   }
 
   .page-admin-ops .admin-section-tab {
@@ -4066,10 +4073,37 @@ p {
   }
 }
 
-/* Narrow or short phones: keep the tab column left of Support. */
-@media (max-width: 380px), (max-width: 640px) and (max-height: 760px) {
+.admin-ops-wallet-break {
+  display: none;
+}
+
+/* Narrow phones: keep every Operations tab left of Support. */
+@media (max-width: 380px) {
+  .page-admin-ops .page-hero {
+    padding-top: 0.7rem;
+  }
+
+  .page-admin-ops .page-hero h1 {
+    margin-bottom: 0.2rem;
+  }
+
+  .page-admin-ops form.panel {
+    padding: 0.85rem 1rem;
+  }
+
+  .page-admin-ops .admin-ops-panel {
+    margin-top: 0.45rem;
+  }
+}
+
+/* Short narrow phones: keep the tab column left of Support. */
+@media (max-width: 380px) and (max-height: 819px) {
   .page-admin-ops .admin-section-tabs {
     padding-right: 8.75rem;
+  }
+
+  .page-admin-ops .admin-ops-wallet-break {
+    display: none;
   }
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -389,8 +389,11 @@ export function AdminHub() {
                   const selected = tab === t.id;
                   const section = t.id === "wallet" ? null : t.id;
                   return (
+                    <Fragment key={t.id}>
+                    {t.id === "wallet" ? (
+                      <span className="admin-ops-wallet-break" aria-hidden="true" />
+                    ) : null}
                     <div
-                      key={t.id}
                       className={`admin-section-tab${selected ? " is-on" : ""}`}
                     >
                       <button
@@ -413,6 +416,7 @@ export function AdminHub() {
                         />
                       ) : null}
                     </div>
+                    </Fragment>
                   );
                 })}
               </div>
