@@ -1,8 +1,8 @@
 /**
  * Bill Payment TEST MODE switch (Mainnet 02).
  *
- * true  — Fetch Bill returns a dummy bill; customer types the amount.
- *         Real Pay2All bill fetch and bill payment are skipped.
+ * true  — Bill Payment uses a local catalog and dummy bill. Customer types the amount.
+ *         Pay2All is not called for bill list, biller fields, fetch, pay, or wallet.
  * false — restore real Pay2All POST /bbps/fetch and POST /bbps/pay.
  *
  * Recharge (mobile, DTH, FASTag) does not use this flag.

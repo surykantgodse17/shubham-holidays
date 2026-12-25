@@ -15,15 +15,17 @@ export {
 
 import {
   isBillPaymentTestMode,
+  isFastagBillRequest,
   testModeBbpsBillerDetails,
   testModeBbpsBillers,
   testModeBbpsMenu,
 } from "../src/lib/billPaymentTestMode.js";
 
-export function testModeBbpsGet(purpose, { category, billerId, pay2allOn } = {}) {
+export function testModeBbpsGet(purpose, { category, billerId } = {}) {
   if (!isBillPaymentTestMode()) return null;
+  // FASTag stays on the live Pay2All catalog. Bill Payment does not.
+  if (isFastagBillRequest({ category })) return null;
   if (purpose === "bbps-menu" || purpose === "bbps-categories") {
-    if (pay2allOn) return null;
     const menu = testModeBbpsMenu({ includeFastag: true, fastagAvailable: false });
     if (purpose === "bbps-categories") {
       return {
@@ -37,19 +39,11 @@ export function testModeBbpsGet(purpose, { category, billerId, pay2allOn } = {})
     return menu;
   }
   if (purpose === "bbps-billers") {
-    const cat = String(category || "")
-      .trim()
-      .toLowerCase();
-    if (cat === "fastag") return null;
-    if (pay2allOn) return null;
     return testModeBbpsBillers(category);
   }
   if (purpose === "bbps-biller") {
-    const id = String(billerId || "").trim();
-    if (id === "TEST-BOARD" || (!pay2allOn && id)) {
-      return testModeBbpsBillerDetails(id || "TEST-BOARD", category);
-    }
-    return null;
+    const id = String(billerId || "").trim() || "TEST-BOARD";
+    return testModeBbpsBillerDetails(id, category);
   }
   return null;
 }

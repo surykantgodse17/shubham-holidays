@@ -83,7 +83,7 @@ assert.ok(!insuranceDetails.params.some((p) => ["State", "Board", "Consumer Numb
 const creditCatalog = testModeBbpsGet("bbps-biller", {
   category: "credit-card",
   billerId: "TEST-BOARD",
-  pay2allOn: false,
+  pay2allOn: true,
 });
 assert.deepEqual(
   creditCatalog.params.map((p) => p.paramName),
@@ -93,19 +93,32 @@ assert.deepEqual(
 const electricityCatalog = testModeBbpsGet("bbps-biller", {
   category: "electricity",
   billerId: "TEST-BOARD",
-  pay2allOn: false,
+  pay2allOn: true,
 });
 assert.deepEqual(
   electricityCatalog.params.map((p) => p.paramName),
   ["State", "Board", "Consumer Number"],
 );
 
-assert.equal(testModeBbpsGet("bbps-billers", { category: "fastag", pay2allOn: false }), null);
-assert.ok(testModeBbpsGet("bbps-menu", { pay2allOn: false }));
-assert.equal(testModeBbpsGet("bbps-menu", { pay2allOn: true }), null);
+assert.equal(testModeBbpsGet("bbps-billers", { category: "fastag", pay2allOn: true }), null);
+assert.equal(testModeBbpsGet("bbps-biller", { category: "fastag", billerId: "HDFCFASTAG", pay2allOn: true }), null);
+assert.ok(testModeBbpsGet("bbps-menu", { pay2allOn: true }));
+assert.equal(testModeBbpsGet("bbps-menu", { pay2allOn: true }).categories.length, 11);
 assert.equal(
-  testModeBbpsGet("bbps-biller", { category: "credit-card", billerId: "LIVE-BANK", pay2allOn: true }),
-  null,
+  testModeBbpsGet("bbps-billers", { category: "loan-repayment", pay2allOn: true }).billers[0].billerId,
+  "TEST-BOARD",
+);
+assert.deepEqual(
+  testModeBbpsGet("bbps-biller", { category: "insurance", billerId: "LIVE-INSURER", pay2allOn: true }).params.map(
+    (p) => p.paramName,
+  ),
+  ["Policy Number"],
+);
+assert.deepEqual(
+  testModeBbpsGet("bbps-biller", { category: "loan-repayment", billerId: "LIVE-LENDER", pay2allOn: true }).params.map(
+    (p) => p.paramName,
+  ),
+  ["Loan Account Number"],
 );
 
 console.log("ok — bill payment test mode helpers");
