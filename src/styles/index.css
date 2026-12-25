@@ -4534,6 +4534,22 @@ p {
   color: var(--ink-muted);
 }
 
+.edu-biller-selected {
+  margin: 0.75rem 0 0.2rem;
+}
+
+.edu-biller-selected-name {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.edu-biller-selected-id {
+  margin: 0.15rem 0 0;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
 @media (min-width: 720px) {
   .edu-biller-overlay {
     align-items: center;

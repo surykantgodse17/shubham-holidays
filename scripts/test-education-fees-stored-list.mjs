@@ -5,6 +5,8 @@
 import assert from "node:assert/strict";
 import {
   isEducationFeesCategory,
+  isStoredEducationFeesBiller,
+  storedEducationFeesBillerDetails,
   storedEducationFeesBillers,
 } from "../server/educationFeesBillers.js";
 import { BILL_PAYMENT_TEST_MODE } from "../src/lib/billPaymentTestMode.js";
@@ -31,5 +33,14 @@ assert.equal(
 
 const ids = new Set(stored.billers.map((row) => row.billerId));
 assert.equal(ids.size, 20000);
+
+const details = storedEducationFeesBillerDetails("EDU001861BIH01");
+assert.equal(details.ok, true);
+assert.equal(details.stored, true);
+assert.equal(details.billerName, "A A M Childrens Academy");
+assert.equal(details.billerId, "EDU001861BIH01");
+assert.deepEqual(details.params, []);
+assert.equal(isStoredEducationFeesBiller("EDU001861BIH01"), true);
+assert.equal(isStoredEducationFeesBiller("NOT-A-SCHOOL"), false);
 
 console.log("ok — education fees stored list");

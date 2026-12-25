@@ -207,6 +207,15 @@ export function BillPayment({
       setFetched(null);
       return;
     }
+    if (categorySlug === "education-fees") {
+      setDetails(null);
+      setDetailsLoading(false);
+      setParamValues({});
+      setFetched(null);
+      setTypedAmount("");
+      setTypedName("");
+      return;
+    }
     let cancelled = false;
     setDetailsLoading(true);
     setFetched(null);
@@ -745,6 +754,13 @@ export function BillPayment({
             )}
           </div>
           {billersError ? <p className="error-text">{billersError}</p> : null}
+
+          {categorySlug === "education-fees" && selectedBiller ? (
+            <div className="edu-biller-selected">
+              <p className="edu-biller-selected-name">{selectedBiller.billerName}</p>
+              <p className="edu-biller-selected-id">{selectedBiller.billerId}</p>
+            </div>
+          ) : null}
 
           {detailsLoading ? <p className="pay-note">Loading biller fields…</p> : null}
           {details && !details.ok ? <p className="error-text">{details.error}</p> : null}

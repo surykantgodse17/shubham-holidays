@@ -45,3 +45,28 @@ export function storedEducationFeesBillers() {
     stored: true,
   };
 }
+
+/** Saved school identity only. Does not call Pay2All and does not invent form fields. */
+export function storedEducationFeesBillerDetails(billerId) {
+  const id = String(billerId || "").trim();
+  const hit = storedEducationFeesBillers().billers.find((row) => row.billerId === id);
+  if (!hit) {
+    return { ok: false, stored: true, error: "Biller details unavailable." };
+  }
+  return {
+    ok: true,
+    stored: true,
+    billerId: hit.billerId,
+    billerName: hit.billerName,
+    params: [],
+    fetchRequirement: "",
+    paymentBy: "",
+    walletAllowed: false,
+  };
+}
+
+export function isStoredEducationFeesBiller(billerId) {
+  const id = String(billerId || "").trim();
+  if (!id) return false;
+  return storedEducationFeesBillers().billers.some((row) => row.billerId === id);
+}

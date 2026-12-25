@@ -209,6 +209,16 @@ async function handleBbpsGet(purpose, url) {
       return Response.json(storedEducationFeesBillers());
     }
   }
+  if (purpose === "bbps-biller") {
+    const {
+      isEducationFeesCategory,
+      isStoredEducationFeesBiller,
+      storedEducationFeesBillerDetails,
+    } = await import("../../server/educationFeesBillers.js");
+    if (isEducationFeesCategory(category) || isStoredEducationFeesBiller(billerId)) {
+      return Response.json(storedEducationFeesBillerDetails(billerId));
+    }
+  }
   const testCatalog = testModeBbpsGet(purpose, { category, billerId, pay2allOn });
   if (testCatalog) {
     return Response.json(testCatalog);

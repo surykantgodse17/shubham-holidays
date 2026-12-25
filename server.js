@@ -878,6 +878,17 @@ async function createApp() {
             return;
           }
         }
+        if (purpose === "bbps-biller") {
+          const {
+            isEducationFeesCategory,
+            isStoredEducationFeesBiller,
+            storedEducationFeesBillerDetails,
+          } = await import("./server/educationFeesBillers.js");
+          if (isEducationFeesCategory(category) || isStoredEducationFeesBiller(billerId)) {
+            res.json(storedEducationFeesBillerDetails(billerId));
+            return;
+          }
+        }
         const testCatalog = testModeBbpsGet(purpose, {
           category,
           billerId,
