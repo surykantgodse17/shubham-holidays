@@ -148,7 +148,8 @@ function statusLabel(status: string, refundPending?: boolean) {
 }
 
 /**
- * Admin hub Recharge tab: Mobile + DTH history with status filters.
+ * Admin Recharge orders: Mobile, DTH, and FASTag.
+ * Utility bills and Finance stay on their Operations tabs.
  * Approve & Recharge only on PENDING (never on finished — no double recharge).
  */
 export function AdminRechargeOrders({
@@ -175,6 +176,9 @@ export function AdminRechargeOrders({
     }
   });
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  /** Standalone /admin/recharge-orders matches Operations Recharge: Mobile, DTH, FASTag. */
+  const splitFinanceOn = splitFinance || (!embedded && panel === "recharge");
+  const splitBillsOn = splitBills || (!embedded && panel === "recharge");
   const [serviceScopeState, setServiceScopeState] = useState<ServiceScope>("mobile");
   const [financeScopeState, setFinanceScopeState] = useState<FinanceScope>("loan-repayment");
   const [statusFilterState, setStatusFilterState] = useState<StatusFilter>("all");
@@ -206,11 +210,11 @@ export function AdminRechargeOrders({
     if (panel === "finance") return orders.filter((o) => isFinanceAdminOrder(o));
     if (panel === "bill") return orders.filter((o) => isUtilityBillAdminOrder(o));
     return orders.filter((o) => {
-      if (splitFinance && isFinanceAdminOrder(o)) return false;
-      if (splitBills && isUtilityBillAdminOrder(o)) return false;
+      if (splitFinanceOn && isFinanceAdminOrder(o)) return false;
+      if (splitBillsOn && isUtilityBillAdminOrder(o)) return false;
       return true;
     });
-  }, [orders, panel, splitFinance, splitBills]);
+  }, [orders, panel, splitFinanceOn, splitBillsOn]);
   const byService = useMemo(() => {
     if (panel === "finance") {
       if (financeScope === "all") return panelOrders;
@@ -232,9 +236,9 @@ export function AdminRechargeOrders({
   const billCount = useMemo(
     () =>
       panelOrders.filter(
-        (o) => orderServiceType(o) === "bill" && !(splitFinance && isFinanceAdminOrder(o)),
+        (o) => orderServiceType(o) === "bill" && !(splitFinanceOn && isFinanceAdminOrder(o)),
       ).length,
-    [panelOrders, splitFinance],
+    [panelOrders, splitFinanceOn],
   );
   const fastagCount = useMemo(
     () => panelOrders.filter((o) => orderServiceType(o) === "fastag").length,
@@ -321,7 +325,7 @@ export function AdminRechargeOrders({
     setPay2allMode(String(data.pay2allMode || ""));
     setNotifyEnv(data.notifyEnv || data.env || null);
     const payload = data as Record<string, unknown>;
-    if (panel === "finance" || panel === "bill" || splitFinance || splitBills) {
+    if (panel === "finance" || panel === "bill" || splitFinanceOn || splitBillsOn) {
       const split = readAdminStatusCounts(
         panel === "finance"
           ? payload.financeCounts
@@ -333,8 +337,8 @@ export function AdminRechargeOrders({
         if (!isRechargeOrderPending(o.status)) return false;
         if (panel === "finance") return isFinanceAdminOrder(o);
         if (panel === "bill") return isUtilityBillAdminOrder(o);
-        if (splitFinance && isFinanceAdminOrder(o)) return false;
-        if (splitBills && isUtilityBillAdminOrder(o)) return false;
+        if (splitFinanceOn && isFinanceAdminOrder(o)) return false;
+        if (splitBillsOn && isUtilityBillAdminOrder(o)) return false;
         return true;
       }).length;
       onPendingCount?.(split ? split.pending : fallback);
@@ -346,7 +350,7 @@ export function AdminRechargeOrders({
         ),
       );
     }
-  }, [adminKey, keyProp, onPendingCount, panel, splitFinance, splitBills]);
+  }, [adminKey, keyProp, onPendingCount, panel, splitFinanceOn, splitBillsOn]);
 
   useEffect(() => {
     if (embedded && (keyProp || adminKey).trim()) {
@@ -438,8 +442,8 @@ export function AdminRechargeOrders({
           <h1>Recharge</h1>
           <p>
             {pay2allConfigured
-              ? "Mobile, DTH, Bill Payment, and FASTag. Verify Pi, then Approve. Until the recharge wallet is marked ready, Approve shows success and does not send the recharge. After that flag is on, Approve sends it once."
-              : "Mobile, DTH, Bill Payment, and FASTag. Enter Transaction ID, upload a screenshot, then mark Successful or Failed. Same admin key as flight tickets (FLIGHT_TICKET_ADMIN_KEY)."}
+              ? "Mobile, DTH, and FASTag. Verify Pi, then Approve. Until the recharge wallet is marked ready, Approve shows success and does not send the recharge. After that flag is on, Approve sends it once."
+              : "Mobile, DTH, and FASTag. Enter Transaction ID, upload a screenshot, then mark Successful or Failed. Same admin key as flight tickets (FLIGHT_TICKET_ADMIN_KEY)."}
           </p>
         </div>
       )}
@@ -549,7 +553,7 @@ export function AdminRechargeOrders({
                 >
                   DTH Recharge ({dthCount})
                 </button>
-                {splitBills ? null : (
+                {splitBillsOn ? null : (
                   <button
                     type="button"
                     role="tab"
@@ -656,17 +660,19 @@ export function AdminRechargeOrders({
               >
                 DTH Recharge ({dthCount})
               </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={serviceScope === "bill"}
-                onClick={() => {
-                  selectService("bill");
-                  selectStatus("all");
-                }}
-              >
-                Bill Payment ({billCount})
-              </button>
+              {splitBillsOn ? null : (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={serviceScope === "bill"}
+                  onClick={() => {
+                    selectService("bill");
+                    selectStatus("all");
+                  }}
+                >
+                  Bill Payment ({billCount})
+                </button>
+              )}
               <button
                 type="button"
                 role="tab"
@@ -679,6 +685,11 @@ export function AdminRechargeOrders({
                 FASTag ({fastagCount})
               </button>
             </div>
+            <p className="pay-note mt-085">
+              Utility bill orders:{" "}
+              <Link to="/admin">Operations Bill Payment</Link>. Finance orders:{" "}
+              <Link to="/admin">Operations Finance</Link>.
+            </p>
           </>
         )}
 
