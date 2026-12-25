@@ -108,6 +108,8 @@ const cats = await pay2allBbpsCategories({}, { fetchImpl });
 assert.equal(cats.ok, true);
 assert.ok(cats.categories.some((c) => c.billerSlug === "electricity"));
 assert.ok(cats.categories.some((c) => c.billerSlug === "credit-card" && c.name === "Credit Card"));
+assert.ok(cats.categories.some((c) => c.billerSlug === "loan-repayment" && c.name === "Loan Repayment"));
+assert.ok(cats.categories.some((c) => c.billerSlug === "insurance" && c.name === "Insurance"));
 assert.ok(cats.categories.some((c) => c.billerSlug === "fastag"));
 ok("BBPS categories mock");
 
@@ -120,6 +122,16 @@ assert.equal(creditMenu.liveSlug, "credit-card");
 assert.equal(creditMenu.liveName, "Credit Card");
 ok("BBPS menu includes credit card bill category");
 
+const loanMenu = menu.categories.find((c) => c.slug === "loan-repayment");
+assert.ok(loanMenu);
+assert.equal(loanMenu.available, true);
+assert.equal(loanMenu.liveSlug, "loan-repayment");
+const insuranceMenu = menu.categories.find((c) => c.slug === "insurance");
+assert.ok(insuranceMenu);
+assert.equal(insuranceMenu.available, true);
+assert.equal(insuranceMenu.liveSlug, "insurance");
+ok("BBPS menu includes loan repayment and insurance");
+
 const billers = await pay2allBbpsBillers({ category: "electricity" }, { fetchImpl });
 assert.equal(billers.ok, true);
 assert.ok(billers.billers.length >= 1);
@@ -130,6 +142,16 @@ assert.equal(creditBillers.ok, true);
 assert.ok(creditBillers.billers.length >= 1);
 assert.ok(creditBillers.billers.every((b) => String(b.billerId).startsWith("MOCK-CREDIT-CARD")));
 ok("BBPS credit card billers mock");
+
+const loanBillers = await pay2allBbpsBillers({ category: "loan-repayment" }, { fetchImpl });
+assert.equal(loanBillers.ok, true);
+assert.ok(loanBillers.billers.length >= 1);
+ok("BBPS loan repayment billers mock");
+
+const insuranceBillers = await pay2allBbpsBillers({ category: "insurance" }, { fetchImpl });
+assert.equal(insuranceBillers.ok, true);
+assert.ok(insuranceBillers.billers.length >= 1);
+ok("BBPS insurance billers mock");
 
 const resolvedCredit = resolveCategorySlug("credit-card", [
   { name: "Fleet Card Recharge", billerSlug: "fleet-card-recharge" },

@@ -1,4 +1,6 @@
 /** Bill Payment menu — matches Pay2All BBPS category slugs when available. */
+import type { MessageKey } from "../i18n/messages";
+
 export type BillCategorySlug =
   | "broadband-postpaid"
   | "gas"
@@ -8,6 +10,8 @@ export type BillCategorySlug =
   | "mobile-postpaid"
   | "lpg-gas"
   | "water"
+  | "loan-repayment"
+  | "insurance"
   | "credit-card";
 
 export type BillCategory = {
@@ -25,6 +29,8 @@ export const BILL_CATEGORIES: BillCategory[] = [
   { slug: "mobile-postpaid", label: "Mobile Postpaid", short: "Mobile Postpaid" },
   { slug: "lpg-gas", label: "LPG Gas", short: "LPG" },
   { slug: "water", label: "Water", short: "Water" },
+  { slug: "loan-repayment", label: "Loan Repayment", short: "Loan" },
+  { slug: "insurance", label: "Insurance", short: "Insurance" },
   { slug: "credit-card", label: "Credit Card", short: "Credit Card" },
 ];
 
@@ -34,3 +40,64 @@ export function billCategoryBySlug(slug: string | undefined): BillCategory | nul
   const s = String(slug || "").trim().toLowerCase();
   return BILL_CATEGORIES.find((c) => c.slug === s) || null;
 }
+
+export type BillMenuItem = {
+  id: string;
+  to: string;
+  label: string;
+  navKey: MessageKey;
+  /** Set when this item opens a BBPS bill flow. */
+  billSlug?: BillCategorySlug;
+};
+
+export type BillMenuGroup = {
+  id: "recharge" | "utility" | "finance";
+  label: string;
+  navKey: MessageKey;
+  items: BillMenuItem[];
+};
+
+function billItem(slug: BillCategorySlug, label: string, navKey: MessageKey): BillMenuItem {
+  return { id: slug, to: `/bills/${slug}`, label, navKey, billSlug: slug };
+}
+
+/** Same groups and items on the hub, nav submenu, and home category control. */
+export const BILL_MENU_GROUPS: BillMenuGroup[] = [
+  {
+    id: "recharge",
+    label: "Recharge",
+    navKey: "nav.billsGroupRecharge",
+    items: [
+      { id: "mobile-prepaid", to: "/recharge", label: "Mobile Prepaid", navKey: "nav.billsMobilePrepaid" },
+      { id: "dth", to: "/recharge/dth", label: "DTH", navKey: "nav.billsDth" },
+      { id: "fastag", to: "/recharge/fastag", label: "Fastag", navKey: "nav.billsFastag" },
+    ],
+  },
+  {
+    id: "utility",
+    label: "Utility Bills",
+    navKey: "nav.billsGroupUtility",
+    items: [
+      billItem("broadband-postpaid", "Broadband Postpaid", "nav.billsBroadband"),
+      billItem("gas", "Gas", "nav.billsGas"),
+      billItem("electricity", "Electricity", "nav.billsElectricity"),
+      billItem("cable-tv", "Cable TV", "nav.billsCable"),
+      billItem("landline-postpaid", "Landline Postpaid", "nav.billsLandline"),
+      billItem("mobile-postpaid", "Mobile Postpaid", "nav.billsMobilePostpaid"),
+      billItem("lpg-gas", "LPG Gas", "nav.billsLpg"),
+      billItem("water", "Water", "nav.billsWater"),
+    ],
+  },
+  {
+    id: "finance",
+    label: "Finance",
+    navKey: "nav.billsGroupFinance",
+    items: [
+      billItem("loan-repayment", "Loan Repayment", "nav.billsLoan"),
+      billItem("insurance", "Insurance", "nav.billsInsurance"),
+      billItem("credit-card", "Credit Card", "nav.billsCreditCard"),
+    ],
+  },
+];
+
+export const BILL_MENU_ITEMS: BillMenuItem[] = BILL_MENU_GROUPS.flatMap((g) => g.items);

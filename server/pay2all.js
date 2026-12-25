@@ -45,6 +45,8 @@ export const BILL_PAYMENT_CATEGORIES = [
   { slug: "mobile-postpaid", label: "Mobile Postpaid", aliases: ["mobile postpaid", "postpaid"] },
   { slug: "lpg-gas", label: "LPG Gas", aliases: ["lpg gas", "lpg cylinder", "lpg"] },
   { slug: "water", label: "Water", aliases: ["water"] },
+  { slug: "loan-repayment", label: "Loan Repayment", aliases: ["loan repayment", "loan emi"] },
+  { slug: "insurance", label: "Insurance", aliases: ["insurance"] },
   { slug: "credit-card", label: "Credit Card", aliases: ["credit card", "credit card bill"] },
 ];
 
@@ -1000,6 +1002,8 @@ export function mockPay2allFetchFactory() {
           { name: "Landline Postpaid", billerSlug: "landline-postpaid" },
           { name: "Mobile Postpaid", billerSlug: "mobile-postpaid" },
           { name: "LPG Gas", billerSlug: "lpg-gas" },
+          { name: "Loan Repayment", billerSlug: "loan-repayment" },
+          { name: "Insurance", billerSlug: "insurance" },
           { name: "Credit Card", billerSlug: "credit-card" },
           { name: "FASTag", billerSlug: "fastag" },
         ],
