@@ -15,6 +15,7 @@ assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "bill", category: "elec
 assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "bill", category: "credit-card" }), true);
 assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "bill", category: "loan-repayment" }), true);
 assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "bill", category: "insurance" }), true);
+assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "bill", category: "education-fees" }), true);
 assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "fastag", category: "fastag" }), true);
 assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "mobile" }), true);
 assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "dth" }), true);

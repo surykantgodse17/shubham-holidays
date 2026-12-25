@@ -25,6 +25,7 @@ export type MessageKey =
   | "nav.billsLoan"
   | "nav.billsInsurance"
   | "nav.billsCreditCard"
+  | "nav.billsEducation"
   | "nav.packages"
   | "nav.explore"
   | "nav.bookings"
@@ -129,6 +130,7 @@ const en: Dictionary = {
   "nav.billsLoan": "Loan Repayment",
   "nav.billsInsurance": "Insurance",
   "nav.billsCreditCard": "Credit Card",
+  "nav.billsEducation": "Education Fees",
   "nav.packages": "Packages",
   "nav.explore": "Explore",
   "nav.bookings": "My bookings",
@@ -234,6 +236,7 @@ const mr: Dictionary = {
   "nav.billsLoan": "कर्ज परतफेड",
   "nav.billsInsurance": "विमा",
   "nav.billsCreditCard": "क्रेडिट कार्ड",
+  "nav.billsEducation": "शिक्षण शुल्क",
   "nav.packages": "पॅकेजेस",
   "nav.explore": "एक्सप्लोर",
   "nav.bookings": "माझ्या बुकिंग्ज",
@@ -339,6 +342,7 @@ const hi: Dictionary = {
   "nav.billsLoan": "ऋण चुकौती",
   "nav.billsInsurance": "बीमा",
   "nav.billsCreditCard": "क्रेडिट कार्ड",
+  "nav.billsEducation": "शिक्षा शुल्क",
   "nav.packages": "पैकेज",
   "nav.explore": "एक्सप्लोर",
   "nav.bookings": "मेरी बुकिंग",

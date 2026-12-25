@@ -5,7 +5,7 @@ import { fetchBbpsMenu, type BbpsMenuItem } from "../lib/bbpsApi";
 
 /**
  * Bill Payment menu — utility bills only.
- * Finance (Loan Repayment, Insurance, Credit Card) is a separate top menu.
+ * Finance (Loan Repayment, Insurance, Credit Card, Education Fees) is a separate top menu.
  * Mobile Prepaid, DTH, and Fastag stay on the existing Recharge flows.
  */
 export function BillPaymentHub() {

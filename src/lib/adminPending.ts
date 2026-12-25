@@ -82,7 +82,7 @@ export function isRechargeOrderPending(status: unknown): boolean {
   return s === "PENDING" || s === "PROVIDER_PENDING";
 }
 
-/** Loan Repayment, Insurance, and Credit Card bills belong to Admin Finance. */
+/** Loan Repayment, Insurance, Credit Card, and Education Fees bills belong to Admin Finance. */
 export function isFinanceAdminOrder(row: {
   serviceType?: unknown;
   bbpsCategory?: unknown;
@@ -132,6 +132,7 @@ function rechargeServiceLabel(serviceType: string, bbpsCategory = ""): string {
     if (category === "loan-repayment") return "Loan Repayment";
     if (category === "insurance") return "Insurance";
     if (category === "credit-card") return "Credit Card";
+    if (category === "education-fees") return "Education Fees";
     return "Bill";
   }
   if (s === "fastag") return "FASTag";

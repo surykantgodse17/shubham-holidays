@@ -12,7 +12,7 @@ import {
 import { TriplePrice } from "../components/TriplePrice";
 
 type ServiceFilter = "mobile" | "dth" | "bill" | "fastag";
-type FinanceFilter = "loan-repayment" | "insurance" | "credit-card";
+type FinanceFilter = "loan-repayment" | "insurance" | "credit-card" | "education-fees";
 type StatusFilter = "all" | "pending" | "success" | "failed";
 type AdminPanel = "recharge" | "bill" | "finance";
 
@@ -61,7 +61,7 @@ function financeCategory(o: AdminOrder): FinanceFilter | "" {
   const slug = String(o.bbpsCategory || "")
     .trim()
     .toLowerCase();
-  if (slug === "loan-repayment" || slug === "insurance" || slug === "credit-card") return slug;
+  if (slug === "loan-repayment" || slug === "insurance" || slug === "credit-card" || slug === "education-fees") return slug;
   return "";
 }
 
@@ -73,6 +73,7 @@ function serviceTypeLabel(st: string) {
   if (s === "loan-repayment") return "Loan Repayment";
   if (s === "insurance") return "Insurance";
   if (s === "credit-card") return "Credit Card";
+  if (s === "education-fees") return "Education Fees";
   if (s === "finance") return "Finance";
   return "Mobile";
 }
@@ -113,7 +114,7 @@ type FinanceScope = "all" | FinanceFilter;
 type Props = {
   adminKey?: string;
   embedded?: boolean;
-  /** Finance panel lists Loan Repayment, Insurance, and Credit Card. Bill panel lists utility bills. */
+  /** Finance panel lists Loan Repayment, Insurance, Credit Card, and Education Fees. Bill panel lists utility bills. */
   panel?: AdminPanel;
   /** Hub Recharge: hide Finance bills so they are operated on the Finance tab. */
   splitFinance?: boolean;
@@ -254,6 +255,10 @@ export function AdminRechargeOrders({
   );
   const creditCardCount = useMemo(
     () => panelOrders.filter((o) => financeCategory(o) === "credit-card").length,
+    [panelOrders],
+  );
+  const educationFeesCount = useMemo(
+    () => panelOrders.filter((o) => financeCategory(o) === "education-fees").length,
     [panelOrders],
   );
   const statusCounts = useMemo(() => {
@@ -527,6 +532,17 @@ export function AdminRechargeOrders({
                   }}
                 >
                   Credit Card ({creditCardCount})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={financeScope === "education-fees"}
+                  onClick={() => {
+                    selectFinance("education-fees");
+                    selectStatus("all");
+                  }}
+                >
+                  Education Fees ({educationFeesCount})
                 </button>
               </div>
             ) : (
