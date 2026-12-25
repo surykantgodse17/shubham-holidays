@@ -124,7 +124,7 @@ export function BillPayment({
 
   const pageEyebrow = eyebrow || (isFastag ? "Recharge" : "Bill Payment");
   const pageTitle = title || categoryMeta?.label || "Bill Payment";
-  const billTestMode = isBillPaymentTestMode() && !isFastag;
+  const billTestMode = isBillPaymentTestMode();
 
   const [step, setStep] = useState<Step>("form");
   const [billers, setBillers] = useState<BbpsBiller[]>([]);
@@ -288,7 +288,6 @@ export function BillPayment({
     return (
       <div className="page">
         <div className="shell page-hero">
-          {billTestMode ? <p className="test-mode-label">TEST MODE</p> : null}
           <span className="eyebrow">Bill Payment</span>
           <h1>Category not found</h1>
           <p>
@@ -506,7 +505,6 @@ export function BillPayment({
     return (
       <div className="page">
         <div className="shell page-hero">
-          {billTestMode ? <p className="test-mode-label">TEST MODE</p> : null}
           <span className="eyebrow">{pageEyebrow}</span>
           <h1>Payment verification</h1>
           <PaymentProcessingNote />
@@ -556,7 +554,6 @@ export function BillPayment({
     return (
       <div className="page">
         <div className="shell page-hero">
-          {billTestMode ? <p className="test-mode-label">TEST MODE</p> : null}
           <span className="eyebrow">{pageEyebrow}</span>
           <h1>{isFastag ? "FASTag Successful" : "Bill Paid"}</h1>
           <p>Order No. {order.orderNo}</p>
@@ -597,7 +594,6 @@ export function BillPayment({
     return (
       <div className="page">
         <div className="shell page-hero">
-          {billTestMode ? <p className="test-mode-label">TEST MODE</p> : null}
           <span className="eyebrow">{pageEyebrow}</span>
           <h1>Payment failed</h1>
           <p>
@@ -626,7 +622,6 @@ export function BillPayment({
     return (
       <div className="page">
         <div className="shell page-hero">
-          {billTestMode ? <p className="test-mode-label">TEST MODE</p> : null}
           <span className="eyebrow">{pageEyebrow}</span>
           <h1>Pay with Pi</h1>
           <p>
@@ -695,7 +690,6 @@ export function BillPayment({
   return (
     <div className="page">
       <div className="shell page-hero">
-        {billTestMode ? <p className="test-mode-label">TEST MODE</p> : null}
         <span className="eyebrow">{pageEyebrow}</span>
         <h1>{pageTitle}</h1>
         <p>

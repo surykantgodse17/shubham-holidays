@@ -37,3 +37,26 @@ export function testModeBbpsMenu(opts?: {
 export function testModeBbpsBillers(category?: string): unknown;
 
 export function testModeBbpsBillerDetails(billerId?: string, category?: string): unknown;
+
+export function testModeRechargeCircles(): {
+  ok: true;
+  circles: { circleId: number; name: string }[];
+  count: number;
+};
+
+export function testModeRechargePlans(opts?: {
+  providerId?: string | number;
+  circleId?: string | number | null;
+}): {
+  ok: boolean;
+  plans: {
+    id: string;
+    amount: number;
+    validity: string;
+    description: string;
+    data: string;
+    category: string;
+  }[];
+  categories: string[];
+  count: number;
+};

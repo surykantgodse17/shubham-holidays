@@ -10,6 +10,8 @@ import {
   testModeBbpsBillerDetails,
   testModeBbpsBillers,
   testModeBbpsMenu,
+  testModeRechargeCircles,
+  testModeRechargePlans,
 } from "../src/lib/billPaymentTestMode.js";
 import { testModeBbpsGet } from "../server/billPaymentTestMode.js";
 
@@ -18,7 +20,9 @@ assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "bill", category: "elec
 assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "bill", category: "credit-card" }), true);
 assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "bill", category: "loan-repayment" }), true);
 assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "bill", category: "insurance" }), true);
-assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "fastag", category: "fastag" }), false);
+assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "fastag", category: "fastag" }), true);
+assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "mobile" }), true);
+assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "dth" }), true);
 assert.equal(shouldSkipPay2allBillNetwork({}), true);
 
 const dummy = dummyBbpsFetchResult();
@@ -100,8 +104,27 @@ assert.deepEqual(
   ["State", "Board", "Consumer Number"],
 );
 
-assert.equal(testModeBbpsGet("bbps-billers", { category: "fastag", pay2allOn: true }), null);
-assert.equal(testModeBbpsGet("bbps-biller", { category: "fastag", billerId: "HDFCFASTAG", pay2allOn: true }), null);
+assert.equal(
+  testModeBbpsGet("bbps-billers", { category: "fastag", pay2allOn: true }).billers[0].billerId,
+  "TEST-BOARD",
+);
+assert.deepEqual(
+  testModeBbpsGet("bbps-biller", { category: "fastag", billerId: "TEST-BOARD", pay2allOn: true }).params.map(
+    (p) => p.paramName,
+  ),
+  ["Vehicle Number"],
+);
+const circles = testModeRechargeCircles();
+assert.equal(circles.ok, true);
+assert.ok(circles.circles.some((c) => /maharashtra/i.test(c.name)));
+const mobilePlans = testModeRechargePlans({ providerId: 2, circleId: 1 });
+assert.equal(mobilePlans.ok, true);
+assert.ok(mobilePlans.plans.length > 0);
+assert.equal(mobilePlans.providerId, 2);
+const dthPlans = testModeRechargePlans({ providerId: 5 });
+assert.equal(dthPlans.ok, true);
+assert.ok(dthPlans.plans.length > 0);
+assert.equal(dthPlans.type, "dth");
 assert.ok(testModeBbpsGet("bbps-menu", { pay2allOn: true }));
 assert.equal(testModeBbpsGet("bbps-menu", { pay2allOn: true }).categories.length, 11);
 assert.equal(

@@ -1,5 +1,5 @@
 /**
- * Server helpers for Bill Payment TEST MODE.
+ * Server helpers for Bill Payment and Recharge TEST MODE.
  * The on/off switch is BILL_PAYMENT_TEST_MODE in src/lib/billPaymentTestMode.js.
  */
 export {
@@ -11,11 +11,12 @@ export {
   testModeBbpsBillerDetails,
   testModeBbpsBillers,
   testModeBbpsMenu,
+  testModeRechargeCircles,
+  testModeRechargePlans,
 } from "../src/lib/billPaymentTestMode.js";
 
 import {
   isBillPaymentTestMode,
-  isFastagBillRequest,
   testModeBbpsBillerDetails,
   testModeBbpsBillers,
   testModeBbpsMenu,
@@ -23,8 +24,6 @@ import {
 
 export function testModeBbpsGet(purpose, { category, billerId } = {}) {
   if (!isBillPaymentTestMode()) return null;
-  // FASTag stays on the live Pay2All catalog. Bill Payment does not.
-  if (isFastagBillRequest({ category })) return null;
   if (purpose === "bbps-menu" || purpose === "bbps-categories") {
     const menu = testModeBbpsMenu({ includeFastag: true, fastagAvailable: false });
     if (purpose === "bbps-categories") {
