@@ -11,12 +11,8 @@ export type MessageKey =
   | "nav.rechargeFastag"
   | "nav.bills"
   | "nav.billsAll"
-  | "nav.billsGroupRecharge"
   | "nav.billsGroupUtility"
   | "nav.billsGroupFinance"
-  | "nav.billsMobilePrepaid"
-  | "nav.billsDth"
-  | "nav.billsFastag"
   | "nav.billsElectricity"
   | "nav.billsWater"
   | "nav.billsGas"
@@ -118,12 +114,8 @@ const en: Dictionary = {
   "nav.rechargeFastag": "FASTag",
   "nav.bills": "Bill Payment",
   "nav.billsAll": "All categories",
-  "nav.billsGroupRecharge": "Recharge",
   "nav.billsGroupUtility": "Utility Bills",
   "nav.billsGroupFinance": "Finance",
-  "nav.billsMobilePrepaid": "Mobile Prepaid",
-  "nav.billsDth": "DTH",
-  "nav.billsFastag": "Fastag",
   "nav.billsElectricity": "Electricity",
   "nav.billsWater": "Water",
   "nav.billsGas": "Gas",
@@ -226,12 +218,8 @@ const mr: Dictionary = {
   "nav.rechargeFastag": "FASTag",
   "nav.bills": "बिल पेमेंट",
   "nav.billsAll": "सर्व श्रेणी",
-  "nav.billsGroupRecharge": "रिचार्ज",
   "nav.billsGroupUtility": "युटिलिटी बिले",
   "nav.billsGroupFinance": "वित्त",
-  "nav.billsMobilePrepaid": "मोबाइल प्रीपेड",
-  "nav.billsDth": "DTH",
-  "nav.billsFastag": "FASTag",
   "nav.billsElectricity": "वीज",
   "nav.billsWater": "पाणी",
   "nav.billsGas": "गॅस",
@@ -334,12 +322,8 @@ const hi: Dictionary = {
   "nav.rechargeFastag": "FASTag",
   "nav.bills": "बिल पेमेंट",
   "nav.billsAll": "सभी श्रेणियाँ",
-  "nav.billsGroupRecharge": "रिचार्ज",
   "nav.billsGroupUtility": "यूटिलिटी बिल",
   "nav.billsGroupFinance": "वित्त",
-  "nav.billsMobilePrepaid": "मोबाइल प्रीपेड",
-  "nav.billsDth": "DTH",
-  "nav.billsFastag": "Fastag",
   "nav.billsElectricity": "बिजली",
   "nav.billsWater": "पानी",
   "nav.billsGas": "गैस",

@@ -148,7 +148,6 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
                     <NavLink
                       key={item.id}
                       to={item.to}
-                      end={item.to === "/recharge"}
                       role="menuitem"
                       className="nav-sublink"
                       onClick={closeAll}

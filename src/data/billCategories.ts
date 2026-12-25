@@ -51,7 +51,7 @@ export type BillMenuItem = {
 };
 
 export type BillMenuGroup = {
-  id: "recharge" | "utility" | "finance";
+  id: "utility" | "finance";
   label: string;
   navKey: MessageKey;
   items: BillMenuItem[];
@@ -63,16 +63,6 @@ function billItem(slug: BillCategorySlug, label: string, navKey: MessageKey): Bi
 
 /** Same groups and items on the hub, nav submenu, and home category control. */
 export const BILL_MENU_GROUPS: BillMenuGroup[] = [
-  {
-    id: "recharge",
-    label: "Recharge",
-    navKey: "nav.billsGroupRecharge",
-    items: [
-      { id: "mobile-prepaid", to: "/recharge", label: "Mobile Prepaid", navKey: "nav.billsMobilePrepaid" },
-      { id: "dth", to: "/recharge/dth", label: "DTH", navKey: "nav.billsDth" },
-      { id: "fastag", to: "/recharge/fastag", label: "Fastag", navKey: "nav.billsFastag" },
-    ],
-  },
   {
     id: "utility",
     label: "Utility Bills",
@@ -99,5 +89,3 @@ export const BILL_MENU_GROUPS: BillMenuGroup[] = [
     ],
   },
 ];
-
-export const BILL_MENU_ITEMS: BillMenuItem[] = BILL_MENU_GROUPS.flatMap((g) => g.items);
