@@ -145,9 +145,6 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
               {t("nav.bills")}
             </button>
             <div className="nav-submenu nav-submenu-bills" role="menu" aria-label={t("nav.bills")}>
-              <NavLink to="/bills" end role="menuitem" className="nav-sublink nav-sublink-all" onClick={closeAll}>
-                {t("nav.billsAll")}
-              </NavLink>
               <div className="nav-bill-items">
                 {billItems.map((item) => (
                   <NavLink

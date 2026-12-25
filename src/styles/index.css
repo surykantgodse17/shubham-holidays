@@ -809,11 +809,6 @@ p {
   gap: 0.35rem;
 }
 
-.nav-item-bills .nav-sublink-all {
-  text-align: center;
-  font-weight: 750;
-}
-
 .nav-link-finance {
   color: var(--sea-deep);
   background: #dff0f2;
