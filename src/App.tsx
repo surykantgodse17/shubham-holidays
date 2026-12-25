@@ -64,7 +64,10 @@ function AppChrome() {
         <Route path="/admin" element={<AdminHub />} />
         <Route path="/admin/flight-tickets" element={<AdminFlightTickets />} />
         <Route path="/admin/hotel-orders" element={<AdminHotelOrders />} />
-        <Route path="/admin/recharge-orders" element={<AdminRechargeOrders />} />
+        <Route
+          path="/admin/recharge-orders"
+          element={<AdminRechargeOrders splitBills splitFinance />}
+        />
         <Route path="/contact" element={<Contact />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
