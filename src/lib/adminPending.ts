@@ -20,7 +20,7 @@ export type AdminPendingSnapshot = {
   counts: Record<AdminSection, number | null>;
   errors: Partial<Record<AdminSection, string>>;
   items: PendingItem[];
-  /** Recharge orders across mobile, DTH, and FASTag. */
+  /** Operations All services: mobile, DTH, FASTag, Bill Payment, and Finance. */
   rechargeAll: number | null;
 };
 
@@ -304,10 +304,9 @@ export async function loadAdminPending(adminKey: string): Promise<AdminPendingSn
           "financeCounts",
           financePending.length,
         );
-        const opsCounts = readAdminStatusCounts(result.data.opsRechargeCounts);
-        const rechargeRows = rows.filter((row) => orderBelongsToSection("recharge", row));
+        const statusCounts = readAdminStatusCounts(result.data.counts);
         rechargeAll =
-          opsCounts && opsCounts.all > rechargeRows.length ? opsCounts.all : rechargeRows.length;
+          statusCounts && statusCounts.all > rows.length ? statusCounts.all : rows.length;
         items.push(...rechargePending, ...billPending, ...financePending);
       } catch {
         errors.recharge = "Could not load pending orders.";

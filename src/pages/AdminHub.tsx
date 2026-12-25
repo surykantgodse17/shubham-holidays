@@ -321,7 +321,7 @@ export function AdminHub() {
   }).join(" ");
 
   return (
-    <div className="page">
+    <div className="page page-admin-ops">
       <div className="shell page-hero">
         <span className="eyebrow">Admin</span>
         <h1>Operations</h1>
@@ -361,7 +361,7 @@ export function AdminHub() {
         </form>
 
         {unlocked && key ? (
-          <div className="mt-125">
+          <div className="mt-125 admin-ops-panel">
             <div className="admin-ops-bar" aria-busy={loading}>
               <Link to="/" className="btn btn-ghost admin-ops-home">
                 Home
