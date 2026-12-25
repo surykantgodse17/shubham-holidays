@@ -31,7 +31,7 @@ import {
   pay2allSubmitRecharge,
   providerIdForCompany,
 } from "./pay2all.js";
-import { shouldSkipPay2allBillNetwork } from "./billPaymentTestMode.js";
+import { isBillPaymentTestMode, shouldSkipPay2allBillNetwork } from "./billPaymentTestMode.js";
 
 export const RECHARGE_SCREENSHOT_MAX_BYTES = 1_800_000;
 
@@ -440,7 +440,16 @@ export async function getAdminWalletDashboard({ fetchImpl } = {}) {
     balance: null,
     currency: "INR",
   };
-  if (configured) {
+  if (configured && isBillPaymentTestMode()) {
+    balance = {
+      ok: false,
+      available: false,
+      message: "Wallet balance unavailable.",
+      organization: "",
+      balance: null,
+      currency: "INR",
+    };
+  } else if (configured) {
     try {
       const bal = await pay2allFetchBalance({}, { fetchImpl });
       balance = {
@@ -639,7 +648,7 @@ export async function submitPay2allForOrder(orderNo, { fetchImpl } = {}) {
       category: row.bbps_category,
     })
   ) {
-    const err = new Error("Bill payment provider submit is paused.");
+    const err = new Error("Provider submit is paused.");
     err.status = 409;
     throw err;
   }
@@ -757,6 +766,14 @@ export async function checkPay2allStatusForOrder(orderNo, { fetchImpl } = {}) {
   }
   const row = await loadOrderByNo(orderNo);
   const serviceType = normalizeServiceType(row.service_type || "mobile");
+  if (
+    shouldSkipPay2allBillNetwork({
+      serviceType,
+      category: row.bbps_category,
+    })
+  ) {
+    return mapRow(row, { includeAdmin: true });
+  }
   const clientId = row.pay2all_client_id || pay2allClientIdForOrder(row.order_no, serviceType);
   if (!row.pay2all_client_id) {
     await sql(

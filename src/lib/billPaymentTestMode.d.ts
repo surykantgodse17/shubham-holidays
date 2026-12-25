@@ -28,12 +28,3 @@ export function dummyBbpsFetchResult(): {
   additionalInfo: { name: string; value: string }[];
   testMode: true;
 };
-
-export function testModeBbpsMenu(opts?: {
-  includeFastag?: boolean;
-  fastagAvailable?: boolean;
-}): unknown;
-
-export function testModeBbpsBillers(category?: string): unknown;
-
-export function testModeBbpsBillerDetails(billerId?: string, category?: string): unknown;

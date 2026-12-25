@@ -1,11 +1,10 @@
 /**
- * Bill Payment TEST MODE switch (Mainnet 02).
+ * Bill Payment and Recharge TEST MODE switch (Mainnet 02).
  *
- * true  — Fetch Bill returns a dummy bill; customer types the amount.
- *         Real Pay2All bill fetch and bill payment are skipped.
- * false — restore real Pay2All POST /bbps/fetch and POST /bbps/pay.
- *
- * Recharge (mobile, DTH, FASTag) does not use this flag.
+ * true  — Catalog reads still use Pay2All: categories, billers, fields, circles, and plans.
+ *         Fetch, pay, status, and wallet stay blocked in the background. No wallet debit.
+ *         Customer pages do not show a TEST MODE label.
+ * false — restore real Pay2All fetch, pay, status, and wallet calls.
  *
  * To turn TEST MODE off later: set BILL_PAYMENT_TEST_MODE to false.
  */
@@ -32,9 +31,12 @@ export function isFastagBillRequest({ serviceType, category } = {}) {
   );
 }
 
-/** Dummy fetch / skip Pay2All pay only for Bill Payment, never FASTag. */
-export function shouldSkipPay2allBillNetwork(body = {}) {
-  return isBillPaymentTestMode() && !isFastagBillRequest(body);
+/**
+ * Skip Pay2All fetch, pay, status, and wallet while TEST MODE is on.
+ * Catalog reads (categories, billers, fields, circles, plans) still use Pay2All.
+ */
+export function shouldSkipPay2allBillNetwork(_body = {}) {
+  return isBillPaymentTestMode();
 }
 
 export function dummyBbpsFetchResult() {
@@ -53,153 +55,5 @@ export function dummyBbpsFetchResult() {
     referenceId: `TESTMODE-${Date.now()}`,
     additionalInfo: [],
     testMode: true,
-  };
-}
-
-const TEST_STATES = [
-  "Andhra Pradesh",
-  "Delhi",
-  "Gujarat",
-  "Karnataka",
-  "Maharashtra",
-  "Tamil Nadu",
-  "Uttar Pradesh",
-  "West Bengal",
-];
-
-const TEST_BOARDS = [
-  "State Electricity Board",
-  "City Power Board",
-  "Rural Electricity Board",
-];
-
-/** Local / unconfigured catalog so Bill Payment can run without Pay2All. */
-export function testModeBbpsMenu({ includeFastag = true, fastagAvailable = false } = {}) {
-  const categories = [
-    { slug: "broadband-postpaid", label: "Broadband Postpaid" },
-    { slug: "gas", label: "Gas" },
-    { slug: "electricity", label: "Electricity" },
-    { slug: "cable-tv", label: "Cable TV" },
-    { slug: "landline-postpaid", label: "Landline Postpaid" },
-    { slug: "mobile-postpaid", label: "Mobile Postpaid" },
-    { slug: "lpg-gas", label: "LPG Gas" },
-    { slug: "water", label: "Water" },
-    { slug: "loan-repayment", label: "Loan Repayment" },
-    { slug: "insurance", label: "Insurance" },
-    { slug: "credit-card", label: "Credit Card" },
-  ].map((c) => ({
-    slug: c.slug,
-    label: c.label,
-    available: true,
-    liveSlug: c.slug,
-    liveName: c.label,
-  }));
-  return {
-    ok: true,
-    statusId: 1,
-    message: "Bill payment menu.",
-    blocked: false,
-    blockReason: "",
-    categories,
-    fastag: includeFastag
-      ? {
-          slug: "fastag",
-          label: "FASTag",
-          available: Boolean(fastagAvailable),
-          liveSlug: fastagAvailable ? "fastag" : "",
-          liveName: fastagAvailable ? "FASTag" : "",
-        }
-      : null,
-    liveCategories: [],
-  };
-}
-
-export function testModeBbpsBillers(category) {
-  const cat = String(category || "").trim() || "electricity";
-  return {
-    ok: true,
-    statusId: 1,
-    message: "1 biller(s).",
-    category: cat,
-    title: cat,
-    billers: [{ billerId: "TEST-BOARD", billerName: "Test Board" }],
-    count: 1,
-  };
-}
-
-function billCategoryKey(category) {
-  return String(category || "")
-    .trim()
-    .toLowerCase();
-}
-
-function dummyField(paramName, dataType, minLength, maxLength) {
-  return {
-    paramName,
-    dataType,
-    optional: false,
-    minLength,
-    maxLength,
-    regex: "",
-    values: [],
-  };
-}
-
-const ELECTRICITY_DUMMY_PARAMS = [
-  {
-    paramName: "State",
-    dataType: "ALPHANUMERIC",
-    optional: false,
-    minLength: "2",
-    maxLength: "40",
-    regex: "",
-    values: TEST_STATES,
-  },
-  {
-    paramName: "Board",
-    dataType: "ALPHANUMERIC",
-    optional: false,
-    minLength: "2",
-    maxLength: "80",
-    regex: "",
-    values: TEST_BOARDS,
-  },
-  dummyField("Consumer Number", "NUMERIC", "5", "20"),
-];
-
-/** Dummy biller fields. Finance categories use live Pay2All field names, not electricity fields. */
-function dummyParamsForCategory(category) {
-  const cat = billCategoryKey(category);
-  if (cat === "credit-card") {
-    return [
-      dummyField("Last 4 Digits of Credit Card", "NUMERIC", "4", "4"),
-      dummyField("Registered Mobile No", "NUMERIC", "10", "10"),
-    ];
-  }
-  if (cat === "loan-repayment") {
-    // Live sample: 121 Finance Private Limited.
-    return [dummyField("Loan Account Number", "ALPHANUMERIC", "8", "35")];
-  }
-  if (cat === "insurance") {
-    // Live sample: Acko General Insurance Health.
-    return [dummyField("Policy Number", "ALPHANUMERIC", "10", "25")];
-  }
-  return ELECTRICITY_DUMMY_PARAMS;
-}
-
-export function testModeBbpsBillerDetails(billerId, category) {
-  const id = String(billerId || "TEST-BOARD").trim() || "TEST-BOARD";
-  return {
-    ok: true,
-    statusId: 1,
-    message: "Biller details.",
-    billerId: id,
-    billerName: "Test Board",
-    fetchRequirement: "MANDATORY",
-    params: dummyParamsForCategory(category),
-    paymentBy: "wallet",
-    walletAllowed: true,
-    walletLimit: null,
-    gatewayLimit: null,
   };
 }

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { BILL_MENU_GROUPS } from "../data/billCategories";
 import { fetchBbpsMenu, type BbpsMenuItem } from "../lib/bbpsApi";
-import { isBillPaymentTestMode } from "../lib/billPaymentTestMode";
 
 /**
  * Bill Payment menu — Utility Bills and Finance.
@@ -34,7 +33,6 @@ export function BillPaymentHub() {
   return (
     <div className="page">
       <div className="shell page-hero">
-        {isBillPaymentTestMode() ? <p className="test-mode-label">TEST MODE</p> : null}
         <span className="eyebrow">Bill Payment</span>
         <h1>Pay bills</h1>
         <p>
