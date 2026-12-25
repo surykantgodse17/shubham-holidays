@@ -11,6 +11,8 @@ export type MessageKey =
   | "nav.rechargeFastag"
   | "nav.bills"
   | "nav.billsAll"
+  | "nav.billsGroupUtility"
+  | "nav.billsGroupFinance"
   | "nav.billsElectricity"
   | "nav.billsWater"
   | "nav.billsGas"
@@ -19,6 +21,8 @@ export type MessageKey =
   | "nav.billsMobilePostpaid"
   | "nav.billsLandline"
   | "nav.billsCable"
+  | "nav.billsLoan"
+  | "nav.billsInsurance"
   | "nav.billsCreditCard"
   | "nav.packages"
   | "nav.explore"
@@ -110,6 +114,8 @@ const en: Dictionary = {
   "nav.rechargeFastag": "FASTag",
   "nav.bills": "Bill Payment",
   "nav.billsAll": "All categories",
+  "nav.billsGroupUtility": "Utility Bills",
+  "nav.billsGroupFinance": "Finance",
   "nav.billsElectricity": "Electricity",
   "nav.billsWater": "Water",
   "nav.billsGas": "Gas",
@@ -118,6 +124,8 @@ const en: Dictionary = {
   "nav.billsMobilePostpaid": "Mobile Postpaid",
   "nav.billsLandline": "Landline Postpaid",
   "nav.billsCable": "Cable TV",
+  "nav.billsLoan": "Loan Repayment",
+  "nav.billsInsurance": "Insurance",
   "nav.billsCreditCard": "Credit Card",
   "nav.packages": "Packages",
   "nav.explore": "Explore",
@@ -210,6 +218,8 @@ const mr: Dictionary = {
   "nav.rechargeFastag": "FASTag",
   "nav.bills": "बिल पेमेंट",
   "nav.billsAll": "सर्व श्रेणी",
+  "nav.billsGroupUtility": "युटिलिटी बिले",
+  "nav.billsGroupFinance": "वित्त",
   "nav.billsElectricity": "वीज",
   "nav.billsWater": "पाणी",
   "nav.billsGas": "गॅस",
@@ -218,6 +228,8 @@ const mr: Dictionary = {
   "nav.billsMobilePostpaid": "मोबाइल पोस्टपेड",
   "nav.billsLandline": "लँडलाइन पोस्टपेड",
   "nav.billsCable": "केबल टीव्ही",
+  "nav.billsLoan": "कर्ज परतफेड",
+  "nav.billsInsurance": "विमा",
   "nav.billsCreditCard": "क्रेडिट कार्ड",
   "nav.packages": "पॅकेजेस",
   "nav.explore": "एक्सप्लोर",
@@ -310,6 +322,8 @@ const hi: Dictionary = {
   "nav.rechargeFastag": "FASTag",
   "nav.bills": "बिल पेमेंट",
   "nav.billsAll": "सभी श्रेणियाँ",
+  "nav.billsGroupUtility": "यूटिलिटी बिल",
+  "nav.billsGroupFinance": "वित्त",
   "nav.billsElectricity": "बिजली",
   "nav.billsWater": "पानी",
   "nav.billsGas": "गैस",
@@ -318,6 +332,8 @@ const hi: Dictionary = {
   "nav.billsMobilePostpaid": "मोबाइल पोस्टपेड",
   "nav.billsLandline": "लैंडलाइन पोस्टपेड",
   "nav.billsCable": "केबल टीवी",
+  "nav.billsLoan": "ऋण चुकौती",
+  "nav.billsInsurance": "बीमा",
   "nav.billsCreditCard": "क्रेडिट कार्ड",
   "nav.packages": "पैकेज",
   "nav.explore": "एक्सप्लोर",

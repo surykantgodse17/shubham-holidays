@@ -84,6 +84,8 @@ export function testModeBbpsMenu({ includeFastag = true, fastagAvailable = false
     { slug: "mobile-postpaid", label: "Mobile Postpaid" },
     { slug: "lpg-gas", label: "LPG Gas" },
     { slug: "water", label: "Water" },
+    { slug: "loan-repayment", label: "Loan Repayment" },
+    { slug: "insurance", label: "Insurance" },
     { slug: "credit-card", label: "Credit Card" },
   ].map((c) => ({
     slug: c.slug,
@@ -125,16 +127,68 @@ export function testModeBbpsBillers(category) {
   };
 }
 
-function isCreditCardBillCategory(category) {
+function billCategoryKey(category) {
   return String(category || "")
     .trim()
-    .toLowerCase() === "credit-card";
+    .toLowerCase();
 }
 
-/** Dummy biller fields. Credit card uses the live Pay2All field names, not electricity fields. */
+function dummyField(paramName, dataType, minLength, maxLength) {
+  return {
+    paramName,
+    dataType,
+    optional: false,
+    minLength,
+    maxLength,
+    regex: "",
+    values: [],
+  };
+}
+
+const ELECTRICITY_DUMMY_PARAMS = [
+  {
+    paramName: "State",
+    dataType: "ALPHANUMERIC",
+    optional: false,
+    minLength: "2",
+    maxLength: "40",
+    regex: "",
+    values: TEST_STATES,
+  },
+  {
+    paramName: "Board",
+    dataType: "ALPHANUMERIC",
+    optional: false,
+    minLength: "2",
+    maxLength: "80",
+    regex: "",
+    values: TEST_BOARDS,
+  },
+  dummyField("Consumer Number", "NUMERIC", "5", "20"),
+];
+
+/** Dummy biller fields. Finance categories use live Pay2All field names, not electricity fields. */
+function dummyParamsForCategory(category) {
+  const cat = billCategoryKey(category);
+  if (cat === "credit-card") {
+    return [
+      dummyField("Last 4 Digits of Credit Card", "NUMERIC", "4", "4"),
+      dummyField("Registered Mobile No", "NUMERIC", "10", "10"),
+    ];
+  }
+  if (cat === "loan-repayment") {
+    // Live sample: 121 Finance Private Limited.
+    return [dummyField("Loan Account Number", "ALPHANUMERIC", "8", "35")];
+  }
+  if (cat === "insurance") {
+    // Live sample: Acko General Insurance Health.
+    return [dummyField("Policy Number", "ALPHANUMERIC", "10", "25")];
+  }
+  return ELECTRICITY_DUMMY_PARAMS;
+}
+
 export function testModeBbpsBillerDetails(billerId, category) {
   const id = String(billerId || "TEST-BOARD").trim() || "TEST-BOARD";
-  const creditCard = isCreditCardBillCategory(category);
   return {
     ok: true,
     statusId: 1,
@@ -142,56 +196,7 @@ export function testModeBbpsBillerDetails(billerId, category) {
     billerId: id,
     billerName: "Test Board",
     fetchRequirement: "MANDATORY",
-    params: creditCard
-      ? [
-          {
-            paramName: "Last 4 Digits of Credit Card",
-            dataType: "NUMERIC",
-            optional: false,
-            minLength: "4",
-            maxLength: "4",
-            regex: "",
-            values: [],
-          },
-          {
-            paramName: "Registered Mobile No",
-            dataType: "NUMERIC",
-            optional: false,
-            minLength: "10",
-            maxLength: "10",
-            regex: "",
-            values: [],
-          },
-        ]
-      : [
-          {
-            paramName: "State",
-            dataType: "ALPHANUMERIC",
-            optional: false,
-            minLength: "2",
-            maxLength: "40",
-            regex: "",
-            values: TEST_STATES,
-          },
-          {
-            paramName: "Board",
-            dataType: "ALPHANUMERIC",
-            optional: false,
-            minLength: "2",
-            maxLength: "80",
-            regex: "",
-            values: TEST_BOARDS,
-          },
-          {
-            paramName: "Consumer Number",
-            dataType: "NUMERIC",
-            optional: false,
-            minLength: "5",
-            maxLength: "20",
-            regex: "",
-            values: [],
-          },
-        ],
+    params: dummyParamsForCategory(category),
     paymentBy: "wallet",
     walletAllowed: true,
     walletLimit: null,

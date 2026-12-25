@@ -16,6 +16,8 @@ import { testModeBbpsGet } from "../server/billPaymentTestMode.js";
 assert.equal(BILL_PAYMENT_TEST_MODE, true);
 assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "bill", category: "electricity" }), true);
 assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "bill", category: "credit-card" }), true);
+assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "bill", category: "loan-repayment" }), true);
+assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "bill", category: "insurance" }), true);
 assert.equal(shouldSkipPay2allBillNetwork({ serviceType: "fastag", category: "fastag" }), false);
 assert.equal(shouldSkipPay2allBillNetwork({}), true);
 
@@ -32,6 +34,10 @@ assert.equal(menu.blocked, false);
 assert.equal(menu.fastag.available, false);
 assert.ok(menu.categories.some((c) => c.slug === "electricity"));
 assert.ok(menu.categories.some((c) => c.slug === "credit-card" && c.label === "Credit Card"));
+assert.ok(menu.categories.some((c) => c.slug === "loan-repayment" && c.label === "Loan Repayment"));
+assert.ok(menu.categories.some((c) => c.slug === "insurance" && c.label === "Insurance"));
+assert.ok(!menu.categories.some((c) => c.slug === "subscription"));
+assert.ok(!menu.categories.some((c) => c.slug === "municipal-taxes"));
 
 const billers = testModeBbpsBillers("electricity");
 assert.equal(billers.billers[0].billerId, "TEST-BOARD");
@@ -57,6 +63,22 @@ assert.equal(creditDetails.params[0].maxLength, "4");
 assert.equal(creditDetails.params[1].minLength, "10");
 assert.equal(creditDetails.params[1].maxLength, "10");
 assert.ok(!creditDetails.params.some((p) => ["State", "Board", "Consumer Number"].includes(p.paramName)));
+
+const loanDetails = testModeBbpsBillerDetails("TEST-BOARD", "loan-repayment");
+assert.deepEqual(
+  loanDetails.params.map((p) => p.paramName),
+  ["Loan Account Number"],
+);
+assert.equal(loanDetails.params[0].dataType, "ALPHANUMERIC");
+assert.ok(!loanDetails.params.some((p) => ["State", "Board", "Consumer Number"].includes(p.paramName)));
+
+const insuranceDetails = testModeBbpsBillerDetails("TEST-BOARD", "insurance");
+assert.deepEqual(
+  insuranceDetails.params.map((p) => p.paramName),
+  ["Policy Number"],
+);
+assert.equal(insuranceDetails.params[0].dataType, "ALPHANUMERIC");
+assert.ok(!insuranceDetails.params.some((p) => ["State", "Board", "Consumer Number"].includes(p.paramName)));
 
 const creditCatalog = testModeBbpsGet("bbps-biller", {
   category: "credit-card",

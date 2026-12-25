@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BILL_CATEGORIES } from "../data/billCategories";
+import { BILL_MENU_GROUPS } from "../data/billCategories";
 import { fetchBbpsMenu, type BbpsMenuItem } from "../lib/bbpsApi";
 import { isBillPaymentTestMode } from "../lib/billPaymentTestMode";
 
 /**
- * Bill Payment menu — categories link into the shared BBPS Pi payment flow.
+ * Bill Payment menu — Utility Bills and Finance.
+ * Mobile Prepaid, DTH, and Fastag stay on the existing Recharge flows.
  */
 export function BillPaymentHub() {
   const [menu, setMenu] = useState<BbpsMenuItem[]>([]);
@@ -21,32 +22,23 @@ export function BillPaymentHub() {
       setLoading(false);
       setBlocked(result.blocked);
       setError(result.error || "");
-      if (result.categories.length) {
-        setMenu(result.categories);
-      } else {
-        setMenu(
-          BILL_CATEGORIES.map((c) => ({
-            slug: c.slug,
-            label: c.label,
-            available: !result.blocked,
-          })),
-        );
-      }
+      setMenu(result.categories);
     })();
     return () => {
       cancelled = true;
     };
   }, []);
 
+  const availability = new Map(menu.map((item) => [item.slug, item]));
+
   return (
     <div className="page">
       <div className="shell page-hero">
         {isBillPaymentTestMode() ? <p className="test-mode-label">TEST MODE</p> : null}
         <span className="eyebrow">Bill Payment</span>
-        <h1>Pay utility bills</h1>
+        <h1>Pay bills</h1>
         <p>
-          Broadband, gas, electricity, cable TV, landline, mobile postpaid, LPG, water, and credit
-          card bills — choose your biller, fetch the outstanding bill, then pay securely with Pi.
+          Utility bills and finance payments. Choose a category, then fetch the bill and pay with Pi.
         </p>
       </div>
 
@@ -59,29 +51,36 @@ export function BillPaymentHub() {
         ) : null}
         {!blocked && error ? <p className="pay-note">{error}</p> : null}
 
-        <div className="listing-grid mt-1">
-          {menu.map((item) => {
-            const fallback = BILL_CATEGORIES.find((c) => c.slug === item.slug);
-            const label = item.label || fallback?.label || item.slug;
-            return (
-              <Link
-                key={item.slug}
-                to={`/bills/${item.slug}`}
-                className="panel bill-category-link"
-                style={{ textDecoration: "none", color: "inherit" }}
-              >
-                <h2 style={{ margin: 0, fontSize: "1.15rem" }}>{label}</h2>
-                <p className="pay-note mt-055" style={{ marginBottom: 0 }}>
-                  {item.available
-                    ? "Select biller → fetch bill → pay with Pi"
-                    : blocked
-                      ? "Listed — service activation pending"
-                      : "Open to try this category"}
-                </p>
-              </Link>
-            );
-          })}
-        </div>
+        {BILL_MENU_GROUPS.map((group) => (
+          <section key={group.id} className="bill-menu-group" aria-labelledby={`bill-group-${group.id}`}>
+            <h2 id={`bill-group-${group.id}`} className="bill-menu-group-title">
+              {group.label}
+            </h2>
+            <div className="listing-grid">
+              {group.items.map((item) => {
+                const live = item.billSlug ? availability.get(item.billSlug) : null;
+                const available = menu.length ? Boolean(live?.available) : !blocked;
+                return (
+                  <Link
+                    key={item.id}
+                    to={item.to}
+                    className="panel bill-category-link"
+                    style={{ textDecoration: "none", color: "inherit" }}
+                  >
+                    <h3 style={{ margin: 0, fontSize: "1.15rem" }}>{item.label}</h3>
+                    <p className="pay-note mt-055" style={{ marginBottom: 0 }}>
+                      {available
+                        ? "Select biller → fetch bill → pay with Pi"
+                        : blocked
+                          ? "Listed — service activation pending"
+                          : "Open to try this category"}
+                    </p>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        ))}
       </div>
     </div>
   );

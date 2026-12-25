@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useI18n } from "../i18n/I18nProvider";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { BILL_MENU_GROUPS } from "../data/billCategories";
 
 type NavProps = {
   /** On the home page the header sits under the hero photo. */
@@ -140,68 +141,22 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
               <NavLink to="/bills" end role="menuitem" className="nav-sublink" onClick={closeAll}>
                 {t("nav.billsAll")}
               </NavLink>
-              <NavLink
-                to="/bills/electricity"
-                role="menuitem"
-                className="nav-sublink"
-                onClick={closeAll}
-              >
-                {t("nav.billsElectricity")}
-              </NavLink>
-              <NavLink to="/bills/water" role="menuitem" className="nav-sublink" onClick={closeAll}>
-                {t("nav.billsWater")}
-              </NavLink>
-              <NavLink to="/bills/gas" role="menuitem" className="nav-sublink" onClick={closeAll}>
-                {t("nav.billsGas")}
-              </NavLink>
-              <NavLink
-                to="/bills/lpg-gas"
-                role="menuitem"
-                className="nav-sublink"
-                onClick={closeAll}
-              >
-                {t("nav.billsLpg")}
-              </NavLink>
-              <NavLink
-                to="/bills/broadband-postpaid"
-                role="menuitem"
-                className="nav-sublink"
-                onClick={closeAll}
-              >
-                {t("nav.billsBroadband")}
-              </NavLink>
-              <NavLink
-                to="/bills/mobile-postpaid"
-                role="menuitem"
-                className="nav-sublink"
-                onClick={closeAll}
-              >
-                {t("nav.billsMobilePostpaid")}
-              </NavLink>
-              <NavLink
-                to="/bills/landline-postpaid"
-                role="menuitem"
-                className="nav-sublink"
-                onClick={closeAll}
-              >
-                {t("nav.billsLandline")}
-              </NavLink>
-              <NavLink
-                to="/bills/cable-tv"
-                role="menuitem"
-                className="nav-sublink"
-                onClick={closeAll}
-              >
-                {t("nav.billsCable")}
-              </NavLink>
-              <NavLink
-                to="/bills/credit-card"
-                role="menuitem"
-                className="nav-sublink"
-                onClick={closeAll}
-              >
-                {t("nav.billsCreditCard")}
-              </NavLink>
+              {BILL_MENU_GROUPS.map((group) => (
+                <div key={group.id} className="nav-bill-group" role="group" aria-label={t(group.navKey)}>
+                  <p className="nav-bill-group-label">{t(group.navKey)}</p>
+                  {group.items.map((item) => (
+                    <NavLink
+                      key={item.id}
+                      to={item.to}
+                      role="menuitem"
+                      className="nav-sublink"
+                      onClick={closeAll}
+                    >
+                      {t(item.navKey)}
+                    </NavLink>
+                  ))}
+                </div>
+              ))}
             </div>
           </div>
 

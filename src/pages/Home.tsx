@@ -9,7 +9,7 @@ import {
   internationalPackages,
   pilgrimageDestinations,
 } from "../data/mock";
-import { BILL_CATEGORIES, type BillCategorySlug } from "../data/billCategories";
+import { BILL_MENU_GROUPS } from "../data/billCategories";
 import { defaultCheckout, indiaHotelCities, resolveIndiaHotelCity } from "../data/indiaHotels";
 import { indiaBusCities } from "../data/indiaBuses";
 import { findAirportByCode } from "../data/airports";
@@ -39,7 +39,7 @@ export function Home() {
   const [busTo, setBusTo] = useState("BOM");
   const [busPassengers, setBusPassengers] = useState("1");
   const [rechargeKind, setRechargeKind] = useState<RechargeKind>("mobile");
-  const [billCategory, setBillCategory] = useState<BillCategorySlug>("electricity");
+  const [billTarget, setBillTarget] = useState("/bills/electricity");
 
   const searchTabs: { id: Tab; labelKey: MessageKey }[] = [
     { id: "flights", labelKey: "search.flights" },
@@ -93,7 +93,7 @@ export function Home() {
       });
       navigate(`/buses/results?${qs.toString()}`);
     } else if (tab === "bills") {
-      navigate(`/bills/${billCategory}`);
+      navigate(billTarget);
     } else if (rechargeKind === "dth") {
       navigate("/recharge/dth");
     } else {
@@ -397,13 +397,17 @@ export function Home() {
                 <label htmlFor="bill-category">Category</label>
                 <select
                   id="bill-category"
-                  value={billCategory}
-                  onChange={(e) => setBillCategory(e.target.value as BillCategorySlug)}
+                  value={billTarget}
+                  onChange={(e) => setBillTarget(e.target.value)}
                 >
-                  {BILL_CATEGORIES.map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {c.label}
-                    </option>
+                  {BILL_MENU_GROUPS.map((group) => (
+                    <optgroup key={group.id} label={group.label}>
+                      {group.items.map((item) => (
+                        <option key={item.id} value={item.to}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </optgroup>
                   ))}
                 </select>
               </div>
