@@ -8,6 +8,8 @@
  *   PAY2ALL_BASE_URL   — optional override
  */
 
+import { keepEducationFeesCatalogFields } from "./educationFeesBillers.js";
+
 /** Endpoint constants — from Pay2All developer reference. */
 export const PAY2ALL_ENDPOINTS = {
   BASE: "https://pay2all.in/api/v1",
@@ -644,15 +646,23 @@ export function sanitizeBbpsBillersEnvelope(envelope, categorySlug = "") {
   const message = String(envelope?.message || "").slice(0, 240);
   const raw = envelope?.data && typeof envelope.data === "object" ? envelope.data : {};
   const billersIn = Array.isArray(raw.billers) ? raw.billers : [];
+  const educationSlug = String(categorySlug || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[_/]+/g, "-")
+    .replace(/\s+/g, "-");
+  const educationFees = educationSlug === "education-fees" || educationSlug === "education-fee";
   const billers = billersIn
     .map((b) => {
       const billerId = String(b?.billerId || b?.biller_id || "").trim().slice(0, 80);
       const billerName = String(b?.billerName || b?.biller_name || "").trim().slice(0, 160);
       if (!billerId || !billerName) return null;
-      return { billerId, billerName };
+      if (!educationFees) return { billerId, billerName };
+      // One-time Education Fees reads keep real Pay2All place fields. Customer visits do not use this path.
+      return { billerId, billerName, ...keepEducationFeesCatalogFields(b) };
     })
     .filter(Boolean)
-    .slice(0, String(categorySlug || "").trim().toLowerCase() === "education-fees" ? 20000 : 500);
+    .slice(0, educationFees ? 20000 : 500);
   return {
     ok: statusId === 1 && billers.length > 0,
     statusId: Number.isFinite(statusId) ? statusId : 0,

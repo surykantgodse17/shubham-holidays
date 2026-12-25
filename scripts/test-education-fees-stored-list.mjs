@@ -30,6 +30,7 @@ assert.equal(
   stored.billers.some((row) => row.place),
   false,
 );
+assert.equal(stored.stored, true);
 
 const ids = new Set(stored.billers.map((row) => row.billerId));
 assert.equal(ids.size, 20000);

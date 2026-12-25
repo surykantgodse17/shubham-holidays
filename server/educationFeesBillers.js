@@ -12,6 +12,60 @@ function loadCatalog() {
   return catalogCache;
 }
 
+function firstText(row, keys) {
+  for (const key of keys) {
+    const text = String(row?.[key] ?? "").trim().slice(0, 160);
+    if (text) return text;
+  }
+  return "";
+}
+
+/**
+ * Place line from real saved or Pay2All fields only.
+ * Does not read the biller id and does not invent a state or city.
+ */
+export function educationFeesPlaceFromFields(row) {
+  const direct = firstText(row, [
+    "place",
+    "coverage",
+    "billerCoverage",
+    "biller_coverage",
+    "billercoverage",
+  ]);
+  if (direct) return direct;
+  const country = firstText(row, ["country", "countryCode", "country_code", "billerCountry", "ind", "IND"]);
+  const state = firstText(row, ["state", "stateCode", "state_code", "billerState", "biller_state"]);
+  const city = firstText(row, ["city", "district", "billerCity", "biller_city"]);
+  const joined = [country, state, city].filter(Boolean).join(" - ");
+  if (joined) return joined;
+  if (!row || typeof row !== "object") return "";
+  for (const [key, value] of Object.entries(row)) {
+    if (!/place|cover|city|state|country|district|region|location/i.test(key)) continue;
+    const text = String(value ?? "").trim().slice(0, 160);
+    if (text) return text;
+  }
+  return "";
+}
+
+const EDUCATION_SECRET_KEY = /token|secret|password|authorization|wallet|api[_-]?key/i;
+
+/** Keep real scalar catalog fields from a Pay2All Education Fees row. */
+export function keepEducationFeesCatalogFields(row) {
+  const kept = {};
+  if (!row || typeof row !== "object") return kept;
+  for (const [key, value] of Object.entries(row)) {
+    if (key === "billerId" || key === "biller_id" || key === "billerName" || key === "biller_name") continue;
+    if (EDUCATION_SECRET_KEY.test(key)) continue;
+    if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") continue;
+    const text = String(value).trim().slice(0, 160);
+    if (!text) continue;
+    kept[key] = text;
+  }
+  const place = educationFeesPlaceFromFields({ ...row, ...kept });
+  if (place) kept.place = place;
+  return kept;
+}
+
 /** Education Fees list saved from the live Pay2All catalog. Customer reads use this file. */
 export function isEducationFeesCategory(category) {
   const slug = String(category || "")
@@ -30,7 +84,7 @@ export function storedEducationFeesBillers() {
       const billerId = String(row?.billerId || "").trim().slice(0, 80);
       const billerName = String(row?.billerName || "").trim().slice(0, 160);
       if (!billerId || !billerName) return null;
-      const place = String(row?.place || "").trim().slice(0, 160);
+      const place = educationFeesPlaceFromFields(row);
       return place ? { billerId, billerName, place } : { billerId, billerName };
     })
     .filter(Boolean);
