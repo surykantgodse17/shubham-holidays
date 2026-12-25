@@ -154,6 +154,29 @@ export async function GET(request) {
     return Response.json({ ok: false, error: "Forbidden." }, { status: 403 });
   }
 
+  if (purpose === "education-fees-place-read") {
+    const {
+      EDUCATION_FEES_PLACE_READ_HEADER,
+      educationFeesPlaceReadAllowed,
+      readEducationFeesPlacesOnce,
+    } = await import("../../server/educationFeesPlaceRead.js");
+    if (
+      !educationFeesPlaceReadAllowed({
+        vercelEnv: process.env.VERCEL_ENV,
+        headerValue: request.headers.get(EDUCATION_FEES_PLACE_READ_HEADER),
+      })
+    ) {
+      return Response.json({ ok: false, error: "Forbidden." }, { status: 403 });
+    }
+    const limitedPlaceRead = await rateLimitWeb(request);
+    if (limitedPlaceRead) return limitedPlaceRead;
+    const data = await readEducationFeesPlacesOnce();
+    return Response.json(data, {
+      status: data.ok ? 200 : 503,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+
   const limited = await rateLimitWeb(request);
   if (limited) return limited;
   const originBlocked = sameAppOriginWeb(request);

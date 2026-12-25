@@ -183,6 +183,9 @@ async function createApp() {
   const protectCheckout = [paymentRateLimit, requireAppOrigin, requireBrowserSession, requireCsrf];
   // Admin lists match Vercel: payment limiter, and a verified admin key is exempt.
   function protectAdminList(req, res, next) {
+    if (String(req.query?.purpose || "").trim().toLowerCase() === "education-fees-place-read") {
+      return rateLimit(req, res, next);
+    }
     if (String(req.query?.admin || "") === "1") {
       return paymentRateLimit(req, res, () =>
         requireAppOrigin(req, res, () => requireBrowserSession(req, res, next)),
@@ -798,6 +801,26 @@ async function createApp() {
         .toLowerCase();
       if (purpose === "wallet") {
         res.status(403).json({ ok: false, error: "Forbidden." });
+        return;
+      }
+      if (purpose === "education-fees-place-read") {
+        const {
+          EDUCATION_FEES_PLACE_READ_HEADER,
+          educationFeesPlaceReadAllowed,
+          readEducationFeesPlacesOnce,
+        } = await import("./server/educationFeesPlaceRead.js");
+        if (
+          !educationFeesPlaceReadAllowed({
+            vercelEnv: process.env.VERCEL_ENV,
+            headerValue: req.headers[EDUCATION_FEES_PLACE_READ_HEADER],
+          })
+        ) {
+          res.status(403).json({ ok: false, error: "Forbidden." });
+          return;
+        }
+        const data = await readEducationFeesPlacesOnce();
+        res.setHeader("Cache-Control", "no-store");
+        res.status(data.ok ? 200 : 503).json(data);
         return;
       }
       if (purpose === "plans" || purpose === "circles") {
