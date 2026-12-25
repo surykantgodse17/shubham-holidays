@@ -4,7 +4,8 @@ import { BILL_MENU_GROUPS } from "../data/billCategories";
 import { fetchBbpsMenu, type BbpsMenuItem } from "../lib/bbpsApi";
 
 /**
- * Bill Payment menu — Utility Bills and Finance.
+ * Bill Payment menu — utility bills only.
+ * Finance (Loan Repayment, Insurance, Credit Card) is a separate top menu.
  * Mobile Prepaid, DTH, and Fastag stay on the existing Recharge flows.
  */
 export function BillPaymentHub() {
@@ -36,7 +37,7 @@ export function BillPaymentHub() {
         <span className="eyebrow">Bill Payment</span>
         <h1>Pay bills</h1>
         <p>
-          Utility bills and finance payments. Choose a category, then fetch the bill and pay with Pi.
+          Choose a category, then fetch the bill and pay with Pi.
         </p>
       </div>
 

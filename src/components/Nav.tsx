@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useI18n } from "../i18n/I18nProvider";
 import { LanguageSwitcher } from "./LanguageSwitcher";
-import { BILL_MENU_GROUPS } from "../data/billCategories";
+import { BILL_MENU_GROUPS, FINANCE_MENU_ITEMS, isFinanceBillPath } from "../data/billCategories";
 
 type NavProps = {
   /** On the home page the header sits under the hero photo. */
@@ -16,10 +16,13 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
   const [open, setOpen] = useState(false);
   const [rechargeOpen, setRechargeOpen] = useState(false);
   const [billsOpen, setBillsOpen] = useState(false);
+  const [financeOpen, setFinanceOpen] = useState(false);
   const { t } = useI18n();
   const { pathname } = useLocation();
   const rechargeActive = pathname === "/recharge" || pathname.startsWith("/recharge/");
-  const billsActive = pathname === "/bills" || pathname.startsWith("/bills/");
+  const financeActive = isFinanceBillPath(pathname);
+  const billsActive =
+    !financeActive && (pathname === "/bills" || pathname.startsWith("/bills/"));
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -31,13 +34,17 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
   useEffect(() => {
     setRechargeOpen(false);
     setBillsOpen(false);
+    setFinanceOpen(false);
   }, [pathname]);
 
   function closeAll() {
     setOpen(false);
     setRechargeOpen(false);
     setBillsOpen(false);
+    setFinanceOpen(false);
   }
+
+  const billItems = BILL_MENU_GROUPS.flatMap((group) => group.items);
 
   return (
     <header
@@ -138,33 +145,56 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
               {t("nav.bills")}
             </button>
             <div className="nav-submenu nav-submenu-bills" role="menu" aria-label={t("nav.bills")}>
-              <NavLink to="/bills" end role="menuitem" className="nav-sublink" onClick={closeAll}>
+              <NavLink to="/bills" end role="menuitem" className="nav-sublink nav-sublink-all" onClick={closeAll}>
                 {t("nav.billsAll")}
               </NavLink>
-              {BILL_MENU_GROUPS.map((group) => (
-                <div key={group.id} className="nav-bill-group" role="group" aria-label={t(group.navKey)}>
-                  <p className="nav-bill-group-label">{t(group.navKey)}</p>
-                  {group.items.map((item) => (
-                    <NavLink
-                      key={item.id}
-                      to={item.to}
-                      role="menuitem"
-                      className="nav-sublink"
-                      onClick={closeAll}
-                    >
-                      {t(item.navKey)}
-                    </NavLink>
-                  ))}
-                </div>
+              <div className="nav-bill-items">
+                {billItems.map((item) => (
+                  <NavLink
+                    key={item.id}
+                    to={item.to}
+                    role="menuitem"
+                    className="nav-sublink"
+                    onClick={closeAll}
+                  >
+                    {t(item.navKey)}
+                  </NavLink>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div
+            className={`nav-item-has-sub nav-item-finance${financeOpen ? " open" : ""}${financeActive ? " active" : ""}`}
+            onMouseEnter={() => setFinanceOpen(true)}
+            onMouseLeave={() => setFinanceOpen(false)}
+          >
+            <button
+              type="button"
+              className={`nav-link nav-link-finance${financeActive ? " active" : ""}`}
+              aria-expanded={financeOpen}
+              aria-haspopup="true"
+              onClick={() => setFinanceOpen((v) => !v)}
+            >
+              {t("nav.finance")}
+            </button>
+            <div className="nav-submenu nav-submenu-finance" role="menu" aria-label={t("nav.finance")}>
+              {FINANCE_MENU_ITEMS.map((item) => (
+                <NavLink
+                  key={item.id}
+                  to={item.to}
+                  role="menuitem"
+                  className="nav-sublink"
+                  onClick={closeAll}
+                >
+                  {t(item.navKey)}
+                </NavLink>
               ))}
             </div>
           </div>
 
           <NavLink to="/bookings" className="nav-link nav-link-bookings" onClick={closeAll}>
             {t("nav.bookings")}
-          </NavLink>
-          <NavLink to="/admin" className="nav-link nav-link-admin" onClick={closeAll}>
-            {t("nav.admin")}
           </NavLink>
           <LanguageSwitcher overHero={overHero} />
         </nav>
