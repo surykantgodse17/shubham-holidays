@@ -804,30 +804,6 @@ async function createApp() {
         const { pay2allConfigured, pay2allFetchCircles, pay2allFetchPlans } = await import(
           "./server/pay2all.js"
         );
-        const { isBillPaymentTestMode, testModeRechargeCircles, testModeRechargePlans } =
-          await import("./server/billPaymentTestMode.js");
-        if (isBillPaymentTestMode()) {
-          if (purpose === "circles") {
-            res.json(testModeRechargeCircles());
-            return;
-          }
-          try {
-            res.json(
-              testModeRechargePlans({
-                providerId: req.query?.provider_id || req.query?.providerId,
-                circleId: req.query?.circle_id || req.query?.circleId,
-              }),
-            );
-          } catch (err) {
-            res.status(Number(err?.status) === 400 ? 400 : 200).json({
-              ok: false,
-              plans: [],
-              categories: [],
-              error: err.message || "Plans unavailable.",
-            });
-          }
-          return;
-        }
         if (!pay2allConfigured()) {
           res.json(
             purpose === "circles"

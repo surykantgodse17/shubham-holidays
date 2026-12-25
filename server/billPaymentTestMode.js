@@ -1,6 +1,7 @@
 /**
  * Server helpers for Bill Payment and Recharge TEST MODE.
  * The on/off switch is BILL_PAYMENT_TEST_MODE in src/lib/billPaymentTestMode.js.
+ * Catalog reads stay on Pay2All. TEST MODE blocks fetch, pay, status, and wallet.
  */
 export {
   BILL_PAYMENT_TEST_MODE,
@@ -8,41 +9,9 @@ export {
   isBillPaymentTestMode,
   isFastagBillRequest,
   shouldSkipPay2allBillNetwork,
-  testModeBbpsBillerDetails,
-  testModeBbpsBillers,
-  testModeBbpsMenu,
-  testModeRechargeCircles,
-  testModeRechargePlans,
 } from "../src/lib/billPaymentTestMode.js";
 
-import {
-  isBillPaymentTestMode,
-  testModeBbpsBillerDetails,
-  testModeBbpsBillers,
-  testModeBbpsMenu,
-} from "../src/lib/billPaymentTestMode.js";
-
-export function testModeBbpsGet(purpose, { category, billerId } = {}) {
-  if (!isBillPaymentTestMode()) return null;
-  if (purpose === "bbps-menu" || purpose === "bbps-categories") {
-    const menu = testModeBbpsMenu({ includeFastag: true, fastagAvailable: false });
-    if (purpose === "bbps-categories") {
-      return {
-        ok: true,
-        statusId: 1,
-        message: menu.message,
-        categories: menu.categories.map((c) => ({ name: c.label, billerSlug: c.slug })),
-        count: menu.categories.length,
-      };
-    }
-    return menu;
-  }
-  if (purpose === "bbps-billers") {
-    return testModeBbpsBillers(category);
-  }
-  if (purpose === "bbps-biller") {
-    const id = String(billerId || "").trim() || "TEST-BOARD";
-    return testModeBbpsBillerDetails(id, category);
-  }
+/** Catalog reads stay on Pay2All. TEST MODE only blocks fetch, pay, status, and wallet. */
+export function testModeBbpsGet() {
   return null;
 }

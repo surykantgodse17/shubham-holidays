@@ -19,11 +19,8 @@ import {
 } from "../../server/pay2all.js";
 import {
   dummyBbpsFetchResult,
-  isBillPaymentTestMode,
   shouldSkipPay2allBillNetwork,
   testModeBbpsGet,
-  testModeRechargeCircles,
-  testModeRechargePlans,
 } from "../../server/billPaymentTestMode.js";
 import { readNodeBodyLimited, readWebBodyLimited } from "../../server/httpBody.js";
 import {
@@ -52,27 +49,6 @@ function customerSafeError(raw, fallback = "Service temporarily unavailable, ple
 }
 
 async function handlePlansGet(url) {
-  if (isBillPaymentTestMode()) {
-    try {
-      return Response.json(
-        testModeRechargePlans({
-          providerId: url.searchParams.get("provider_id") || url.searchParams.get("providerId"),
-          circleId: url.searchParams.get("circle_id") || url.searchParams.get("circleId"),
-        }),
-      );
-    } catch (err) {
-      const status = Number(err?.status || 0);
-      return Response.json(
-        {
-          ok: false,
-          plans: [],
-          categories: [],
-          error: status === 400 ? err.message || "Invalid plan request." : "Plans unavailable.",
-        },
-        { status: status === 400 ? 400 : 200 },
-      );
-    }
-  }
   if (!pay2allConfigured()) {
     return Response.json(
       { ok: false, plans: [], categories: [], error: "Plans unavailable." },
@@ -118,9 +94,6 @@ async function handlePlansGet(url) {
 }
 
 async function handleCirclesGet() {
-  if (isBillPaymentTestMode()) {
-    return Response.json(testModeRechargeCircles());
-  }
   if (!pay2allConfigured()) {
     return Response.json({ ok: false, circles: [], error: "Circles unavailable." }, { status: 200 });
   }
