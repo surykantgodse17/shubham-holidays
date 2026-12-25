@@ -5,6 +5,7 @@ import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
 import {
   isFinanceAdminOrder,
   isRechargeOrderPending,
+  isUtilityBillAdminOrder,
   pendingCountFromAdminPayload,
   readAdminStatusCounts,
 } from "../lib/adminPending";
@@ -13,7 +14,7 @@ import { TriplePrice } from "../components/TriplePrice";
 type ServiceFilter = "mobile" | "dth" | "bill" | "fastag";
 type FinanceFilter = "loan-repayment" | "insurance" | "credit-card";
 type StatusFilter = "all" | "pending" | "success" | "failed";
-type AdminPanel = "recharge" | "finance";
+type AdminPanel = "recharge" | "bill" | "finance";
 
 type AdminOrder = {
   orderNo: number;
@@ -112,10 +113,12 @@ type FinanceScope = "all" | FinanceFilter;
 type Props = {
   adminKey?: string;
   embedded?: boolean;
-  /** Finance panel lists Loan Repayment, Insurance, and Credit Card. */
+  /** Finance panel lists Loan Repayment, Insurance, and Credit Card. Bill panel lists utility bills. */
   panel?: AdminPanel;
   /** Hub Recharge: hide Finance bills so they are operated on the Finance tab. */
   splitFinance?: boolean;
+  /** Hub Recharge: hide utility bills so they are operated on the Bill Payment tab. */
+  splitBills?: boolean;
   /** Hub pending icon controls which status list is open. */
   statusFilter?: StatusFilter;
   onStatusFilterChange?: (next: StatusFilter) => void;
@@ -153,6 +156,7 @@ export function AdminRechargeOrders({
   embedded = false,
   panel = "recharge",
   splitFinance = false,
+  splitBills = false,
   statusFilter: statusFilterProp,
   onStatusFilterChange,
   serviceScope: serviceScopeProp,
@@ -200,14 +204,19 @@ export function AdminRechargeOrders({
 
   const panelOrders = useMemo(() => {
     if (panel === "finance") return orders.filter((o) => isFinanceAdminOrder(o));
-    if (splitFinance) return orders.filter((o) => !isFinanceAdminOrder(o));
-    return orders;
-  }, [orders, panel, splitFinance]);
+    if (panel === "bill") return orders.filter((o) => isUtilityBillAdminOrder(o));
+    return orders.filter((o) => {
+      if (splitFinance && isFinanceAdminOrder(o)) return false;
+      if (splitBills && isUtilityBillAdminOrder(o)) return false;
+      return true;
+    });
+  }, [orders, panel, splitFinance, splitBills]);
   const byService = useMemo(() => {
     if (panel === "finance") {
       if (financeScope === "all") return panelOrders;
       return panelOrders.filter((o) => financeCategory(o) === financeScope);
     }
+    if (panel === "bill") return panelOrders;
     return serviceScope === "all"
       ? panelOrders
       : panelOrders.filter((o) => orderServiceType(o) === serviceScope);
@@ -292,6 +301,7 @@ export function AdminRechargeOrders({
       orders?: AdminOrder[];
       counts?: unknown;
       financeCounts?: unknown;
+      billCounts?: unknown;
       opsRechargeCounts?: unknown;
       pay2allConfigured?: boolean;
       pay2allMode?: string;
@@ -311,13 +321,21 @@ export function AdminRechargeOrders({
     setPay2allMode(String(data.pay2allMode || ""));
     setNotifyEnv(data.notifyEnv || data.env || null);
     const payload = data as Record<string, unknown>;
-    if (panel === "finance" || splitFinance) {
+    if (panel === "finance" || panel === "bill" || splitFinance || splitBills) {
       const split = readAdminStatusCounts(
-        panel === "finance" ? payload.financeCounts : payload.opsRechargeCounts,
+        panel === "finance"
+          ? payload.financeCounts
+          : panel === "bill"
+            ? payload.billCounts
+            : payload.opsRechargeCounts,
       );
       const fallback = rows.filter((o) => {
         if (!isRechargeOrderPending(o.status)) return false;
-        return panel === "finance" ? isFinanceAdminOrder(o) : !isFinanceAdminOrder(o);
+        if (panel === "finance") return isFinanceAdminOrder(o);
+        if (panel === "bill") return isUtilityBillAdminOrder(o);
+        if (splitFinance && isFinanceAdminOrder(o)) return false;
+        if (splitBills && isUtilityBillAdminOrder(o)) return false;
+        return true;
       }).length;
       onPendingCount?.(split ? split.pending : fallback);
     } else {
@@ -328,7 +346,7 @@ export function AdminRechargeOrders({
         ),
       );
     }
-  }, [adminKey, keyProp, onPendingCount, panel, splitFinance]);
+  }, [adminKey, keyProp, onPendingCount, panel, splitFinance, splitBills]);
 
   useEffect(() => {
     if (embedded && (keyProp || adminKey).trim()) {
@@ -457,7 +475,7 @@ export function AdminRechargeOrders({
 
         {embedded && (
           <>
-            <h2>{panel === "finance" ? "Finance" : "Recharge"}</h2>
+            <h2>{panel === "finance" ? "Finance" : panel === "bill" ? "Bill Payment" : "Recharge"}</h2>
             {listError && <p className="error-text">{listError}</p>}
             {notifyEnv && (
               <p className="pay-note">
@@ -471,7 +489,7 @@ export function AdminRechargeOrders({
 
         {embedded ? (
           <>
-            {panel === "finance" ? (
+            {panel === "bill" ? null : panel === "finance" ? (
               <div className="search-tabs mt-1" role="tablist" aria-label="Finance type">
                 <button
                   type="button"
@@ -531,17 +549,19 @@ export function AdminRechargeOrders({
                 >
                   DTH Recharge ({dthCount})
                 </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={serviceScope === "bill"}
-                  onClick={() => {
-                    selectService("bill");
-                    selectStatus("all");
-                  }}
-                >
-                  Bill Payment ({billCount})
-                </button>
+                {splitBills ? null : (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={serviceScope === "bill"}
+                    onClick={() => {
+                      selectService("bill");
+                      selectStatus("all");
+                    }}
+                  >
+                    Bill Payment ({billCount})
+                  </button>
+                )}
                 <button
                   type="button"
                   role="tab"
@@ -670,9 +690,11 @@ export function AdminRechargeOrders({
                 ? financeScope === "all"
                   ? ""
                   : `${serviceTypeLabel(financeScope)} `
-                : serviceScope === "all"
-                  ? ""
-                  : `${serviceTypeLabel(serviceScope)} `}
+                : panel === "bill"
+                  ? "Bill "
+                  : serviceScope === "all"
+                    ? ""
+                    : `${serviceTypeLabel(serviceScope)} `}
               {statusFilter === "all" ? "" : `${statusFilter} `}
               orders yet.
             </p>

@@ -61,6 +61,11 @@ function isFinanceBillRow(row) {
   return serviceType === "bill" && FINANCE_CATEGORY_SLUGS.has(category);
 }
 
+function isUtilityBillRow(row) {
+  const serviceType = normalizeServiceType(row?.service_type || row?.serviceType || "mobile");
+  return serviceType === "bill" && !isFinanceBillRow(row);
+}
+
 function normalizeServiceType(raw) {
   const st = String(raw || "mobile").trim().toLowerCase();
   if (st === "dth") return "dth";
@@ -413,6 +418,7 @@ function addAdminStatusCount(counts, status, n) {
 async function countRechargeOrdersAdmin() {
   const counts = emptyAdminStatusCounts();
   const financeCounts = emptyAdminStatusCounts();
+  const billCounts = emptyAdminStatusCounts();
   const opsRechargeCounts = emptyAdminStatusCounts();
   const rows = await sql(
     `select status,
@@ -425,9 +431,11 @@ async function countRechargeOrdersAdmin() {
   for (const row of rows) {
     const n = Number(row.n) || 0;
     addAdminStatusCount(counts, row.status, n);
-    addAdminStatusCount(isFinanceBillRow(row) ? financeCounts : opsRechargeCounts, row.status, n);
+    if (isFinanceBillRow(row)) addAdminStatusCount(financeCounts, row.status, n);
+    else if (isUtilityBillRow(row)) addAdminStatusCount(billCounts, row.status, n);
+    else addAdminStatusCount(opsRechargeCounts, row.status, n);
   }
-  return { counts, financeCounts, opsRechargeCounts };
+  return { counts, financeCounts, billCounts, opsRechargeCounts };
 }
 
 export async function listRechargeOrdersAdmin() {
@@ -442,6 +450,7 @@ export async function listRechargeOrdersAdmin() {
     orders: rows.map((r) => mapRow(r, { includeAdmin: true })),
     counts: counted.counts,
     financeCounts: counted.financeCounts,
+    billCounts: counted.billCounts,
     opsRechargeCounts: counted.opsRechargeCounts,
     notifyEnv: rechargeNotifyEnvStatus(),
     pay2allConfigured: pay2allConfigured(),
