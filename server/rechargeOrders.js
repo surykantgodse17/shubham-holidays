@@ -50,7 +50,16 @@ const DTH_COMPANIES = new Set([
   "Sun Direct",
 ]);
 const BILL_CATEGORY_SLUGS = new Set(BILL_PAYMENT_CATEGORIES.map((c) => c.slug));
+const FINANCE_CATEGORY_SLUGS = new Set(["loan-repayment", "insurance", "credit-card"]);
 const CIRCLE_MAX = 80;
+
+function isFinanceBillRow(row) {
+  const serviceType = normalizeServiceType(row?.service_type || row?.serviceType || "mobile");
+  const category = String(row?.bbps_category || row?.bbpsCategory || "")
+    .trim()
+    .toLowerCase();
+  return serviceType === "bill" && FINANCE_CATEGORY_SLUGS.has(category);
+}
 
 function normalizeServiceType(raw) {
   const st = String(raw || "mobile").trim().toLowerCase();
@@ -392,19 +401,33 @@ function rechargeAdminStatusBucket(status) {
   return "failed";
 }
 
+function emptyAdminStatusCounts() {
+  return { all: 0, pending: 0, success: 0, failed: 0 };
+}
+
+function addAdminStatusCount(counts, status, n) {
+  counts.all += n;
+  counts[rechargeAdminStatusBucket(status)] += n;
+}
+
 async function countRechargeOrdersAdmin() {
-  const counts = { all: 0, pending: 0, success: 0, failed: 0 };
+  const counts = emptyAdminStatusCounts();
+  const financeCounts = emptyAdminStatusCounts();
+  const opsRechargeCounts = emptyAdminStatusCounts();
   const rows = await sql(
-    `select status, count(*)::int as n
+    `select status,
+            coalesce(service_type, 'mobile') as service_type,
+            coalesce(bbps_category, '') as bbps_category,
+            count(*)::int as n
      from recharge_orders
-     group by status`,
+     group by 1, 2, 3`,
   );
   for (const row of rows) {
     const n = Number(row.n) || 0;
-    counts.all += n;
-    counts[rechargeAdminStatusBucket(row.status)] += n;
+    addAdminStatusCount(counts, row.status, n);
+    addAdminStatusCount(isFinanceBillRow(row) ? financeCounts : opsRechargeCounts, row.status, n);
   }
-  return counts;
+  return { counts, financeCounts, opsRechargeCounts };
 }
 
 export async function listRechargeOrdersAdmin() {
@@ -414,10 +437,12 @@ export async function listRechargeOrdersAdmin() {
      order by created_at desc
      limit 200`,
   );
-  const counts = await countRechargeOrdersAdmin();
+  const counted = await countRechargeOrdersAdmin();
   return {
     orders: rows.map((r) => mapRow(r, { includeAdmin: true })),
-    counts,
+    counts: counted.counts,
+    financeCounts: counted.financeCounts,
+    opsRechargeCounts: counted.opsRechargeCounts,
     notifyEnv: rechargeNotifyEnvStatus(),
     pay2allConfigured: pay2allConfigured(),
     pay2allMode: pay2allConfigured() ? pay2allMode() : "",
