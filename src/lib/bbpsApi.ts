@@ -11,6 +11,7 @@ export type BbpsMenuItem = {
 export type BbpsBiller = {
   billerId: string;
   billerName: string;
+  place?: string;
 };
 
 export type BbpsParam = {

@@ -101,7 +101,13 @@ export type MessageKey =
   | "flights.ticketLead"
   | "flights.ticketLookup"
   | "flights.ticketDownload"
-  | "flights.ticketPending";
+  | "flights.ticketPending"
+  | "bills.selectBiller"
+  | "bills.searchBiller"
+  | "bills.closeBillerPicker"
+  | "bills.loadingBillers"
+  | "bills.noBillers"
+  | "bills.noBillerMatch";
 
 type Dictionary = Record<MessageKey, string>;
 
@@ -208,6 +214,12 @@ const en: Dictionary = {
   "flights.ticketLookup": "Look up order",
   "flights.ticketDownload": "Download ticket PDF",
   "flights.ticketPending": "Ticket PDF is not ready yet.",
+  "bills.selectBiller": "Select biller",
+  "bills.searchBiller": "Search biller name...",
+  "bills.closeBillerPicker": "Close",
+  "bills.loadingBillers": "Loading billers…",
+  "bills.noBillers": "No billers",
+  "bills.noBillerMatch": "No billers match this search.",
 };
 
 const mr: Dictionary = {
@@ -314,6 +326,12 @@ const mr: Dictionary = {
   "flights.ticketLookup": "ऑर्डर शोधा",
   "flights.ticketDownload": "तिकीट PDF डाउनलोड करा",
   "flights.ticketPending": "तिकीट PDF अजून तयार नाही.",
+  "bills.selectBiller": "बिलर निवडा",
+  "bills.searchBiller": "बिलरचे नाव शोधा...",
+  "bills.closeBillerPicker": "बंद करा",
+  "bills.loadingBillers": "बिलर लोड होत आहेत…",
+  "bills.noBillers": "बिलर नाहीत",
+  "bills.noBillerMatch": "या शोधाशी जुळणारे बिलर नाहीत.",
 };
 
 const hi: Dictionary = {
@@ -388,6 +406,12 @@ const hi: Dictionary = {
   "footer.privacy": "गोपनीयता नीति",
   "footer.terms": "सेवा की शर्तें",
   "footer.bookings": "बुकिंग",
+  "bills.selectBiller": "बिलर चुनें",
+  "bills.searchBiller": "बिलर का नाम खोजें...",
+  "bills.closeBillerPicker": "बंद करें",
+  "bills.loadingBillers": "बिलर लोड हो रहे हैं…",
+  "bills.noBillers": "कोई बिलर नहीं",
+  "bills.noBillerMatch": "इस खोज से कोई बिलर नहीं मिला.",
 };
 
 /** Chrome packs for remaining locales — missing keys fall back to English (or Hindi for close Indo-Aryan scripts). */

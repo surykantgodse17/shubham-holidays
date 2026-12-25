@@ -4379,3 +4379,167 @@ p {
   border-color: var(--sea);
   color: var(--sea);
 }
+
+.edu-biller-trigger {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.edu-biller-trigger:disabled {
+  color: var(--ink-muted);
+}
+
+.edu-biller-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(11, 36, 48, 0.35);
+  padding: 12px;
+}
+
+.edu-biller-sheet {
+  width: min(560px, 100%);
+  max-height: min(86vh, 760px);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 18px 18px 12px 12px;
+  box-shadow: var(--shadow);
+  padding: 1rem 1rem 0.6rem;
+}
+
+.edu-biller-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.edu-biller-head h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #111;
+}
+
+.edu-biller-close {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: #eceff1;
+  color: #607d8b;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.edu-biller-search {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1.5px solid #1a73e8;
+  border-radius: 12px;
+  padding: 0.55rem 0.75rem;
+  margin-bottom: 0.4rem;
+}
+
+.edu-biller-search-icon {
+  color: #90a4ae;
+  flex: 0 0 auto;
+}
+
+.edu-biller-search input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  font: inherit;
+  background: transparent;
+}
+
+.edu-biller-list {
+  overflow: auto;
+  min-height: 240px;
+  max-height: min(62vh, 560px);
+}
+
+.edu-biller-list-inner {
+  position: relative;
+}
+
+.edu-biller-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #eceff1;
+  background: #fff;
+  text-align: left;
+  padding: 0.45rem 0.15rem;
+}
+
+.edu-biller-badge {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #1a73e8;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.edu-biller-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.edu-biller-name {
+  font-weight: 700;
+  color: #111;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.edu-biller-meta {
+  color: #78909c;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.edu-biller-empty {
+  margin: 1rem 0.2rem;
+  color: var(--ink-muted);
+}
+
+@media (min-width: 720px) {
+  .edu-biller-overlay {
+    align-items: center;
+  }
+
+  .edu-biller-sheet {
+    border-radius: 16px;
+  }
+}

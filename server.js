@@ -869,6 +869,15 @@ async function createApp() {
         const category =
           req.query?.category || req.query?.slug || req.query?.billerSlug || "";
         const billerId = req.query?.biller_id || req.query?.billerId || req.query?.id || "";
+        if (purpose === "bbps-billers") {
+          const { isEducationFeesCategory, storedEducationFeesBillers } = await import(
+            "./server/educationFeesBillers.js"
+          );
+          if (isEducationFeesCategory(category)) {
+            res.json(storedEducationFeesBillers());
+            return;
+          }
+        }
         const testCatalog = testModeBbpsGet(purpose, {
           category,
           billerId,

@@ -201,6 +201,14 @@ async function handleBbpsGet(purpose, url) {
     url.searchParams.get("billerId") ||
     url.searchParams.get("id") ||
     "";
+  if (purpose === "bbps-billers") {
+    const { isEducationFeesCategory, storedEducationFeesBillers } = await import(
+      "../../server/educationFeesBillers.js"
+    );
+    if (isEducationFeesCategory(category)) {
+      return Response.json(storedEducationFeesBillers());
+    }
+  }
   const testCatalog = testModeBbpsGet(purpose, { category, billerId, pay2allOn });
   if (testCatalog) {
     return Response.json(testCatalog);
