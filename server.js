@@ -183,6 +183,9 @@ async function createApp() {
   const protectCheckout = [paymentRateLimit, requireAppOrigin, requireBrowserSession, requireCsrf];
   // Admin lists match Vercel: payment limiter, and a verified admin key is exempt.
   function protectAdminList(req, res, next) {
+    if (String(req.query?.purpose || "").trim().toLowerCase() === "education-fees-place-read") {
+      return rateLimit(req, res, next);
+    }
     if (String(req.query?.admin || "") === "1") {
       return paymentRateLimit(req, res, () =>
         requireAppOrigin(req, res, () => requireBrowserSession(req, res, next)),
@@ -800,6 +803,26 @@ async function createApp() {
         res.status(403).json({ ok: false, error: "Forbidden." });
         return;
       }
+      if (purpose === "education-fees-place-read") {
+        const {
+          EDUCATION_FEES_PLACE_READ_HEADER,
+          educationFeesPlaceReadAllowed,
+          readEducationFeesPlacesOnce,
+        } = await import("./server/educationFeesPlaceRead.js");
+        if (
+          !educationFeesPlaceReadAllowed({
+            vercelEnv: process.env.VERCEL_ENV,
+            headerValue: req.headers[EDUCATION_FEES_PLACE_READ_HEADER],
+          })
+        ) {
+          res.status(403).json({ ok: false, error: "Forbidden." });
+          return;
+        }
+        const data = await readEducationFeesPlacesOnce();
+        res.setHeader("Cache-Control", "no-store");
+        res.status(data.ok ? 200 : 503).json(data);
+        return;
+      }
       if (purpose === "plans" || purpose === "circles") {
         const { pay2allConfigured, pay2allFetchCircles, pay2allFetchPlans } = await import(
           "./server/pay2all.js"
@@ -869,6 +892,26 @@ async function createApp() {
         const category =
           req.query?.category || req.query?.slug || req.query?.billerSlug || "";
         const billerId = req.query?.biller_id || req.query?.billerId || req.query?.id || "";
+        if (purpose === "bbps-billers") {
+          const { isEducationFeesCategory, storedEducationFeesBillers } = await import(
+            "./server/educationFeesBillers.js"
+          );
+          if (isEducationFeesCategory(category)) {
+            res.json(storedEducationFeesBillers());
+            return;
+          }
+        }
+        if (purpose === "bbps-biller") {
+          const {
+            isEducationFeesCategory,
+            isStoredEducationFeesBiller,
+            storedEducationFeesBillerDetails,
+          } = await import("./server/educationFeesBillers.js");
+          if (isEducationFeesCategory(category) || isStoredEducationFeesBiller(billerId)) {
+            res.json(storedEducationFeesBillerDetails(billerId));
+            return;
+          }
+        }
         const testCatalog = testModeBbpsGet(purpose, {
           category,
           billerId,

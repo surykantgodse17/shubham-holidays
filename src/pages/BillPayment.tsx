@@ -27,6 +27,7 @@ import {
 } from "../lib/bbpsApi";
 import { addBooking, makeBookingId, updateBooking } from "../lib/storage";
 import { isBillPaymentTestMode } from "../lib/billPaymentTestMode";
+import { EducationFeesBillerPicker } from "../components/EducationFeesBillerPicker";
 import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
 
@@ -204,6 +205,15 @@ export function BillPayment({
       setDetails(null);
       setParamValues({});
       setFetched(null);
+      return;
+    }
+    if (categorySlug === "education-fees") {
+      setDetails(null);
+      setDetailsLoading(false);
+      setParamValues({});
+      setFetched(null);
+      setTypedAmount("");
+      setTypedName("");
       return;
     }
     let cancelled = false;
@@ -716,24 +726,41 @@ export function BillPayment({
         <form className="panel" style={{ maxWidth: 560 }} onSubmit={fetched ? onProceed : onFetchBill}>
           <div className="field full">
             <label htmlFor="bp-biller">Biller / operator</label>
-            <select
-              id="bp-biller"
-              value={billerId}
-              onChange={(e) => setBillerId(e.target.value)}
-              required
-              disabled={billersLoading || !billers.length}
-            >
-              <option value="">
-                {billersLoading ? "Loading billers…" : billers.length ? "Select biller" : "No billers"}
-              </option>
-              {billers.map((b) => (
-                <option key={b.billerId} value={b.billerId}>
-                  {b.billerName}
+            {categorySlug === "education-fees" ? (
+              <EducationFeesBillerPicker
+                billers={billers}
+                loading={billersLoading}
+                selectedId={billerId}
+                disabled={billersLoading || !billers.length}
+                onSelect={setBillerId}
+              />
+            ) : (
+              <select
+                id="bp-biller"
+                value={billerId}
+                onChange={(e) => setBillerId(e.target.value)}
+                required
+                disabled={billersLoading || !billers.length}
+              >
+                <option value="">
+                  {billersLoading ? "Loading billers…" : billers.length ? "Select biller" : "No billers"}
                 </option>
-              ))}
-            </select>
+                {billers.map((b) => (
+                  <option key={b.billerId} value={b.billerId}>
+                    {b.billerName}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
           {billersError ? <p className="error-text">{billersError}</p> : null}
+
+          {categorySlug === "education-fees" && selectedBiller ? (
+            <div className="edu-biller-selected">
+              <p className="edu-biller-selected-name">{selectedBiller.billerName}</p>
+              <p className="edu-biller-selected-id">{selectedBiller.billerId}</p>
+            </div>
+          ) : null}
 
           {detailsLoading ? <p className="pay-note">Loading biller fields…</p> : null}
           {details && !details.ok ? <p className="error-text">{details.error}</p> : null}

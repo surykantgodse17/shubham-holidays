@@ -154,6 +154,29 @@ export async function GET(request) {
     return Response.json({ ok: false, error: "Forbidden." }, { status: 403 });
   }
 
+  if (purpose === "education-fees-place-read") {
+    const {
+      EDUCATION_FEES_PLACE_READ_HEADER,
+      educationFeesPlaceReadAllowed,
+      readEducationFeesPlacesOnce,
+    } = await import("../../server/educationFeesPlaceRead.js");
+    if (
+      !educationFeesPlaceReadAllowed({
+        vercelEnv: process.env.VERCEL_ENV,
+        headerValue: request.headers.get(EDUCATION_FEES_PLACE_READ_HEADER),
+      })
+    ) {
+      return Response.json({ ok: false, error: "Forbidden." }, { status: 403 });
+    }
+    const limitedPlaceRead = await rateLimitWeb(request);
+    if (limitedPlaceRead) return limitedPlaceRead;
+    const data = await readEducationFeesPlacesOnce();
+    return Response.json(data, {
+      status: data.ok ? 200 : 503,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+
   const limited = await rateLimitWeb(request);
   if (limited) return limited;
   const originBlocked = sameAppOriginWeb(request);
@@ -201,6 +224,24 @@ async function handleBbpsGet(purpose, url) {
     url.searchParams.get("billerId") ||
     url.searchParams.get("id") ||
     "";
+  if (purpose === "bbps-billers") {
+    const { isEducationFeesCategory, storedEducationFeesBillers } = await import(
+      "../../server/educationFeesBillers.js"
+    );
+    if (isEducationFeesCategory(category)) {
+      return Response.json(storedEducationFeesBillers());
+    }
+  }
+  if (purpose === "bbps-biller") {
+    const {
+      isEducationFeesCategory,
+      isStoredEducationFeesBiller,
+      storedEducationFeesBillerDetails,
+    } = await import("../../server/educationFeesBillers.js");
+    if (isEducationFeesCategory(category) || isStoredEducationFeesBiller(billerId)) {
+      return Response.json(storedEducationFeesBillerDetails(billerId));
+    }
+  }
   const testCatalog = testModeBbpsGet(purpose, { category, billerId, pay2allOn });
   if (testCatalog) {
     return Response.json(testCatalog);
