@@ -69,9 +69,9 @@ const ANSWERS: Record<FaqTopic, Record<ChatLang, string>> = {
     en: "Price is shown in Pi, not in rupees",
   },
   office_timing: {
-    mr: "Office Timing: सकाळी ९:०० ते रात्री ११:५९ पर्यंत\nOffice Timing: 9:00 AM to 11:59 PM",
-    hi: "Office Timing: सकाळी ९:०० ते रात्री ११:५९ पर्यंत\nOffice Timing: 9:00 AM to 11:59 PM",
-    en: "Office Timing: सकाळी ९:०० ते रात्री ११:५९ पर्यंत\nOffice Timing: 9:00 AM to 11:59 PM",
+    mr: "Office Timing: 9:00 AM to 9:00 PM",
+    hi: "Office Timing: 9:00 AM to 9:00 PM",
+    en: "Office Timing: 9:00 AM to 9:00 PM",
   },
   child_infant: {
     mr: "हो, 2 वर्षावरील मुलासाठी Ticket लागतं, 2 वर्षाखालील Infant साठी फक्त थोडे Pi",
@@ -110,7 +110,7 @@ export const QUICK_CHIPS: { label: string; topic: FaqTopic }[] = [
 ];
 
 export const CALLBACK_SUCCESS_MR =
-  "Office Timing: सकाळी ९:०० ते रात्री ११:५९ पर्यंत\nOffice Timing: 9:00 AM to 11:59 PM\nतुमची विनंती नोंदवली आहे, आम्ही तुम्हाला लवकरच कॉल करू.";
+  "Office Timing: 9:00 AM to 9:00 PM\nतुमची विनंती नोंदवली आहे, आम्ही तुम्हाला लवकरच कॉल करू.";
 
 const DEVANAGARI = /[\u0900-\u097F]/;
 /** Common Marathi-only letters / words that Hindi usually lacks. */
