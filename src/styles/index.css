@@ -3333,14 +3333,31 @@ p {
 }
 
 @media (max-width: 480px) {
-  .ai-help-root {
-    right: 0.65rem;
-    bottom: 0.65rem;
-  }
-
   .ai-help-panel {
     width: min(100vw - 1.1rem, 100%);
     max-height: min(78vh, 580px);
+  }
+}
+
+/* Mobile Support FAB: sit above the phone bottom bar / browser chrome. Desktop unchanged. */
+@media (max-width: 768px) {
+  .ai-help-root {
+    position: fixed;
+    right: 16px;
+    bottom: 90px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    z-index: 9999;
+  }
+
+  .ai-help-fab {
+    padding: 0.52rem 0.82rem;
+    font-size: 0.86rem;
+    gap: 0.35rem;
+  }
+
+  .ai-help-fab svg {
+    width: 18px;
+    height: 18px;
   }
 }
 
