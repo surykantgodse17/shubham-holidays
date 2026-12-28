@@ -1,6 +1,7 @@
 /** Live USD→INR from open.er-api.com with 24h localStorage cache. Fallback ₹88. */
 
 export const FALLBACK_USD_INR = 88;
+export const USD_INR_SOURCE_LABEL = "open.er-api.com";
 const CACHE_KEY = "shubham-holidays-usd-inr-rate";
 const CACHE_MS = 24 * 60 * 60 * 1000;
 const FX_URL = "https://open.er-api.com/v6/latest/USD";
@@ -77,6 +78,27 @@ export async function loadUsdInrRate(): Promise<number> {
     });
   }
   return inflight;
+}
+
+/**
+ * Calculator path: live fetch, then a previously stored real rate.
+ * Never invents FALLBACK_USD_INR when the public rate cannot be loaded.
+ */
+export async function loadUsdInrRateStrict(): Promise<
+  { ok: true; rate: number } | { ok: false }
+> {
+  const live = await fetchLiveRate();
+  if (live != null) {
+    writeCache(live);
+    return { ok: true, rate: live };
+  }
+
+  const cached = typeof localStorage !== "undefined" ? readCache() : null;
+  if (cached) {
+    memoryRate = cached.rate;
+    return { ok: true, rate: cached.rate };
+  }
+  return { ok: false };
 }
 
 /** Sync snapshot for first paint (cache or fallback). */
