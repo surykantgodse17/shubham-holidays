@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useI18n } from "../i18n/I18nProvider";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { PiGcvCalculator, PiGcvCalculatorButton } from "./PiGcvCalculator";
 import { BILL_MENU_GROUPS, FINANCE_MENU_ITEMS, isFinanceBillPath } from "../data/billCategories";
 
 type NavProps = {
@@ -17,6 +18,7 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
   const [rechargeOpen, setRechargeOpen] = useState(false);
   const [billsOpen, setBillsOpen] = useState(false);
   const [financeOpen, setFinanceOpen] = useState(false);
+  const [calcOpen, setCalcOpen] = useState(false);
   const { t } = useI18n();
   const { pathname } = useLocation();
   const rechargeActive = pathname === "/recharge" || pathname.startsWith("/recharge/");
@@ -44,6 +46,11 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
     setFinanceOpen(false);
   }
 
+  function openCalculator() {
+    closeAll();
+    setCalcOpen(true);
+  }
+
   const billItems = BILL_MENU_GROUPS.flatMap((group) => group.items);
 
   return (
@@ -63,14 +70,20 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
             />
             <span className="site-brand-text">SHUBHAM HOLIDAYS</span>
           </Link>
-          <button
-            className="menu-btn"
-            aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")}
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-          >
-            <span />
-          </button>
+          <div className="nav-brand-actions">
+            <PiGcvCalculatorButton
+              className="nav-calc-btn nav-calc-btn-mobile"
+              onClick={openCalculator}
+            />
+            <button
+              className="menu-btn"
+              aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")}
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+            >
+              <span />
+            </button>
+          </div>
         </div>
 
         <nav className={`nav-links nav-links-slim nav-links-colorful${open ? " open" : ""}`} aria-label="Primary">
@@ -193,9 +206,14 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           <NavLink to="/bookings" className="nav-link nav-link-bookings" onClick={closeAll}>
             {t("nav.bookings")}
           </NavLink>
+          <PiGcvCalculatorButton
+            className="nav-calc-btn nav-calc-btn-desktop"
+            onClick={openCalculator}
+          />
           <LanguageSwitcher overHero={overHero} />
         </nav>
       </div>
+      <PiGcvCalculator open={calcOpen} onClose={() => setCalcOpen(false)} />
     </header>
   );
 }

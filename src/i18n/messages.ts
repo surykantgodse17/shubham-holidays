@@ -107,7 +107,19 @@ export type MessageKey =
   | "bills.closeBillerPicker"
   | "bills.loadingBillers"
   | "bills.noBillers"
-  | "bills.noBillerMatch";
+  | "bills.noBillerMatch"
+  | "calc.open"
+  | "calc.title"
+  | "calc.close"
+  | "calc.gcv"
+  | "calc.enterPi"
+  | "calc.currency"
+  | "calc.result"
+  | "calc.copy"
+  | "calc.copied"
+  | "calc.rateUsed"
+  | "calc.rateLoading"
+  | "calc.rateError";
 
 type Dictionary = Record<MessageKey, string>;
 
@@ -220,6 +232,18 @@ const en: Dictionary = {
   "bills.loadingBillers": "Loading billers…",
   "bills.noBillers": "No billers",
   "bills.noBillerMatch": "No billers match this search.",
+  "calc.open": "Pi GCV Calculator",
+  "calc.title": "Pi GCV Calculator",
+  "calc.close": "Close",
+  "calc.gcv": "1 Pi = 314159 USD",
+  "calc.enterPi": "Enter Pi Amount",
+  "calc.currency": "Currency",
+  "calc.result": "Result",
+  "calc.copy": "Copy Result",
+  "calc.copied": "Copied",
+  "calc.rateUsed": "USD-INR rate used",
+  "calc.rateLoading": "Loading current USD to INR rate…",
+  "calc.rateError": "Could not load the current USD to INR rate. INR conversion is unavailable.",
 };
 
 const mr: Dictionary = {
@@ -332,6 +356,18 @@ const mr: Dictionary = {
   "bills.loadingBillers": "बिलर लोड होत आहेत…",
   "bills.noBillers": "बिलर नाहीत",
   "bills.noBillerMatch": "या शोधाशी जुळणारे बिलर नाहीत.",
+  "calc.open": "Pi GCV कॅल्क्युलेटर",
+  "calc.title": "Pi GCV कॅल्क्युलेटर",
+  "calc.close": "बंद करा",
+  "calc.gcv": "1 Pi = 314159 USD",
+  "calc.enterPi": "Pi रक्कम भरा",
+  "calc.currency": "चलन",
+  "calc.result": "निकाल",
+  "calc.copy": "निकाल कॉपी करा",
+  "calc.copied": "कॉपी झाले",
+  "calc.rateUsed": "वापरलेला USD-INR दर",
+  "calc.rateLoading": "सध्याचा USD ते INR दर लोड होत आहे…",
+  "calc.rateError": "सध्याचा USD ते INR दर लोड करता आला नाही. INR रूपांतर उपलब्ध नाही.",
 };
 
 const hi: Dictionary = {
