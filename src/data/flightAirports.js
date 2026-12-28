@@ -95,6 +95,7 @@ export const flightAirports = [
   { code: "GOP", name: "Gorakhpur", city: "Gorakhpur", country: "India" },
   { code: "KNU", name: "Kanpur", city: "Kanpur", country: "India" },
   { code: "AGR", name: "Agra", city: "Agra", country: "India" },
+  { code: "BEK", name: "Bareilly", city: "Bareilly", country: "India" },
   { code: "STV", name: "Surat (new)", city: "Surat", country: "India" },
   { code: "HSR", name: "Rajkot International (Hirasar)", city: "Rajkot", country: "India" },
   { code: "JSA", name: "Jaisalmer", city: "Jaisalmer", country: "India" },
