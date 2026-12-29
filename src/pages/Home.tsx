@@ -105,7 +105,9 @@ export function Home() {
     <div className="page">
       {/* Outside .hero so sticky header can pin to the page scroll */}
       <Nav overHero />
-      <NewYearCountdown />
+      <div className="ny-banner-shell">
+        <NewYearCountdown />
+      </div>
       <section className="hero hero-with-overlay" aria-label="Shubham Holidays hero">
         <div
           className="hero-media hero-media-mainnet02"
