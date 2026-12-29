@@ -524,7 +524,9 @@ export const internationalPackages: InternationalPackage[] = [
     place: "Bangkok · Pattaya",
     duration: "4N / 5D",
     price: 49999,
-    image: "https://images.unsplash.com/photo-1528183429752-a97d0bf99b5a?auto=format&fit=crop&w=1000&q=80",
+    // Wat Arun, Bangkok. Photo: KOSIN SUKHUM, Wikimedia Commons, CC BY-SA 4.0.
+    // https://commons.wikimedia.org/wiki/File:Wat_Arun_Ratchawararam_Ratchawaramahawihan.jpg
+    image: "/thailand-wat-arun.jpg",
     inclusions: [
       "Flight",
       "4-Star Hotel",
