@@ -55,8 +55,6 @@ export type MessageKey =
   | "section.pilgrimage.eyebrow"
   | "section.pilgrimage.title"
   | "section.pilgrimage.lead"
-  | "section.destinations.eyebrow"
-  | "section.destinations.lead"
   | "section.international.eyebrow"
   | "section.international.title"
   | "section.international.lead"
@@ -177,8 +175,6 @@ const en: Dictionary = {
   "section.pilgrimage.eyebrow": "Faith · India",
   "section.pilgrimage.title": "Indian Pilgrimage Circuit",
   "section.pilgrimage.lead": "Sacred towns across India — pick a shrine and we’ll arrange darshan, stays, and calm travel.",
-  "section.destinations.eyebrow": "Where to next",
-  "section.destinations.lead": "Soft coasts, green shade, and high ridges — pick a mood and we’ll take it from search to booking.",
   "section.international.eyebrow": "Abroad",
   "section.international.title": "International Tour Packages",
   "section.international.lead": "Handpicked getaways with flights, hotels, visas, and sightseeing — book in-app and pay with Pi.",
@@ -300,8 +296,6 @@ const mr: Dictionary = {
   "section.pilgrimage.eyebrow": "श्रद्धा · भारत",
   "section.pilgrimage.title": "भारतीय तीर्थक्षेत्र सर्किट",
   "section.pilgrimage.lead": "भारतभरची पवित्र स्थाने — दर्शन, राहणे आणि शांत प्रवास आम्ही व्यवस्थित करू.",
-  "section.destinations.eyebrow": "पुढे कुठे",
-  "section.destinations.lead": "किनारे, हिरवळ आणि उंच कड्या — मूड निवडा, शोध ते बुकिंग आम्ही करू.",
   "section.international.eyebrow": "परदेश",
   "section.international.title": "आंतरराष्ट्रीय टूर पॅकेजेस",
   "section.international.lead": "फ्लाइट्स, हॉटेल्स, व्हिसा आणि साइटसीइंग — अॅपमध्ये बुक करा आणि Pi ने पैसे द्या.",
@@ -423,8 +417,6 @@ const hi: Dictionary = {
   "section.pilgrimage.eyebrow": "श्रद्धा · भारत",
   "section.pilgrimage.title": "भारतीय तीर्थ सर्किट",
   "section.pilgrimage.lead": "भारत के पवित्र नगर — दर्शन, ठहरना और शांत यात्रा हम व्यवस्थित करेंगे।",
-  "section.destinations.eyebrow": "आगे कहाँ",
-  "section.destinations.lead": "किनारे, हरियाली और ऊँची चोटियाँ — मूड चुनें, खोज से बुकिंग हम संभालेंगे।",
   "section.international.eyebrow": "विदेश",
   "section.international.title": "अंतरराष्ट्रीय टूर पैकेज",
   "section.international.lead": "फ्लाइट्स, होटल्स, वीज़ा और साइटसीइंग — ऐप में बुक करें और Pi से भुगतान करें।",

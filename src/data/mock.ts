@@ -370,28 +370,7 @@ export const listings: Listing[] = [
   },
 ];
 
-export const destinations = [
-  {
-    name: "Goa",
-    blurb: "Palm coasts and slow evenings",
-    image: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1200&q=80",
-    href: "/explore/l8",
-  },
-  {
-    name: "Himalayas",
-    blurb: "Ridges, mist, and quiet dawns",
-    image: "https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=1200&q=80",
-    href: "/explore/l9",
-  },
-  {
-    name: "Kerala",
-    blurb: "Backwaters and green shade",
-    image: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=1200&q=80",
-    href: "/explore/l1",
-  },
-];
-
-/** Pilgrimage places — same strip layout as destinations; each opens its own photo. */
+/** Pilgrimage places; each opens its own photo. */
 export type PilgrimageDestination = {
   id: string;
   name: string;
