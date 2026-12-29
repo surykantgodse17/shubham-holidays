@@ -470,7 +470,6 @@ export function Home() {
       <section className="section shell">
         <div className="section-head">
           <span className="eyebrow">{t("section.destinations.eyebrow")}</span>
-          <h2>{t("section.destinations.title")}</h2>
           <p>{t("section.destinations.lead")}</p>
         </div>
         <div className="strip">
