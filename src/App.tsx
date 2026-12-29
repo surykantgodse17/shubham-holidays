@@ -30,6 +30,7 @@ import { AdminFlightTickets } from "./pages/AdminFlightTickets";
 import { AdminHotelOrders } from "./pages/AdminHotelOrders";
 import { AdminRechargeOrders } from "./pages/AdminRechargeOrders";
 import { AiHelpChat } from "./components/AiHelpChat";
+import { CelebrationFall } from "./components/CelebrationFall";
 import { I18nProvider } from "./i18n/I18nProvider";
 
 function AppChrome() {
@@ -76,6 +77,7 @@ function AppChrome() {
       <Footer />
       <AdminDock />
       <AiHelpChat />
+      <CelebrationFall />
     </>
   );
 }
