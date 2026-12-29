@@ -56,7 +56,6 @@ export type MessageKey =
   | "section.pilgrimage.title"
   | "section.pilgrimage.lead"
   | "section.destinations.eyebrow"
-  | "section.destinations.title"
   | "section.destinations.lead"
   | "section.international.eyebrow"
   | "section.international.title"
@@ -179,7 +178,6 @@ const en: Dictionary = {
   "section.pilgrimage.title": "Indian Pilgrimage Circuit",
   "section.pilgrimage.lead": "Sacred towns across India — pick a shrine and we’ll arrange darshan, stays, and calm travel.",
   "section.destinations.eyebrow": "Where to next",
-  "section.destinations.title": "Destinations with room to breathe",
   "section.destinations.lead": "Soft coasts, green shade, and high ridges — pick a mood and we’ll take it from search to booking.",
   "section.international.eyebrow": "Abroad",
   "section.international.title": "International Tour Packages",
@@ -303,7 +301,6 @@ const mr: Dictionary = {
   "section.pilgrimage.title": "भारतीय तीर्थक्षेत्र सर्किट",
   "section.pilgrimage.lead": "भारतभरची पवित्र स्थाने — दर्शन, राहणे आणि शांत प्रवास आम्ही व्यवस्थित करू.",
   "section.destinations.eyebrow": "पुढे कुठे",
-  "section.destinations.title": "श्वास घेण्याची जागा असलेली स्थळे",
   "section.destinations.lead": "किनारे, हिरवळ आणि उंच कड्या — मूड निवडा, शोध ते बुकिंग आम्ही करू.",
   "section.international.eyebrow": "परदेश",
   "section.international.title": "आंतरराष्ट्रीय टूर पॅकेजेस",
@@ -427,7 +424,6 @@ const hi: Dictionary = {
   "section.pilgrimage.title": "भारतीय तीर्थ सर्किट",
   "section.pilgrimage.lead": "भारत के पवित्र नगर — दर्शन, ठहरना और शांत यात्रा हम व्यवस्थित करेंगे।",
   "section.destinations.eyebrow": "आगे कहाँ",
-  "section.destinations.title": "साँस लेने की जगह वाले गंतव्य",
   "section.destinations.lead": "किनारे, हरियाली और ऊँची चोटियाँ — मूड चुनें, खोज से बुकिंग हम संभालेंगे।",
   "section.international.eyebrow": "विदेश",
   "section.international.title": "अंतरराष्ट्रीय टूर पैकेज",
@@ -474,7 +470,6 @@ const partial: Partial<Record<LocaleCode, Partial<Dictionary>>> = {
     "search.packages": "પેકેજીસ",
     "section.domestic.title": "સ્થાનિક પેકેજીસ",
     "section.pilgrimage.title": "ભારતીય તીર્થસર્કિટ",
-    "section.destinations.title": "શ્વાસ લેવાની જગ્યા ધરાવતાં સ્થળો",
     "section.international.title": "આંતરરાષ્ટ્રીય ટૂર પેકેજીસ",
     "tag.domestic": "સ્થાનિક",
     "tag.international": "આંતરરાષ્ટ્રીય",
@@ -504,7 +499,6 @@ const partial: Partial<Record<LocaleCode, Partial<Dictionary>>> = {
     "hero.searchHotel": "হোটেল খুঁজুন",
     "section.domestic.title": "অভ্যন্তরীণ প্যাকেজ",
     "section.pilgrimage.title": "ভারতীয় তীর্থ সার্কিট",
-    "section.destinations.title": "শ্বাস নেওয়ার জায়গা আছে এমন গন্তব্য",
     "section.international.title": "আন্তর্জাতিক ট্যুর প্যাকেজ",
     "tag.domestic": "অভ্যন্তরীণ",
     "tag.international": "আন্তর্জাতিক",
@@ -533,7 +527,6 @@ const partial: Partial<Record<LocaleCode, Partial<Dictionary>>> = {
     "hero.searchHotel": "ஹோட்டல் தேடு",
     "section.domestic.title": "உள்நாட்டு பேக்கேஜ்கள்",
     "section.pilgrimage.title": "இந்திய யாத்திரை சுற்று",
-    "section.destinations.title": "மூச்சுவிட இடமுள்ள இடங்கள்",
     "section.international.title": "சர்வதேச சுற்றுலா பேக்கேஜ்கள்",
     "tag.domestic": "உள்நாட்டு",
     "tag.international": "சர்வதேச",
@@ -558,7 +551,6 @@ const partial: Partial<Record<LocaleCode, Partial<Dictionary>>> = {
     "hero.searchHotel": "హోటల్ వెతకండి",
     "section.domestic.title": "దేశీయ ప్యాకేజీలు",
     "section.pilgrimage.title": "భారతీయ తీర్థయాత్ర సర్క్యూట్",
-    "section.destinations.title": "ఊపిరి పీల్చుకునే స్థలాలు",
     "section.international.title": "అంతర్జాతీయ టూర్ ప్యాకేజీలు",
     "tag.domestic": "దేశీయ",
     "tag.international": "అంతర్జాతీయ",
@@ -583,7 +575,6 @@ const partial: Partial<Record<LocaleCode, Partial<Dictionary>>> = {
     "hero.searchHotel": "ಹೋಟೆಲ್ ಹುಡುಕಿ",
     "section.domestic.title": "ದೇಶೀಯ ಪ್ಯಾಕೇಜ್‌ಗಳು",
     "section.pilgrimage.title": "ಭಾರತೀಯ ತೀರ್ಥಯಾತ್ರೆ ಸರ್ಕ್ಯೂಟ್",
-    "section.destinations.title": "ಉಸಿರಾಡಲು ಜಾಗವಿರುವ ಸ್ಥಳಗಳು",
     "section.international.title": "ಅಂತರರಾಷ್ಟ್ರೀಯ ಟೂರ್ ಪ್ಯಾಕೇಜ್‌ಗಳು",
     "tag.domestic": "ದೇಶೀಯ",
     "tag.international": "ಅಂತರರಾಷ್ಟ್ರೀಯ",
@@ -608,7 +599,6 @@ const partial: Partial<Record<LocaleCode, Partial<Dictionary>>> = {
     "hero.searchHotel": "ഹോട്ടൽ തിരയുക",
     "section.domestic.title": "ആഭ്യന്തര പാക്കേജുകൾ",
     "section.pilgrimage.title": "ഇന്ത്യൻ തീർത്ഥാടന സർക്യൂട്ട്",
-    "section.destinations.title": "ശ്വാസമെടുക്കാൻ ഇടമുള്ള സ്ഥലങ്ങൾ",
     "section.international.title": "അന്താരാഷ്ട്ര ടൂർ പാക്കേജുകൾ",
     "tag.domestic": "ആഭ്യന്തര",
     "tag.international": "അന്താരാഷ്ട്ര",
@@ -633,7 +623,6 @@ const partial: Partial<Record<LocaleCode, Partial<Dictionary>>> = {
     "hero.searchHotel": "ਹੋਟਲ ਲੱਭੋ",
     "section.domestic.title": "ਘਰੇਲੂ ਪੈਕੇਜ",
     "section.pilgrimage.title": "ਭਾਰਤੀ ਤੀਰਥ ਸਰਕਟ",
-    "section.destinations.title": "ਸਾਹ ਲੈਣ ਵਾਲੀਆਂ ਥਾਵਾਂ",
     "section.international.title": "ਅੰਤਰਰਾਸ਼ਟਰੀ ਟੂਰ ਪੈਕੇਜ",
     "tag.domestic": "ਘਰੇਲੂ",
     "tag.international": "ਅੰਤਰਰਾਸ਼ਟਰੀ",
@@ -696,7 +685,6 @@ const partial: Partial<Record<LocaleCode, Partial<Dictionary>>> = {
     "hero.searchHotel": "ہوٹل تلاش کریں",
     "section.domestic.title": "ملکی پیکیجز",
     "section.pilgrimage.title": "بھارتی زیارتی سرکٹ",
-    "section.destinations.title": "ساںس لینے کی جگہ والے مقامات",
     "section.international.title": "بین الاقوامی ٹور پیکیجز",
     "tag.domestic": "ملکی",
     "tag.international": "بین الاقوامی",
