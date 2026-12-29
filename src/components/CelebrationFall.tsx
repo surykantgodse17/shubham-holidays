@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useMemo, type CSSProperties } from "react";
 import { useLocation } from "react-router-dom";
 
 const COLORS = ["#ff6fa8", "#9b6dff", "#e0b422", "#ffffff"] as const;
-const PLAY_MS = 10_000;
 
 type Piece = {
   id: number;
@@ -62,15 +61,7 @@ function FlowerMark({ color }: { color: string }) {
 }
 
 function CelebrationBurst() {
-  const [active, setActive] = useState(true);
   const pieces = useMemo(() => buildPieces(pieceCount()), []);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setActive(false), PLAY_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  if (!active) return null;
 
   return (
     <div className="celebration-fall" aria-hidden="true">
@@ -105,7 +96,7 @@ function CelebrationBurst() {
   );
 }
 
-/** Light falling flowers and confetti. Restarts on each route change and stops after 10s. */
+/** Light falling flowers and confetti. Keeps playing while a page is open and restarts on route change. */
 export function CelebrationFall() {
   const { pathname } = useLocation();
   return <CelebrationBurst key={pathname} />;
