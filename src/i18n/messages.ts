@@ -47,6 +47,7 @@ export type MessageKey =
   | "search.buses"
   | "search.recharge"
   | "search.bills"
+  | "search.finance"
   | "search.packages"
   | "search.type"
   | "section.domestic.eyebrow"
@@ -167,6 +168,7 @@ const en: Dictionary = {
   "search.buses": "Bus",
   "search.recharge": "Recharge",
   "search.bills": "Bill Payment",
+  "search.finance": "Finance",
   "search.packages": "Packages",
   "search.type": "Search type",
   "section.domestic.eyebrow": "India",
@@ -288,6 +290,7 @@ const mr: Dictionary = {
   "search.buses": "बस",
   "search.recharge": "रिचार्ज",
   "search.bills": "बिल पेमेंट",
+  "search.finance": "वित्त",
   "search.packages": "पॅकेजेस",
   "search.type": "शोध प्रकार",
   "section.domestic.eyebrow": "भारत",
@@ -409,6 +412,7 @@ const hi: Dictionary = {
   "search.buses": "बस",
   "search.recharge": "रिचार्ज",
   "search.bills": "बिल पेमेंट",
+  "search.finance": "वित्त",
   "search.packages": "पैकेज",
   "search.type": "खोज प्रकार",
   "section.domestic.eyebrow": "भारत",

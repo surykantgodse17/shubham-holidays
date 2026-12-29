@@ -8,7 +8,7 @@ import {
   internationalPackages,
   pilgrimageDestinations,
 } from "../data/mock";
-import { BILL_MENU_GROUPS } from "../data/billCategories";
+import { BILL_MENU_GROUPS, FINANCE_MENU_ITEMS } from "../data/billCategories";
 import { defaultCheckout, indiaHotelCities, resolveIndiaHotelCity } from "../data/indiaHotels";
 import { indiaBusCities } from "../data/indiaBuses";
 import { findAirportByCode } from "../data/airports";
@@ -17,8 +17,8 @@ import { useI18n } from "../i18n/I18nProvider";
 import type { MessageKey } from "../i18n/messages";
 import { NewYearCountdown } from "../components/NewYearCountdown";
 
-type Tab = "flights" | "hotels" | "buses" | "recharge" | "bills";
-type RechargeKind = "mobile" | "dth";
+type Tab = "flights" | "hotels" | "buses" | "recharge" | "bills" | "finance";
+type RechargeKind = "mobile" | "dth" | "fastag";
 
 export function Home() {
   const navigate = useNavigate();
@@ -40,6 +40,7 @@ export function Home() {
   const [busPassengers, setBusPassengers] = useState("1");
   const [rechargeKind, setRechargeKind] = useState<RechargeKind>("mobile");
   const [billTarget, setBillTarget] = useState("/bills/electricity");
+  const [financeTarget, setFinanceTarget] = useState("/bills/loan-repayment");
 
   const searchTabs: { id: Tab; labelKey: MessageKey }[] = [
     { id: "flights", labelKey: "search.flights" },
@@ -47,6 +48,7 @@ export function Home() {
     { id: "buses", labelKey: "search.buses" },
     { id: "recharge", labelKey: "search.recharge" },
     { id: "bills", labelKey: "search.bills" },
+    { id: "finance", labelKey: "search.finance" },
   ];
 
   useEffect(() => {
@@ -94,8 +96,12 @@ export function Home() {
       navigate(`/buses/results?${qs.toString()}`);
     } else if (tab === "bills") {
       navigate(billTarget);
+    } else if (tab === "finance") {
+      navigate(financeTarget);
     } else if (rechargeKind === "dth") {
       navigate("/recharge/dth");
+    } else if (rechargeKind === "fastag") {
+      navigate("/recharge/fastag");
     } else {
       navigate("/recharge");
     }
@@ -158,7 +164,10 @@ export function Home() {
                 type="button"
                 role="tab"
                 aria-selected={tab === id}
-                onClick={() => setTab(id)}
+                onClick={(e) => {
+                  setTab(id);
+                  e.currentTarget.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
+                }}
               >
                 {t(labelKey)}
               </button>
@@ -346,6 +355,7 @@ export function Home() {
                   [
                     ["mobile", "Mobile Recharge"],
                     ["dth", "DTH"],
+                    ["fastag", t("nav.rechargeFastag")],
                   ] as const
                 ).map(([id, label]) => (
                   <button
@@ -375,7 +385,7 @@ export function Home() {
                     Open Mobile Recharge
                   </button>
                 </div>
-              ) : (
+              ) : rechargeKind === "dth" ? (
                 <div className="search-grid search-grid-compact">
                   <div className="field">
                     <label htmlFor="dth-q">DTH operators</label>
@@ -388,6 +398,21 @@ export function Home() {
                   </div>
                   <button className="btn btn-primary" type="submit">
                     Open DTH Recharge
+                  </button>
+                </div>
+              ) : (
+                <div className="search-grid search-grid-compact">
+                  <div className="field">
+                    <label htmlFor="fastag-q">{t("nav.rechargeFastag")}</label>
+                    <input
+                      id="fastag-q"
+                      readOnly
+                      value="Choose your FASTag issuer"
+                      aria-label="FASTag recharge"
+                    />
+                  </div>
+                  <button className="btn btn-primary" type="submit">
+                    Open FASTag
                   </button>
                 </div>
               )}
@@ -416,6 +441,28 @@ export function Home() {
               </div>
               <button className="btn btn-primary" type="submit">
                 Open Bill Payment
+              </button>
+            </div>
+          )}
+
+          {tab === "finance" && (
+            <div className="search-grid search-grid-compact">
+              <div className="field">
+                <label htmlFor="finance-category">{t("nav.finance")}</label>
+                <select
+                  id="finance-category"
+                  value={financeTarget}
+                  onChange={(e) => setFinanceTarget(e.target.value)}
+                >
+                  {FINANCE_MENU_ITEMS.map((item) => (
+                    <option key={item.id} value={item.to}>
+                      {t(item.navKey)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button className="btn btn-primary" type="submit">
+                Open Finance
               </button>
             </div>
           )}
