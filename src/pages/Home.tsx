@@ -4,7 +4,6 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Nav } from "../components/Nav";
 import { TriplePrice } from "../components/TriplePrice";
 import {
-  destinations,
   domesticPackages,
   internationalPackages,
   pilgrimageDestinations,
@@ -458,24 +457,6 @@ export function Home() {
           {pilgrimageDestinations.map((d) => (
             <Link key={d.id} to={d.href} className="dest-tile">
               <img src={d.image} alt={d.name} loading="lazy" />
-              <div className="dest-tile-body">
-                <h3>{d.name}</h3>
-                <p>{d.blurb}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="section shell">
-        <div className="section-head">
-          <span className="eyebrow">{t("section.destinations.eyebrow")}</span>
-          <p>{t("section.destinations.lead")}</p>
-        </div>
-        <div className="strip">
-          {destinations.map((d) => (
-            <Link key={d.name} to={d.href} className="dest-tile">
-              <img src={d.image} alt="" loading="lazy" />
               <div className="dest-tile-body">
                 <h3>{d.name}</h3>
                 <p>{d.blurb}</p>
