@@ -156,7 +156,7 @@ export function Home() {
       </section>
 
       <section className="section shell">
-        <form className="search-panel" onSubmit={onSearch}>
+        <form className="search-panel home-search-panel" onSubmit={onSearch}>
           <div className="search-tabs" role="tablist" aria-label={t("search.type")}>
             {searchTabs.map(({ id, labelKey }) => (
               <button
