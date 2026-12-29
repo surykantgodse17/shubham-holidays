@@ -4802,3 +4802,202 @@ p {
     flex-shrink: 0;
   }
 }
+
+/* Home-only Happy New Year 2027 countdown banner.
+   Shell uses the same light surface as the Home sticky header so the
+   strip behind the banner matches the Home page, not the blue body wash. */
+.ny-banner-shell {
+  background: #f6f8f9;
+  padding: 0.85rem 0 0.15rem;
+}
+
+.ny-banner {
+  width: calc(100% - 1.25rem);
+  margin: 0 auto;
+  padding: 1.15rem 1.35rem;
+  border-radius: 22px;
+  background: linear-gradient(115deg, #7c3aed 0%, #5b21b6 28%, #312e81 62%, #0f172a 100%);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 1.75rem;
+  box-shadow: 0 16px 36px rgba(30, 27, 75, 0.28);
+}
+
+.ny-banner-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ny-banner-badge {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 0.45rem;
+  padding: 0.22rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+}
+
+.ny-banner-heading {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.55rem, 2.4vw, 2.15rem);
+  line-height: 1.15;
+}
+
+.ny-banner-subtitle {
+  margin: 0.45rem 0 0;
+  max-width: 42rem;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.ny-banner-countdown {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  gap: 0.35rem;
+}
+
+.ny-banner-unit-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ny-banner-colon {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.85;
+}
+
+.ny-banner-unit {
+  min-width: 4.15rem;
+  padding: 0.55rem 0.45rem 0.45rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  text-align: center;
+}
+
+.ny-banner-value {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.ny-banner-label {
+  display: block;
+  margin-top: 0.28rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  opacity: 0.86;
+}
+
+.ny-banner-celebrate {
+  margin: 0;
+  flex: 0 0 auto;
+  padding: 0.85rem 1.15rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 2vw, 1.7rem);
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.2;
+}
+
+@media (max-width: 860px) {
+  .ny-banner {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1rem 1rem 1.05rem;
+    border-radius: 18px;
+  }
+
+  .ny-banner-countdown {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .ny-banner-unit {
+    min-width: 3.7rem;
+  }
+
+  .ny-banner-celebrate {
+    width: 100%;
+  }
+}
+
+@media (max-width: 430px) {
+  .ny-banner-shell {
+    padding: 0.4rem 0 0;
+  }
+
+  .ny-banner {
+    width: calc(100% - 0.85rem);
+    padding: 0.58rem 0.7rem 0.62rem;
+    gap: 0.5rem;
+  }
+
+  .ny-banner-badge {
+    margin-bottom: 0.22rem;
+    padding: 0.16rem 0.55rem;
+    font-size: 0.66rem;
+  }
+
+  .ny-banner-heading {
+    font-size: 1.28rem;
+  }
+
+  .ny-banner-subtitle {
+    margin-top: 0.22rem;
+    font-size: 0.8rem;
+    line-height: 1.32;
+  }
+
+  .ny-banner-countdown {
+    gap: 0.18rem;
+  }
+
+  .ny-banner-unit-wrap {
+    gap: 0.18rem;
+  }
+
+  .ny-banner-colon {
+    font-size: 1.15rem;
+  }
+
+  .ny-banner-unit {
+    min-width: 3.35rem;
+    padding: 0.34rem 0.28rem 0.28rem;
+  }
+
+  .ny-banner-value {
+    font-size: 1.18rem;
+  }
+
+  .ny-banner-label {
+    margin-top: 0.18rem;
+  }
+
+  .ny-banner-celebrate {
+    padding: 0.55rem 0.75rem;
+    font-size: 1.15rem;
+  }
+}
