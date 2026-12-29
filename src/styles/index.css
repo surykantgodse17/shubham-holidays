@@ -1556,6 +1556,21 @@ p {
   }
 }
 
+/* Mobile Home booking: keep tabs, fields, and buttons left of the fixed Support button. */
+@media (max-width: 768px) {
+  .home-search-panel > .search-tabs,
+  .home-search-panel .search-grid,
+  .home-search-panel .flights-cta-row,
+  .home-search-panel .search-subtabs {
+    padding-right: 6.75rem;
+    box-sizing: border-box;
+  }
+
+  .home-search-panel .search-grid-compact {
+    grid-template-columns: 1fr;
+  }
+}
+
 .search-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr) auto;
