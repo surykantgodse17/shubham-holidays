@@ -15,6 +15,7 @@ import { findAirportByCode } from "../data/airports";
 import { AirportTypeahead } from "../components/AirportTypeahead";
 import { useI18n } from "../i18n/I18nProvider";
 import type { MessageKey } from "../i18n/messages";
+import { NewYearCountdown } from "../components/NewYearCountdown";
 
 type Tab = "flights" | "hotels" | "buses" | "recharge" | "bills";
 type RechargeKind = "mobile" | "dth";
@@ -104,6 +105,7 @@ export function Home() {
     <div className="page">
       {/* Outside .hero so sticky header can pin to the page scroll */}
       <Nav overHero />
+      <NewYearCountdown />
       <section className="hero hero-with-overlay" aria-label="Shubham Holidays hero">
         <div
           className="hero-media hero-media-mainnet02"
