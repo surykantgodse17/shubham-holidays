@@ -5001,3 +5001,87 @@ p {
     font-size: 1.15rem;
   }
 }
+
+.celebration-fall,
+.celebration-fall * {
+  pointer-events: none;
+}
+
+.celebration-fall {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 55;
+  contain: layout style;
+}
+
+.celebration-piece {
+  position: absolute;
+  top: 0;
+  animation-name: celebration-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.celebration-sway {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: celebration-sway var(--sway-duration, 2.4s) ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.celebration-flower,
+.celebration-confetti {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: celebration-spin var(--spin-duration, 3.8s) linear infinite;
+  will-change: transform;
+}
+
+.celebration-flower {
+  overflow: visible;
+  filter: drop-shadow(0 0 0.6px rgba(11, 36, 48, 0.28));
+}
+
+.celebration-confetti {
+  border-radius: 1.5px;
+  box-shadow: 0 0 0 0.5px rgba(11, 36, 48, 0.12);
+}
+
+@keyframes celebration-fall {
+  0% {
+    transform: translate3d(0, -14vh, 0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.95;
+  }
+  90% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(0, 114vh, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes celebration-sway {
+  from {
+    transform: translate3d(calc(var(--sway, 14px) * -1), 0, 0);
+  }
+  to {
+    transform: translate3d(var(--sway, 14px), 0, 0);
+  }
+}
+
+@keyframes celebration-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
