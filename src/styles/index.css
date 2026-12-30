@@ -2208,6 +2208,23 @@ p {
     max-width: 100%;
   }
 
+  /* Taller two-row header drops the booking card into the Support lane.
+     Keep the card, tabs, date field, and Search flights left of the button. */
+  .page-support-clear-mobile .home-search-panel {
+    width: calc(100% - 7.4rem);
+    max-width: calc(100% - 7.4rem);
+    margin-right: 7.4rem;
+    padding: 0.9rem 0.75rem 0.95rem;
+    box-sizing: border-box;
+  }
+
+  .page-support-clear-mobile .home-search-panel > .search-tabs,
+  .page-support-clear-mobile .home-search-panel .search-grid,
+  .page-support-clear-mobile .home-search-panel .flights-cta-row,
+  .page-support-clear-mobile .home-search-panel .search-subtabs {
+    padding-right: 0;
+  }
+
   .home-search-panel .search-grid-compact {
     grid-template-columns: 1fr;
   }
