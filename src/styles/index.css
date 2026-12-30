@@ -6532,3 +6532,103 @@ p {
     --nav-brand-font: 70px;
   }
 }
+
+.site-brand {
+  height: auto;
+  min-height: var(--nav-logo-size);
+  align-items: center;
+}
+
+.site-brand-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  text-align: center;
+}
+
+.site-brand-tagline {
+  display: block;
+  margin-top: 0.28rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.12em;
+  line-height: 1.15;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--sea-deep);
+  white-space: nowrap;
+}
+
+.home-service-menu {
+  --nav-item-h: 62px;
+  --nav-item-font: 17.5px;
+  --nav-color-icon: 2.3rem;
+  --nav-color-glyph: 1.95rem;
+  padding: 0.8rem 0 0.9rem;
+}
+
+.home-service-menu .nav-links,
+.home-service-menu .nav.nav-over-hero .nav-links {
+  width: min(1480px, calc(100% - 0.7rem));
+  margin-inline: auto;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+  row-gap: 0.45rem;
+}
+
+.home-service-menu .nav-links a.nav-link,
+.home-service-menu .nav-links button.nav-link,
+.home-service-menu .nav-links a:not(.btn):not(.lang-switcher-btn),
+.home-service-menu .nav-link-recharge,
+.home-service-menu .nav-link-bills,
+.home-service-menu .nav-link-finance,
+.home-service-menu .nav-link-bookings {
+  padding: 0 0.5rem 0 0.3rem;
+}
+
+.home-service-menu .nav-links a.nav-link.has-service-icon,
+.home-service-menu .nav-links button.nav-link.has-service-icon {
+  gap: 0.32rem;
+  padding-left: 0.28rem;
+  padding-right: 0.48rem;
+}
+
+@media (min-width: 769px) {
+  .site-brand-tagline {
+    font-size: 1.15rem;
+    letter-spacing: 0.16em;
+  }
+}
+
+@media (max-width: 768px) {
+  .home-service-menu {
+    --nav-item-h: 52px;
+    --nav-item-font: 16px;
+    --nav-color-icon: 2rem;
+    --nav-color-glyph: 1.7rem;
+  }
+
+  .home-service-menu .nav-links {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .site-brand-tagline {
+    margin-top: 0.16rem;
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
+    white-space: normal;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 430px) {
+  .site-brand-tagline {
+    font-size: 0.58rem;
+    letter-spacing: 0.02em;
+  }
+}

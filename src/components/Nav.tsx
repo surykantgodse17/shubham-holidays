@@ -319,7 +319,10 @@ export function Nav({
               height={96}
               decoding="async"
             />
-            <span className="site-brand-text">SHUBHAM HOLIDAYS</span>
+            <span className="site-brand-copy">
+              <span className="site-brand-text">SHUBHAM HOLIDAYS</span>
+              <span className="site-brand-tagline">EXPLORE THE WORLD WITH US</span>
+            </span>
           </Link>
           <div className="nav-brand-actions">
             <button
