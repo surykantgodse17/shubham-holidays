@@ -6335,3 +6335,56 @@ p {
     min-height: 0;
   }
 }
+
+/* Desktop: larger globe mark and name, brand group centered. Phone stays as-is. */
+@media (min-width: 769px) {
+  .nav {
+    --nav-logo-size: 108px;
+    --nav-brand-font: 56px;
+  }
+
+  .nav-stack {
+    width: min(1480px, calc(100% - 2rem));
+    padding-top: 0.7rem;
+    padding-bottom: 0.7rem;
+  }
+
+  .nav-brand-row {
+    display: grid;
+    grid-template-columns: minmax(7.5rem, 1fr) auto minmax(7.5rem, 1fr);
+    align-items: center;
+    column-gap: 0.75rem;
+  }
+
+  .nav-brand-lead {
+    grid-column: 2;
+    justify-self: center;
+    gap: 0.9rem;
+  }
+
+  .nav-brand-row .lang-switcher {
+    grid-column: 3;
+    justify-self: end;
+    margin-inline-start: 0;
+  }
+
+  .site-brand {
+    gap: 0.85rem;
+  }
+
+  .site-brand-logo {
+    width: calc(var(--nav-logo-size) * 430 / 412);
+    height: var(--nav-logo-size);
+    object-fit: cover;
+    object-position: left center;
+  }
+
+  .site-brand-text {
+    letter-spacing: 0.035em;
+  }
+
+  .menu-btn {
+    width: 3.15rem;
+    height: 3.15rem;
+  }
+}

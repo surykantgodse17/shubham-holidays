@@ -9,6 +9,8 @@ import { billCategoryIconId, type ServiceIconId } from "../data/serviceShortcuts
 import { PiGcvCalculator, PiGcvCalculatorButton } from "./PiGcvCalculator";
 import { BILL_MENU_GROUPS, FINANCE_MENU_ITEMS, isFinanceBillPath } from "../data/billCategories";
 
+export type HomeService = "flights" | "hotels" | "buses" | "recharge" | "bills" | "finance";
+
 type NavProps = {
   /** On the home page the header sits under the hero photo. */
   belowHero?: boolean;
@@ -16,6 +18,10 @@ type NavProps = {
   overHero?: boolean;
   /** Home only: place the service menu below the hero photo. */
   menuBelowHero?: boolean;
+  /** Home only: which booking form the menu has selected. */
+  homeService?: HomeService;
+  /** Home only: switch the booking form instead of leaving the page. */
+  onHomeService?: (service: HomeService) => void;
 };
 
 function NavColorIcon({ id }: { id: ServiceIconId }) {
@@ -34,7 +40,13 @@ function NavSubIcon({ id }: { id: ServiceIconId }) {
   );
 }
 
-export function Nav({ belowHero = false, overHero = false, menuBelowHero = false }: NavProps) {
+export function Nav({
+  belowHero = false,
+  overHero = false,
+  menuBelowHero = false,
+  homeService,
+  onHomeService,
+}: NavProps) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [rechargeOpen, setRechargeOpen] = useState(false);
@@ -45,10 +57,12 @@ export function Nav({ belowHero = false, overHero = false, menuBelowHero = false
   const [menuHost, setMenuHost] = useState<HTMLElement | null>(null);
   const { t } = useI18n();
   const { pathname } = useLocation();
-  const rechargeActive = pathname === "/recharge" || pathname.startsWith("/recharge/");
-  const financeActive = isFinanceBillPath(pathname);
+  const rechargeActive =
+    homeService === "recharge" || pathname === "/recharge" || pathname.startsWith("/recharge/");
+  const financeActive = homeService === "finance" || isFinanceBillPath(pathname);
   const billsActive =
-    !financeActive && (pathname === "/bills" || pathname.startsWith("/bills/"));
+    homeService === "bills" ||
+    (!financeActive && (pathname === "/bills" || pathname.startsWith("/bills/")));
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -104,6 +118,16 @@ export function Nav({ belowHero = false, overHero = false, menuBelowHero = false
     setFinanceOpen(false);
   }
 
+  function chooseHomeService(event: { preventDefault: () => void }, service: HomeService) {
+    if (!onHomeService) {
+      closeAll();
+      return;
+    }
+    event.preventDefault();
+    closeAll();
+    onHomeService(service);
+  }
+
   function openCalculator() {
     closeAll();
     setCalcOpen(true);
@@ -120,15 +144,27 @@ export function Nav({ belowHero = false, overHero = false, menuBelowHero = false
             <NavColorIcon id="home" />
             <span className="nav-menu-label">{t("nav.home")}</span>
           </NavLink>
-          <NavLink to="/flights" className="nav-link nav-link-flights has-service-icon" onClick={closeAll}>
+          <NavLink
+            to="/flights"
+            className={`nav-link nav-link-flights has-service-icon${homeService === "flights" ? " active" : ""}`}
+            onClick={(event) => chooseHomeService(event, "flights")}
+          >
             <NavColorIcon id="flight" />
             <span className="nav-menu-label">{t("nav.flights")}</span>
           </NavLink>
-          <NavLink to="/hotels" className="nav-link nav-link-hotels has-service-icon" onClick={closeAll}>
+          <NavLink
+            to="/hotels"
+            className={`nav-link nav-link-hotels has-service-icon${homeService === "hotels" ? " active" : ""}`}
+            onClick={(event) => chooseHomeService(event, "hotels")}
+          >
             <NavColorIcon id="hotel" />
             <span className="nav-menu-label">{t("nav.hotels")}</span>
           </NavLink>
-          <NavLink to="/buses" className="nav-link nav-link-buses has-service-icon" onClick={closeAll}>
+          <NavLink
+            to="/buses"
+            className={`nav-link nav-link-buses has-service-icon${homeService === "buses" ? " active" : ""}`}
+            onClick={(event) => chooseHomeService(event, "buses")}
+          >
             <NavColorIcon id="bus" />
             <span className="nav-menu-label">{t("nav.busBooking")}</span>
           </NavLink>
@@ -151,6 +187,7 @@ export function Nav({ belowHero = false, overHero = false, menuBelowHero = false
                 setBillsOpen(false);
                 setFinanceOpen(false);
                 setRechargeOpen((v) => !v);
+                onHomeService?.("recharge");
               }}
             >
               <NavColorIcon id="mobile-recharge" />
@@ -190,6 +227,7 @@ export function Nav({ belowHero = false, overHero = false, menuBelowHero = false
                 setRechargeOpen(false);
                 setFinanceOpen(false);
                 setBillsOpen((v) => !v);
+                onHomeService?.("bills");
               }}
             >
               <NavColorIcon id="utility-bill" />
@@ -231,6 +269,7 @@ export function Nav({ belowHero = false, overHero = false, menuBelowHero = false
                 setRechargeOpen(false);
                 setBillsOpen(false);
                 setFinanceOpen((v) => !v);
+                onHomeService?.("finance");
               }}
             >
               <NavColorIcon id="loan" />
