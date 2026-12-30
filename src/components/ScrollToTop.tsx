@@ -7,6 +7,7 @@ export function ScrollToTop() {
 
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
+    document.getElementById("app-scroll")?.scrollTo(0, 0);
   }, [pathname]);
 
   return null;

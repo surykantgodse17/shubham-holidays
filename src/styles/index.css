@@ -41,11 +41,15 @@ html {
   /* Keep auto so route changes (e.g. package detail) jump to top.
      In-page smooth scrolls use explicit scrollIntoView({ behavior: "smooth" }). */
   scroll-behavior: auto;
+  height: 100%;
+  overflow: hidden;
 }
 
 body {
   margin: 0;
-  min-height: 100vh;
+  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
   font-family: var(--font-body);
   color: var(--ink);
   background:
@@ -58,9 +62,52 @@ body {
 }
 
 #root {
-  min-height: 100vh;
+  height: 100%;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+
+.app-frame {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.app-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.home-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.home-menu-pin {
+  flex-shrink: 0;
+}
+
+.home-menu-pin:empty {
+  display: none;
+}
+
+.home-shell > .nav,
+.nav.nav-over-hero {
+  flex-shrink: 0;
+  min-height: min-content;
+}
+
+.home-service-menu-slot {
+  width: 100%;
 }
 
 img {
@@ -6558,7 +6605,7 @@ p {
   line-height: 1.15;
   text-align: center;
   text-transform: uppercase;
-  color: var(--sea-deep);
+  color: #d32f2f;
   white-space: nowrap;
 }
 
@@ -6630,5 +6677,62 @@ p {
   .site-brand-tagline {
     font-size: 0.58rem;
     letter-spacing: 0.02em;
+  }
+}
+
+/* Sticky header must size to its content. Measuring the header into
+   --nav-h while min-height uses --nav-h made the bar grow on every
+   resize, leaving a transparent menu over empty space. */
+.nav,
+.nav.nav-below-hero,
+.nav-stack {
+  min-height: min-content;
+  flex-shrink: 0;
+}
+
+.nav .nav-links,
+.nav.nav-over-hero .nav-links,
+.home-service-menu .nav-links {
+  flex: 0 0 auto;
+}
+
+.nav,
+.nav.scrolled,
+.nav.nav-below-hero,
+.nav .nav-links {
+  background: #f3f7f4;
+}
+
+.nav,
+.nav.nav-over-hero,
+.nav.scrolled {
+  backdrop-filter: none;
+}
+
+.nav.nav-over-hero,
+.home-service-menu {
+  background: #f6f8f9;
+}
+
+.home-service-menu .nav-links {
+  background: transparent;
+}
+
+.home-service-menu.is-pinned {
+  position: relative;
+  z-index: 39;
+  box-shadow: 0 1px 0 var(--line);
+}
+
+@media (max-width: 1239px) {
+  .nav,
+  .nav-stack {
+    min-height: min-content;
+    flex-shrink: 0;
+  }
+
+  .nav .nav-links,
+  .nav-links.open {
+    background: #f3f7f4;
   }
 }
