@@ -1686,6 +1686,19 @@ p {
 
 /* Mobile: keep interactive surfaces clear of the fixed Support FAB. */
 @media (max-width: 768px) {
+  :root {
+    --support-fab-clear: 8.5rem;
+  }
+
+  .page-support-clear-mobile {
+    scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  .service-icons-home-wrap {
+    /* Extra scroll room so bottom icon rows can sit above the fixed Support pill. */
+    padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+  }
+
   .home-search-panel > .search-tabs,
   .home-search-panel .search-grid,
   .home-search-panel .flights-cta-row,
@@ -1693,8 +1706,13 @@ p {
   .service-icons-home-wrap .service-icon-grid,
   .page-support-clear-mobile .service-icon-grid,
   .page-support-clear-mobile .panel {
-    padding-right: 7.25rem;
+    padding-right: var(--support-fab-clear);
     box-sizing: border-box;
+  }
+
+  .service-icons-home-wrap .service-icon-grid {
+    width: 100%;
+    max-width: 100%;
   }
 
   .home-search-panel > .search-tabs {

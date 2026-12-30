@@ -103,11 +103,12 @@ export function ServiceGlyphMobile({ className, paintId = "sg-mobile" }: GlyphPr
 export function ServiceGlyphGas({ className, paintId = "sg-gas" }: GlyphProps) {
   return (
     <GlyphShell className={className} paintId={paintId}>
-      <rect x="11" y="14" width="26" height="22" rx="3" fill={body(paintId)} stroke="#a86b14" strokeWidth="0.55" />
-      <circle cx="24" cy="23" r="6" fill="#2d1a4a" opacity="0.35" />
-      <path fill="#f4d06a" d="M24 17c-1.5 2.5-3 3.5-3 5.5a3 3 0 0 0 6 0c0-2-1.5-3-3-5.5Z" />
-      <rect x="20" y="30" width="8" height="6" rx="1" fill="#6b3fa0" opacity="0.5" />
-      <path fill={gloss(paintId)} d="M12 15h24v5H12z" opacity="0.28" />
+      <ellipse cx="24" cy="34" rx="14" ry="4" fill={body(paintId)} stroke="#a86b14" strokeWidth="0.5" />
+      <circle cx="17" cy="34" r="2.5" fill="#6b3fa0" opacity="0.45" />
+      <circle cx="31" cy="34" r="2.5" fill="#6b3fa0" opacity="0.45" />
+      <path fill="#f4d06a" d="M17 22c0-4 1.5-7 3.5-9.5 0 3 1.5 5 3 5s3-2 3-5c2 2.5 3.5 5.5 3.5 9.5-2.5 2-8.5 2-13 0Z" />
+      <path fill="#fff" d="M22 20c0-2 1-3.5 2-4.5 0 1.5.8 2.5 1.6 2.5s1.6-1 1.6-2.5c1 1 2 2.5 2 4.5-1.6 1-4 1-5.2 0Z" opacity="0.55" />
+      <rect x="23" y="28" width="2" height="6" rx="1" fill="#a86b14" opacity="0.7" />
     </GlyphShell>
   );
 }
