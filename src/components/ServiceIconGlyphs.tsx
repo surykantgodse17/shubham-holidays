@@ -265,3 +265,69 @@ export function ServiceGlyphUtilityBill({ className, paintId = "sg-utility" }: G
     </GlyphShell>
   );
 }
+
+export function ServiceGlyphHome({ className, paintId = "sg-home" }: GlyphProps) {
+  return (
+    <GlyphShell className={className} paintId={paintId}>
+      <path fill={body(paintId)} stroke="#a86b14" strokeWidth="0.55" d="M8 22 24 9l16 13v16H8V22Z" />
+      <rect x="20" y="26" width="8" height="12" rx="1" fill="#fff" opacity="0.88" />
+      <path fill={gloss(paintId)} d="M12 22h24v6H12z" opacity="0.28" />
+    </GlyphShell>
+  );
+}
+
+export function ServiceGlyphBookings({ className, paintId = "sg-bookings" }: GlyphProps) {
+  return (
+    <GlyphShell className={className} paintId={paintId}>
+      <rect x="12" y="8" width="24" height="32" rx="3" fill={body(paintId)} stroke="#a86b14" strokeWidth="0.55" />
+      <path fill="#fff" d="M17 16h14v2.2H17zm0 6h14v2.2H17zm0 6h9v2.2H17z" opacity="0.8" />
+      <path fill={gloss(paintId)} d="M13 9h22v7H13z" opacity="0.28" />
+    </GlyphShell>
+  );
+}
+
+export function ServiceGlyphLoan({ className, paintId = "sg-loan" }: GlyphProps) {
+  return (
+    <GlyphShell className={className} paintId={paintId}>
+      <rect x="10" y="12" width="28" height="22" rx="3" fill={body(paintId)} stroke="#a86b14" strokeWidth="0.55" />
+      <path fill="#6b3fa0" d="M16 23h16v2.4H16z" opacity="0.55" />
+      <circle cx="24" cy="18" r="3.2" fill="#fff" opacity="0.9" />
+      <path fill={gloss(paintId)} d="M11 13h26v6H11z" opacity="0.28" />
+    </GlyphShell>
+  );
+}
+
+export function ServiceGlyphInsurance({ className, paintId = "sg-insurance" }: GlyphProps) {
+  return (
+    <GlyphShell className={className} paintId={paintId}>
+      <path
+        fill={body(paintId)}
+        stroke="#a86b14"
+        strokeWidth="0.55"
+        d="M24 8 12 13v10c0 8 5.2 13.4 12 16 6.8-2.6 12-8 12-16V13L24 8Z"
+      />
+      <path fill="#fff" d="M18 22.5 22 26.5 30.5 17.5l1.6 1.6L22 29.6l-5.6-5.5 1.6-1.6Z" opacity="0.9" />
+    </GlyphShell>
+  );
+}
+
+export function ServiceGlyphCreditCard({ className, paintId = "sg-card" }: GlyphProps) {
+  return (
+    <GlyphShell className={className} paintId={paintId}>
+      <rect x="7" y="14" width="34" height="22" rx="3.5" fill={body(paintId)} stroke="#a86b14" strokeWidth="0.55" />
+      <rect x="7" y="19" width="34" height="5" fill="#6b3fa0" opacity="0.45" />
+      <rect x="12" y="27" width="12" height="3" rx="1" fill="#fff" opacity="0.85" />
+      <path fill={gloss(paintId)} d="M8 15h32v5H8z" opacity="0.28" />
+    </GlyphShell>
+  );
+}
+
+export function ServiceGlyphEducation({ className, paintId = "sg-edu" }: GlyphProps) {
+  return (
+    <GlyphShell className={className} paintId={paintId}>
+      <path fill={body(paintId)} stroke="#a86b14" strokeWidth="0.55" d="M8 18 24 11l16 7-16 7L8 18Z" />
+      <path fill="#fff" d="M14 21.5v7.2c4.2 2.4 15.8 2.4 20 0v-7.2L24 26.2 14 21.5Z" opacity="0.82" />
+      <path fill={gloss(paintId)} d="M12 18h24v3H12z" opacity="0.28" />
+    </GlyphShell>
+  );
+}
