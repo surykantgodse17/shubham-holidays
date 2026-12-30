@@ -1722,25 +1722,25 @@ p {
 }
 
 .menu-icon-tile .service-icon-badge {
-  width: 2.55rem;
-  height: 2.55rem;
-  border-radius: 0.72rem;
+  width: 3.85rem;
+  height: 3.85rem;
+  border-radius: 1rem;
 }
 
 .menu-icon-tile .service-icon-glyph {
-  width: 1.7rem;
-  height: 1.7rem;
+  width: 2.7rem;
+  height: 2.7rem;
 }
 
 @media (max-width: 1239px) {
   .menu-icon-tile .service-icon-badge {
-    width: 2.35rem;
-    height: 2.35rem;
+    width: 3.55rem;
+    height: 3.55rem;
   }
 
   .menu-icon-tile .service-icon-glyph {
-    width: 1.55rem;
-    height: 1.55rem;
+    width: 2.5rem;
+    height: 2.5rem;
   }
 }
 
@@ -1856,8 +1856,8 @@ p {
 
 .menu-icon-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr));
-  gap: 0.55rem;
+  grid-template-columns: repeat(auto-fill, minmax(7.1rem, 1fr));
+  gap: 0.65rem;
 }
 
 .menu-icon-tile {
@@ -1866,8 +1866,8 @@ p {
   align-items: center;
   justify-content: flex-start;
   gap: 0.28rem;
-  min-height: 5.4rem;
-  padding: 0.45rem 0.28rem 0.4rem;
+  min-height: 7.1rem;
+  padding: 0.55rem 0.32rem 0.5rem;
   border-radius: 0.9rem;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(246, 240, 255, 0.88));
   border: 1px solid rgba(107, 63, 160, 0.16);
@@ -1884,9 +1884,9 @@ p {
 }
 
 .menu-icon-label {
-  font-size: 0.68rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.25;
   max-width: 100%;
   overflow-wrap: break-word;
 }
@@ -1956,7 +1956,23 @@ p {
 
 @media (min-width: 768px) {
   .menu-icon-tiles {
-    grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(7.4rem, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .nav.nav-menu-open .menu-icon-tile .service-icon-badge {
+    width: 3.7rem;
+    height: 3.7rem;
+  }
+
+  .nav.nav-menu-open .menu-icon-tile .service-icon-glyph {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+
+  .nav.nav-menu-open .menu-icon-label {
+    font-size: 0.82rem;
   }
 }
 

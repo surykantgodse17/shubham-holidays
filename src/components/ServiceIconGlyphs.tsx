@@ -47,9 +47,10 @@ export function ServiceGlyphFlight({ className, paintId = "sg-flight" }: GlyphPr
         fill={body(paintId)}
         stroke="#a86b14"
         strokeWidth="0.6"
-        d="M24 7 12 23h7l-2.5 15 7-9 7 9-2.5-15h7L24 7Z"
+        d="M6 26.5c4.2-1.2 9.2-2 14.2-2.2L28 14.8c.6-1.6 2.2-2.4 3.6-1.6l1.2.7-4.2 10.2c4.6.2 8.4.8 11.2 1.8.8.3.8 1.4 0 1.7-3 .9-7.2 1.4-11.4 1.5l3.6 8.2-2.4 1.4-6.2-8.4c-4.8.2-9.2.8-13.2 1.8-.9.2-1.5-.8-.8-1.6Z"
       />
-      <path fill={gloss(paintId)} d="M16 14h16v8H16z" opacity="0.35" />
+      <path fill="#6b3fa0" d="M20.4 23.6 14.8 16l2.2-1.2 6.6 7.2Z" opacity="0.85" />
+      <path fill={gloss(paintId)} d="M18 22h16v4H18z" opacity="0.28" />
     </GlyphShell>
   );
 }
@@ -80,9 +81,10 @@ export function ServiceGlyphHotel({ className, paintId = "sg-hotel" }: GlyphProp
     <GlyphShell className={className} paintId={paintId}>
       <path
         fill={body(paintId)}
+        fillRule="evenodd"
         stroke="#a86b14"
         strokeWidth="0.55"
-        d="M8 38V18l16-7 16 7v20H8Zm4-4h8v-12h-8v12Zm12 0h8v-18h-8v18Zm4 0h8V21h-8v13Z"
+        d="M10 38V16h28v22H10Zm4-4h6v-6h-6v6Zm8 0h6v-6h-6v6Zm8 0h6v-6h-6v6ZM14 24h6v-5h-6v5Zm8 0h6v-5h-6v5Zm8 0h6v-5h-6v5Z"
       />
       <path fill={gloss(paintId)} d="M10 20h28v6H10z" opacity="0.28" />
     </GlyphShell>
@@ -196,13 +198,11 @@ export function ServiceGlyphMobilePostpaid({ className, paintId = "sg-mpost" }: 
 export function ServiceGlyphDth({ className, paintId = "sg-dth" }: GlyphProps) {
   return (
     <GlyphShell className={className} paintId={paintId}>
-      <rect x="7" y="10" width="34" height="22" rx="3" fill={body(paintId)} stroke="#a86b14" strokeWidth="0.55" />
-      <rect x="10" y="13" width="28" height="15" rx="2" fill="#2d1a4a" opacity="0.85" />
-      <rect x="12" y="15" width="24" height="11" rx="1.5" fill="#4c1d95" opacity="0.5" />
-      <path fill="#f4d06a" d="M14 22h10v2H14zm0-4h14v2H14z" opacity="0.9" />
-      <rect x="17" y="34" width="14" height="5" rx="1.5" fill={body(paintId)} stroke="#a86b14" strokeWidth="0.4" />
-      <circle cx="21" cy="36.5" r="1" fill="#6b3fa0" />
-      <path fill={gloss(paintId)} d="M8 11h32v5H8z" opacity="0.32" />
+      <ellipse cx="22" cy="20" rx="13" ry="10" fill={body(paintId)} stroke="#a86b14" strokeWidth="0.55" transform="rotate(-28 22 20)" />
+      <ellipse cx="22" cy="20" rx="7" ry="5" fill="#fff8e8" opacity="0.55" transform="rotate(-28 22 20)" />
+      <path stroke="#6b3fa0" strokeWidth="2.2" strokeLinecap="round" d="M27 27.5 33 36" />
+      <rect x="29" y="35" width="10" height="3.2" rx="1.4" fill="#6b3fa0" />
+      <path fill={gloss(paintId)} d="M12 12h16v6H12z" opacity="0.28" />
     </GlyphShell>
   );
 }
@@ -242,11 +242,15 @@ export function ServiceGlyphWater({ className, paintId = "sg-water" }: GlyphProp
 export function ServiceGlyphFastag({ className, paintId = "sg-fastag" }: GlyphProps) {
   return (
     <GlyphShell className={className} paintId={paintId}>
-      <rect x="6" y="17" width="36" height="14" rx="4" fill={body(paintId)} stroke="#a86b14" strokeWidth="0.55" />
-      <rect x="10" y="20" width="11" height="8" rx="1.5" fill="#fff" opacity="0.9" />
-      <path fill="#6b3fa0" d="M25 21h13v2H25zm0 3.5h10v2H25z" opacity="0.65" />
-      <path fill={body(paintId)} d="M33 9h4v6h-4zm-22 0h4v6h-4z" stroke="#a86b14" strokeWidth="0.35" />
-      <path fill={gloss(paintId)} d="M7 18h34v4H7z" opacity="0.3" />
+      <path
+        fill={body(paintId)}
+        stroke="#a86b14"
+        strokeWidth="0.55"
+        d="M8 16h22l10 8-10 8H8c-1.4 0-2.5-1.1-2.5-2.5v-11C5.5 17.1 6.6 16 8 16Z"
+      />
+      <circle cx="13" cy="24" r="2.4" fill="#fff" opacity="0.95" />
+      <path fill="#6b3fa0" d="M18 20.5h10v2.2H18zm0 4.2h8v2.2h-8z" opacity="0.7" />
+      <path fill={gloss(paintId)} d="M8 17h18v4H8z" opacity="0.28" />
     </GlyphShell>
   );
 }
