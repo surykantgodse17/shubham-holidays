@@ -38,9 +38,15 @@ function AppChrome() {
   const isHome = pathname === "/";
 
   return (
-    <>
+    <div className="app-frame">
       <ScrollToTop />
       {!isHome && <Nav />}
+      {isHome ? (
+        <Routes>
+          <Route path="/" element={<Home />} />
+        </Routes>
+      ) : (
+      <div className="app-scroll" id="app-scroll">
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/flights" element={<Flights />} />
@@ -75,10 +81,12 @@ function AppChrome() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Footer />
+      </div>
+      )}
       <AdminDock />
       <AiHelpChat />
       <CelebrationFall />
-    </>
+    </div>
   );
 }
 

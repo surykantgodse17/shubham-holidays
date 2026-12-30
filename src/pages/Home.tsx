@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Nav, type HomeService } from "../components/Nav";
+import { Footer } from "../components/Footer";
 import { TriplePrice } from "../components/TriplePrice";
 import {
   domesticPackages,
@@ -50,6 +51,9 @@ export function Home() {
   const [rechargeKind, setRechargeKind] = useState<RechargeKind>("mobile");
   const [billTarget, setBillTarget] = useState("/bills/electricity");
   const [financeTarget, setFinanceTarget] = useState("/bills/loan-repayment");
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const menuSlotRef = useRef<HTMLDivElement>(null);
+  const menuPinRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const state = location.state as { scrollTo?: string } | null;
@@ -59,6 +63,40 @@ export function Home() {
     }, 80);
     return () => window.clearTimeout(t);
   }, [location.state]);
+
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    const slot = menuSlotRef.current;
+    const pinHost = menuPinRef.current;
+    const menu = document.getElementById("home-service-menu");
+    if (!scroller || !slot || !pinHost || !menu) return;
+
+    const syncPinnedMenu = () => {
+      const shouldPin = scroller.scrollTop > 0;
+      if (shouldPin) {
+        if (menu.parentElement !== pinHost) {
+          slot.style.height = `${Math.ceil(menu.getBoundingClientRect().height)}px`;
+          pinHost.appendChild(menu);
+        }
+        menu.classList.add("is-pinned");
+      } else if (menu.parentElement !== slot) {
+        slot.appendChild(menu);
+        slot.style.height = "";
+        menu.classList.remove("is-pinned");
+      }
+    };
+
+    syncPinnedMenu();
+    scroller.addEventListener("scroll", syncPinnedMenu, { passive: true });
+    window.addEventListener("resize", syncPinnedMenu);
+    return () => {
+      scroller.removeEventListener("scroll", syncPinnedMenu);
+      window.removeEventListener("resize", syncPinnedMenu);
+      if (menu.parentElement !== slot) slot.appendChild(menu);
+      slot.style.height = "";
+      menu.classList.remove("is-pinned");
+    };
+  }, []);
 
   function onSearch(e: FormEvent) {
     e.preventDefault();
@@ -111,20 +149,24 @@ export function Home() {
     setTab(service);
     window.requestAnimationFrame(() => {
       const menu = document.querySelector("#home-service-menu");
-      const header = document.querySelector(".nav");
-      if (!menu) return;
+      const scroller = scrollRef.current;
+      if (!menu || !scroller) return;
       const top =
-        menu.getBoundingClientRect().top +
-        window.scrollY -
-        ((header?.getBoundingClientRect().height || 0) + 8);
-      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+        menu.getBoundingClientRect().top -
+        scroller.getBoundingClientRect().top +
+        scroller.scrollTop -
+        8;
+      scroller.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
     });
   }
 
   return (
-    <div className="page page-support-clear-mobile">
-      {/* Outside .hero so sticky header can pin to the page scroll */}
+    <div className="home-shell">
+      {/* Brand stays above the home scroll area so page content cannot slide under it. */}
       <Nav overHero menuBelowHero homeService={tab} onHomeService={selectHomeService} />
+      <div className="home-menu-pin" ref={menuPinRef} />
+      <div className="app-scroll" id="app-scroll" ref={scrollRef}>
+    <div className="page page-support-clear-mobile">
       <div className="ny-banner-shell">
         <NewYearCountdown />
       </div>
@@ -169,7 +211,9 @@ export function Home() {
         </div>
       </section>
 
-      <div id="home-service-menu" className="home-service-menu" />
+      <div className="home-service-menu-slot" ref={menuSlotRef}>
+        <div id="home-service-menu" className="home-service-menu" />
+      </div>
 
       <section className="section shell">
         <form className="search-panel home-search-panel" onSubmit={onSearch}>
@@ -544,6 +588,9 @@ export function Home() {
           ))}
         </div>
       </section>
+    </div>
+      <Footer />
+      </div>
     </div>
   );
 }
