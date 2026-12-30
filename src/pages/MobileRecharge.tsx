@@ -29,6 +29,7 @@ import { addBooking, makeBookingId, updateBooking } from "../lib/storage";
 import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
 import { RechargePlanPicker } from "../components/RechargePlanPicker";
+import { RechargeServiceIcons } from "../components/RechargeServiceIcons";
 
 const MOBILE_RE = /^[6-9]\d{9}$/;
 const AMOUNT_MIN = 10;
@@ -358,7 +359,7 @@ export function MobileRecharge() {
 
   if (step === "processing" && order) {
     return (
-      <div className="page">
+      <div className="page page-support-clear-mobile">
         <div className="shell page-hero">
           <span className="eyebrow">Mobile Recharge</span>
           <h1>Payment verification</h1>
@@ -419,7 +420,7 @@ export function MobileRecharge() {
   if (step === "successful" && order) {
     const when = order.completedAt || order.createdAt || new Date().toISOString();
     return (
-      <div className="page">
+      <div className="page page-support-clear-mobile">
         <div className="shell page-hero">
           <span className="eyebrow">Mobile Recharge</span>
           <h1>Recharge Successful</h1>
@@ -460,7 +461,7 @@ export function MobileRecharge() {
 
   if (step === "failed" && order) {
     return (
-      <div className="page">
+      <div className="page page-support-clear-mobile">
         <div className="shell page-hero">
           <span className="eyebrow">Mobile Recharge</span>
           <h1>
@@ -488,7 +489,7 @@ export function MobileRecharge() {
 
   if (step === "PENDING_PI_PAYMENT" && amount != null) {
     return (
-      <div className="page">
+      <div className="page page-support-clear-mobile">
         <div className="shell page-hero">
           <span className="eyebrow">मोबाइल रिचार्ज · Prepaid</span>
           <h1>
@@ -578,7 +579,7 @@ export function MobileRecharge() {
   }
 
   return (
-    <div className="page">
+    <div className="page page-support-clear-mobile">
       <div className="shell page-hero">
         <span className="eyebrow">मोबाइल रिचार्ज · Prepaid</span>
         <h1>Mobile Recharge</h1>
@@ -596,6 +597,8 @@ export function MobileRecharge() {
           ]}
         />
       </div>
+
+      <RechargeServiceIcons activeId="mobile-recharge" />
 
       <div className="shell book-layout">
         <form className="panel" onSubmit={onProceed}>

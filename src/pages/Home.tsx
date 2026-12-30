@@ -16,6 +16,7 @@ import { AirportTypeahead } from "../components/AirportTypeahead";
 import { useI18n } from "../i18n/I18nProvider";
 import type { MessageKey } from "../i18n/messages";
 import { NewYearCountdown } from "../components/NewYearCountdown";
+import { HomeServiceIcons } from "../components/HomeServiceIcons";
 
 type Tab = "flights" | "hotels" | "buses" | "recharge" | "bills" | "finance";
 type RechargeKind = "mobile" | "dth" | "fastag";
@@ -108,7 +109,7 @@ export function Home() {
   }
 
   return (
-    <div className="page">
+    <div className="page page-support-clear-mobile">
       {/* Outside .hero so sticky header can pin to the page scroll */}
       <Nav overHero />
       <div className="ny-banner-shell">
@@ -469,6 +470,8 @@ export function Home() {
 
         </form>
       </section>
+
+      <HomeServiceIcons />
 
       <section className="section shell" id="home-packages" aria-labelledby="domestic-packages-heading">
         <div className="section-head">

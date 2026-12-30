@@ -1556,18 +1556,185 @@ p {
   }
 }
 
-/* Mobile Home booking: keep tabs, fields, and buttons left of the fixed Support button. */
+/* Home — purple/gold Pi service shortcuts (Mainnet 02). */
+.service-icons-home-wrap,
+.service-icons-recharge-wrap {
+  padding-bottom: 0.35rem;
+}
+
+.service-icons-section {
+  padding-top: 0.35rem;
+  padding-bottom: 0.25rem;
+}
+
+.service-icons-section--recharge {
+  padding-top: 0;
+  margin-top: -0.35rem;
+}
+
+.service-icons-section--bill {
+  padding-top: 0;
+}
+
+.service-icon-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem 0.65rem;
+}
+
+.service-icon-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  text-align: center;
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.22s var(--ease);
+}
+
+.service-icon-tile:hover {
+  transform: translateY(-3px);
+}
+
+.service-icon-tile:focus-visible {
+  outline: 2px solid #6b3fa0;
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
+.service-icon-badge {
+  width: 4.25rem;
+  height: 4.25rem;
+  border-radius: 1.05rem;
+  display: grid;
+  place-items: center;
+  color: #fff5d6;
+  background: linear-gradient(145deg, #7c3aed 0%, #5b21b6 42%, #d4a84b 100%);
+  box-shadow:
+    0 10px 22px rgba(91, 33, 182, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 6px rgba(45, 12, 92, 0.25);
+}
+
+.service-icon-glyph {
+  width: 2.35rem;
+  height: 2.35rem;
+  filter: drop-shadow(0 2px 3px rgba(30, 10, 60, 0.35));
+}
+
+.service-icon-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink-soft);
+  max-width: 5.5rem;
+}
+
+.service-icon-tile--bill {
+  padding: 0.65rem 0.35rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 8px 20px rgba(91, 33, 182, 0.08);
+}
+
+.service-icon-tile--bill:hover {
+  border-color: rgba(107, 63, 160, 0.35);
+}
+
+.service-icon-hint {
+  margin-top: 0.15rem;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: var(--ink-muted);
+  max-width: 9rem;
+}
+
+.service-icon-tile--active .service-icon-badge {
+  box-shadow:
+    0 10px 22px rgba(91, 33, 182, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 6px rgba(45, 12, 92, 0.25),
+    0 0 0 3px rgba(212, 168, 75, 0.55);
+}
+
+@media (max-width: 420px) {
+  .service-icon-badge {
+    width: 3.75rem;
+    height: 3.75rem;
+    border-radius: 0.95rem;
+  }
+
+  .service-icon-glyph {
+    width: 2.05rem;
+    height: 2.05rem;
+  }
+
+  .service-icon-label {
+    font-size: 0.66rem;
+    max-width: 4.75rem;
+  }
+
+  .service-icon-grid {
+    gap: 0.65rem 0.4rem;
+  }
+}
+
+/* Mobile: keep interactive surfaces clear of the fixed Support FAB. */
 @media (max-width: 768px) {
+  :root {
+    /* Wide inset for 4-column service grids (column 4 vs Support). */
+    --support-fab-clear: 8.5rem;
+    /* Narrower inset for booking tabs so Flights · Hotels · Bus stay on one row. */
+    --support-fab-clear-tabs: 6.75rem;
+  }
+
+  .page-support-clear-mobile {
+    scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  .service-icons-home-wrap {
+    /* Extra scroll room so bottom icon rows can sit above the fixed Support pill. */
+    padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+  }
+
   .home-search-panel > .search-tabs,
   .home-search-panel .search-grid,
   .home-search-panel .flights-cta-row,
   .home-search-panel .search-subtabs {
-    padding-right: 6.75rem;
+    padding-right: var(--support-fab-clear-tabs);
     box-sizing: border-box;
+  }
+
+  .service-icons-home-wrap .service-icon-grid,
+  .page-support-clear-mobile .service-icon-grid,
+  .page-support-clear-mobile .panel {
+    padding-right: var(--support-fab-clear);
+    box-sizing: border-box;
+  }
+
+  .service-icons-home-wrap .service-icon-grid {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .home-search-panel > .search-tabs {
+    width: 100%;
+    max-width: 100%;
   }
 
   .home-search-panel .search-grid-compact {
     grid-template-columns: 1fr;
+  }
+
+  .page-support-clear-mobile .field input,
+  .page-support-clear-mobile .field select,
+  .page-support-clear-mobile .field textarea {
+    max-width: 100%;
   }
 }
 
