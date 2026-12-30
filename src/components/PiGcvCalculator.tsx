@@ -1,40 +1,91 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { PI_USD_VALUE } from "../lib/pi";
-import { loadUsdInrRateStrict, USD_INR_SOURCE_LABEL } from "../lib/usdInrRate";
+import { PI_USD_VALUE, usdToPi } from "../lib/pi";
+import {
+  type CalcFxRates,
+  type CalcFiatCode,
+  CALC_FIAT_CODES,
+  fiatToUsd,
+  loadCalcFxRatesStrict,
+  USD_INR_SOURCE_LABEL,
+  usdToFiat,
+} from "../lib/usdInrRate";
 import { useI18n } from "../i18n/I18nProvider";
 
 const DEFAULT_PI = "0.0000000";
 const PI_INPUT_RE = /^\d*(\.\d{0,7})?$/;
-
-type Currency = "USD" | "INR";
+const FIAT_INPUT_RE = /^\d*(\.\d{0,2})?$/;
 
 type RateState =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "ready"; rate: number }
+  | { status: "ready"; rates: CalcFxRates }
   | { status: "error" };
+
+type EditSource = "fiat" | "pi";
+
+const CURRENCY_SYMBOL: Record<CalcFiatCode, string> = {
+  USD: "$",
+  EUR: "€",
+  GBP: "£",
+  JPY: "¥",
+  CNY: "¥",
+  AUD: "A$",
+  CAD: "C$",
+  CHF: "Fr",
+  AED: "د.إ",
+  SGD: "S$",
+  INR: "₹",
+};
+
+const ZERO_DECIMAL: Partial<Record<CalcFiatCode, boolean>> = {
+  JPY: true,
+};
 
 function formatPiAmount(amount: number): string {
   const n = Number.isFinite(amount) && amount > 0 ? amount : 0;
   return n.toFixed(7);
 }
 
-function formatMoney(amount: number, currency: Currency): string {
+function formatFiatAmount(amount: number, code: CalcFiatCode): string {
   const n = Number.isFinite(amount) ? amount : 0;
+  const decimals = ZERO_DECIMAL[code] ? 0 : 2;
   const formatted = new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
   }).format(n);
-  return currency === "USD" ? `$${formatted}` : `₹${formatted}`;
+  return `${CURRENCY_SYMBOL[code]}${formatted}`;
 }
 
-function parsePiInput(raw: string): number {
+function formatInr(amount: number): string {
+  const n = Number.isFinite(amount) ? amount : 0;
+  return `₹${new Intl.NumberFormat("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(n)}`;
+}
+
+function formatUsd(amount: number): string {
+  const n = Number.isFinite(amount) ? amount : 0;
+  return `$${new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(n)}`;
+}
+
+function parseAmount(raw: string): number {
   const trimmed = raw.trim();
   if (!trimmed || trimmed === ".") return 0;
   const n = Number(trimmed);
   if (!Number.isFinite(n) || n < 0) return 0;
   return n;
+}
+
+function fiatInputString(amount: number, code: CalcFiatCode): string {
+  const n = Number.isFinite(amount) ? amount : 0;
+  if (n <= 0) return "";
+  const decimals = ZERO_DECIMAL[code] ? 0 : 2;
+  return decimals === 0 ? String(Math.round(n)) : n.toFixed(2);
 }
 
 function CalculatorIcon() {
@@ -85,17 +136,21 @@ export function PiGcvCalculator({
 }) {
   const { t } = useI18n();
   const titleId = useId();
-  const inputId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const fiatInputId = useId();
+  const piInputId = useId();
+  const fiatRef = useRef<HTMLInputElement>(null);
+  const [editSource, setEditSource] = useState<EditSource>("fiat");
+  const [fiatInput, setFiatInput] = useState("");
   const [piInput, setPiInput] = useState(DEFAULT_PI);
-  const [currency, setCurrency] = useState<Currency>("USD");
+  const [currency, setCurrency] = useState<CalcFiatCode>("USD");
   const [rateState, setRateState] = useState<RateState>({ status: "idle" });
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setCopied(false);
-    const timer = window.setTimeout(() => inputRef.current?.focus(), 20);
+    setEditSource("fiat");
+    const timer = window.setTimeout(() => fiatRef.current?.focus(), 20);
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
     }
@@ -110,44 +165,122 @@ export function PiGcvCalculator({
   }, [open, onClose]);
 
   useEffect(() => {
-    if (!open || currency !== "INR") return;
+    if (!open) return;
     let cancelled = false;
     setRateState({ status: "loading" });
-    loadUsdInrRateStrict().then((result) => {
+    loadCalcFxRatesStrict().then((result) => {
       if (cancelled) return;
-      if (result.ok) setRateState({ status: "ready", rate: result.rate });
+      if (result.ok) setRateState({ status: "ready", rates: result.rates });
       else setRateState({ status: "error" });
     });
     return () => {
       cancelled = true;
     };
-  }, [open, currency]);
+  }, [open]);
 
-  const piAmount = parsePiInput(piInput);
-  const usdValue = piAmount * PI_USD_VALUE;
-  const inrReady = rateState.status === "ready";
-  const resultValue =
-    currency === "USD" ? usdValue : inrReady ? usdValue * rateState.rate : null;
+  const ratesReady = rateState.status === "ready";
+  const rates = ratesReady ? rateState.rates : null;
 
-  const resultLine = useMemo(() => {
-    const piLabel = `${formatPiAmount(piAmount)} Pi`;
-    if (currency === "USD") return `${piLabel} = ${formatMoney(usdValue, "USD")}`;
-    if (resultValue == null) return `${piLabel} = —`;
-    return `${piLabel} = ${formatMoney(resultValue, "INR")}`;
-  }, [currency, piAmount, resultValue, usdValue]);
+  const piAmount = parseAmount(piInput);
+  const fiatAmount = parseAmount(fiatInput);
+
+  const derived = useMemo(() => {
+    if (!rates) {
+      return {
+        pi: piAmount,
+        usd: piAmount * PI_USD_VALUE,
+        inr: null as number | null,
+        fiat: fiatAmount,
+      };
+    }
+
+    let pi = piAmount;
+    let usd = 0;
+    let fiat = fiatAmount;
+
+    if (editSource === "fiat" && fiatAmount > 0) {
+      usd = fiatToUsd(fiatAmount, currency, rates);
+      pi = usdToPi(usd);
+    } else if (piAmount > 0) {
+      usd = piAmount * PI_USD_VALUE;
+      fiat = usdToFiat(usd, currency, rates);
+    }
+
+    const inr = usd > 0 ? usd * rates.INR : 0;
+    return { pi, usd, inr, fiat };
+  }, [currency, editSource, fiatAmount, piAmount, rates]);
+
+  function syncFromFiat(nextFiat: string, nextCurrency = currency) {
+    setEditSource("fiat");
+    setFiatInput(nextFiat);
+    const amount = parseAmount(nextFiat);
+    if (!rates || amount <= 0) {
+      if (amount <= 0) setPiInput(DEFAULT_PI);
+      return;
+    }
+    const usd = fiatToUsd(amount, nextCurrency, rates);
+    setPiInput(formatPiAmount(usdToPi(usd)));
+  }
+
+  function syncFromPi(nextPi: string) {
+    setEditSource("pi");
+    setPiInput(nextPi);
+    const amount = parseAmount(nextPi);
+    if (!rates || amount <= 0) {
+      if (amount <= 0) setFiatInput("");
+      return;
+    }
+    const usd = amount * PI_USD_VALUE;
+    setFiatInput(fiatInputString(usdToFiat(usd, currency, rates), currency));
+  }
+
+  function onFiatChange(next: string) {
+    if (next !== "" && !FIAT_INPUT_RE.test(next)) return;
+    syncFromFiat(next);
+  }
 
   function onPiChange(next: string) {
-    if (next === "" || PI_INPUT_RE.test(next)) setPiInput(next);
+    if (next === "" || PI_INPUT_RE.test(next)) syncFromPi(next);
+  }
+
+  function onFiatBlur() {
+    if (!fiatInput) return;
+    const amount = parseAmount(fiatInput);
+    if (amount > 0) setFiatInput(fiatInputString(amount, currency));
   }
 
   function onPiBlur() {
-    setPiInput(formatPiAmount(parsePiInput(piInput)));
+    setPiInput(formatPiAmount(parseAmount(piInput)));
   }
 
+  function onCurrencyChange(code: CalcFiatCode) {
+    setCurrency(code);
+    if (!rates) return;
+    if (editSource === "pi" && piAmount > 0) {
+      const usd = piAmount * PI_USD_VALUE;
+      setFiatInput(fiatInputString(usdToFiat(usd, code, rates), code));
+    } else if (fiatAmount > 0) {
+      syncFromFiat(fiatInput, code);
+    }
+  }
+
+  const summaryLines = useMemo(() => {
+    if (!ratesReady) return [];
+    const { pi, usd, inr, fiat } = derived;
+    if (pi <= 0 && fiat <= 0) return [];
+    return [
+      `π ${formatPiAmount(pi)}`,
+      inr != null && inr > 0 ? formatInr(inr) : null,
+      usd > 0 ? formatUsd(usd) : null,
+      fiat > 0 ? `${currency}: ${formatFiatAmount(fiat, currency)}` : null,
+    ].filter(Boolean) as string[];
+  }, [currency, derived, ratesReady]);
+
   async function copyResult() {
-    if (currency === "INR" && resultValue == null) return;
+    if (summaryLines.length === 0) return;
+    const text = summaryLines.join(" · ");
     try {
-      await navigator.clipboard.writeText(resultLine);
+      await navigator.clipboard.writeText(text);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
@@ -157,7 +290,7 @@ export function PiGcvCalculator({
 
   if (!open || typeof document === "undefined") return null;
 
-  const copyDisabled = currency === "INR" && resultValue == null;
+  const copyDisabled = summaryLines.length === 0 || !ratesReady;
 
   return createPortal(
     <div
@@ -186,56 +319,101 @@ export function PiGcvCalculator({
 
         <p className="pi-gcv-rate">{t("calc.gcv")}</p>
 
-        <label className="pi-gcv-label" htmlFor={inputId}>
+        <label className="pi-gcv-label" htmlFor={fiatInputId}>
+          {t("calc.enterFiat")}
+        </label>
+        <select
+          className="pi-gcv-select"
+          aria-label={t("calc.currency")}
+          value={currency}
+          onChange={(e) => onCurrencyChange(e.target.value as CalcFiatCode)}
+        >
+          {CALC_FIAT_CODES.map((code) => (
+            <option key={code} value={code}>
+              {code} ({CURRENCY_SYMBOL[code]})
+            </option>
+          ))}
+        </select>
+        <div className="pi-gcv-input-row">
+          <span className="pi-gcv-input-symbol" aria-hidden>
+            {CURRENCY_SYMBOL[currency]}
+          </span>
+          <input
+            ref={fiatRef}
+            id={fiatInputId}
+            className="pi-gcv-input"
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0.00"
+            value={fiatInput}
+            onChange={(e) => onFiatChange(e.target.value)}
+            onBlur={onFiatBlur}
+          />
+        </div>
+
+        <label className="pi-gcv-label pi-gcv-label--pi" htmlFor={piInputId}>
           {t("calc.enterPi")}
         </label>
-        <input
-          ref={inputRef}
-          id={inputId}
-          className="pi-gcv-input"
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step={0.0000001}
-          placeholder={DEFAULT_PI}
-          value={piInput}
-          onChange={(e) => onPiChange(e.target.value)}
-          onBlur={onPiBlur}
-        />
-
-        <div className="pi-gcv-currency" role="group" aria-label={t("calc.currency")}>
-          <button
-            type="button"
-            className={`pi-gcv-currency-btn${currency === "USD" ? " active" : ""}`}
-            aria-pressed={currency === "USD"}
-            onClick={() => setCurrency("USD")}
-          >
-            USD ($)
-          </button>
-          <button
-            type="button"
-            className={`pi-gcv-currency-btn${currency === "INR" ? " active" : ""}`}
-            aria-pressed={currency === "INR"}
-            onClick={() => setCurrency("INR")}
-          >
-            INR (₹)
-          </button>
+        <div className="pi-gcv-input-row pi-gcv-input-row--pi">
+          <span className="pi-gcv-input-symbol pi-gcv-input-symbol--pi" aria-hidden>
+            π
+          </span>
+          <input
+            id={piInputId}
+            className="pi-gcv-input pi-gcv-input--pi"
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder={DEFAULT_PI}
+            value={piInput}
+            onChange={(e) => onPiChange(e.target.value)}
+            onBlur={onPiBlur}
+          />
         </div>
 
         <div className="pi-gcv-result" aria-live="polite">
           <p className="pi-gcv-result-label">{t("calc.result")}</p>
-          <p className="pi-gcv-result-value">{resultLine}</p>
-          {currency === "INR" && rateState.status === "loading" ? (
-            <p className="pi-gcv-fx">{t("calc.rateLoading")}</p>
+          {!ratesReady && rateState.status === "loading" ? (
+            <p className="pi-gcv-result-value pi-gcv-result-muted">{t("calc.rateLoading")}</p>
           ) : null}
-          {currency === "INR" && rateState.status === "ready" ? (
+          {rateState.status === "error" ? (
+            <p className="pi-gcv-fx pi-gcv-fx-error">{t("calc.rateErrorFx")}</p>
+          ) : null}
+          {ratesReady ? (
+            <ul className="pi-gcv-result-list">
+              <li>
+                <span className="pi-gcv-result-key">Pi</span>
+                <span className="pi-gcv-result-val">π {formatPiAmount(derived.pi)}</span>
+              </li>
+              <li>
+                <span className="pi-gcv-result-key">INR</span>
+                <span className="pi-gcv-result-val">
+                  {derived.inr != null && derived.inr > 0 ? formatInr(derived.inr) : "—"}
+                </span>
+              </li>
+              <li>
+                <span className="pi-gcv-result-key">USD</span>
+                <span className="pi-gcv-result-val">
+                  {derived.usd > 0 ? formatUsd(derived.usd) : "—"}
+                </span>
+              </li>
+              <li>
+                <span className="pi-gcv-result-key">{currency}</span>
+                <span className="pi-gcv-result-val">
+                  {derived.fiat > 0 ? formatFiatAmount(derived.fiat, currency) : "—"}
+                </span>
+              </li>
+            </ul>
+          ) : null}
+          {ratesReady && rates ? (
             <p className="pi-gcv-fx">
-              {t("calc.rateUsed")}: 1 USD = ₹
-              {rateState.rate.toFixed(4)} ({USD_INR_SOURCE_LABEL})
+              {t("calc.rateUsed")}: 1 USD ={" "}
+              {currency === "USD"
+                ? formatUsd(1)
+                : formatFiatAmount(rates[currency], currency)}{" "}
+              · 1 USD = {formatInr(rates.INR)} ({USD_INR_SOURCE_LABEL})
             </p>
-          ) : null}
-          {currency === "INR" && rateState.status === "error" ? (
-            <p className="pi-gcv-fx pi-gcv-fx-error">{t("calc.rateError")}</p>
           ) : null}
         </div>
 
