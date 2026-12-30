@@ -912,6 +912,32 @@ p {
   text-decoration: none;
   white-space: nowrap;
 }
+.nav-sublink.has-service-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.4rem;
+  text-align: left;
+}
+.nav-menu-label {
+  min-width: 0;
+}
+.nav-links a.nav-link.has-service-icon,
+.nav-links button.nav-link.has-service-icon {
+  gap: 0.28rem;
+  padding-left: 0.38rem;
+  padding-right: 0.48rem;
+}
+.nav-links a.nav-link.has-service-icon::before,
+.nav-links button.nav-link.has-service-icon::before {
+  display: none;
+}
+.nav-link-recharge.has-service-icon,
+.nav-link-bills.has-service-icon,
+.nav-link-finance.has-service-icon {
+  padding-left: 0.34rem;
+  padding-right: 0.42rem;
+}
 .nav-sublink:hover,
 .nav-sublink.active {
   color: #fff;
@@ -937,7 +963,7 @@ p {
   }
 }
 
-@media (min-width: 1131px) {
+@media (min-width: 1240px) {
   .nav-submenu-bills {
     right: 0;
     left: auto;
@@ -1040,7 +1066,7 @@ p {
 .menu-btn span::before { top: -5px; }
 .menu-btn span::after { top: 5px; }
 
-@media (max-width: 1480px) and (min-width: 1131px) {
+@media (max-width: 1480px) and (min-width: 1240px) {
   /* Near-fit widths: reduce gaps/padding only — never shrink logo/brand/type */
   .nav-links {
     gap: 0.08rem;
@@ -1057,6 +1083,14 @@ p {
     padding-inline: 0.38rem 0.38rem;
     padding-left: calc(0.38rem + 0.45rem);
   }
+  .nav-links a.nav-link.has-service-icon,
+  .nav-links button.nav-link.has-service-icon,
+  .nav-link-recharge.has-service-icon,
+  .nav-link-bills.has-service-icon,
+  .nav-link-finance.has-service-icon {
+    padding-left: 0.28rem;
+    padding-right: 0.34rem;
+  }
   .nav-cta {
     margin-left: 0.15rem;
   }
@@ -1066,8 +1100,8 @@ p {
   }
 }
 
-/* Hamburger earlier so enlarged 15px chips never overlap the brand */
-@media (max-width: 1130px) {
+/* Hamburger earlier so icon chips never overlap the brand */
+@media (max-width: 1239px) {
   :root {
     --nav-h: 64px;
   }
@@ -1151,14 +1185,14 @@ p {
     pointer-events: auto;
     max-height: calc(100vh - var(--nav-h));
     overflow-y: auto;
-    padding-bottom: 4.75rem;
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
     background:
       linear-gradient(180deg, rgba(15, 110, 117, 0.06), transparent 28%),
       linear-gradient(180deg, rgba(201, 137, 42, 0.05), transparent 55%),
       rgba(243, 247, 244, 0.98);
   }
   .nav-bill-items {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
   }
   .nav-item-bills .nav-sublink {
     white-space: normal;
@@ -1185,6 +1219,33 @@ p {
   .nav-link-bookings {
     font-size: 0.9rem;
     padding: 0 1rem 0 1.35rem;
+  }
+  .nav-links a.nav-link.has-service-icon,
+  .nav-links button.nav-link.has-service-icon,
+  .nav-link-recharge.has-service-icon,
+  .nav-link-bills.has-service-icon,
+  .nav-link-finance.has-service-icon {
+    padding: 0 1rem 0 0.7rem;
+    gap: 0.45rem;
+  }
+  .nav-sublink.has-service-icon {
+    width: 100%;
+  }
+  .nav-links .nav-item-bills a.nav-sublink.has-service-icon {
+    height: auto;
+    max-height: none;
+    min-height: var(--nav-item-h);
+    white-space: normal;
+    text-align: left;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.35rem 0.45rem;
+    font-size: 0.82rem;
+    line-height: 1.2;
+  }
+  .nav-links.open .lang-switcher {
+    margin-bottom: 3.5rem;
   }
   .nav-links a.nav-link::before,
   .nav-links button.nav-link::before {
@@ -1537,6 +1598,13 @@ p {
   flex-shrink: 0;
 }
 
+.home-search-panel > .search-tabs button,
+.home-search-panel .search-subtabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
 .search-tabs button[aria-selected="true"] {
   background: var(--sea);
   color: #fff;
@@ -1554,12 +1622,34 @@ p {
     padding: 0.45rem 0.72rem;
     font-size: 0.82rem;
   }
+
+  .home-search-panel > .search-tabs button,
+  .home-search-panel .search-subtabs button {
+    padding: 0.34rem 0.4rem;
+    gap: 0.18rem;
+    font-size: 0.78rem;
+  }
 }
 
-/* Home — purple/gold Pi service shortcuts (Mainnet 02). */
-.service-icons-home-wrap,
+/* Purple/gold Pi service shortcuts (Mainnet 02). */
 .service-icons-recharge-wrap {
   padding-bottom: 0.35rem;
+}
+
+.service-icon-badge.service-icon-badge--menu {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 0.32rem;
+  flex: 0 0 auto;
+  box-shadow:
+    0 1px 3px rgba(91, 33, 182, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.service-icon-badge.service-icon-badge--menu .service-icon-glyph {
+  width: 0.78rem;
+  height: 0.78rem;
+  filter: none;
 }
 
 .service-icons-section {
@@ -1682,6 +1772,46 @@ p {
   .service-icon-grid {
     gap: 0.65rem 0.4rem;
   }
+
+  .service-icon-badge.service-icon-badge--menu {
+    width: 1.05rem;
+    height: 1.05rem;
+    border-radius: 0.28rem;
+  }
+
+  .service-icon-badge.service-icon-badge--menu .service-icon-glyph {
+    width: 0.72rem;
+    height: 0.72rem;
+  }
+}
+
+/* Keep compact menu icons after the base tile badge rules. */
+.service-icon-badge.service-icon-badge--menu {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 0.32rem;
+  flex: 0 0 auto;
+  box-shadow:
+    0 1px 3px rgba(91, 33, 182, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.service-icon-badge.service-icon-badge--menu .service-icon-glyph {
+  width: 0.78rem;
+  height: 0.78rem;
+  filter: none;
+}
+
+@media (max-width: 520px) {
+  .home-search-panel .service-icon-badge.service-icon-badge--menu {
+    width: 0.95rem;
+    height: 0.95rem;
+  }
+
+  .home-search-panel .service-icon-badge.service-icon-badge--menu .service-icon-glyph {
+    width: 0.66rem;
+    height: 0.66rem;
+  }
 }
 
 /* Mobile: keep interactive surfaces clear of the fixed Support FAB. */
@@ -1697,11 +1827,6 @@ p {
     scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
 
-  .service-icons-home-wrap {
-    /* Extra scroll room so bottom icon rows can sit above the fixed Support pill. */
-    padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
-  }
-
   .home-search-panel > .search-tabs,
   .home-search-panel .search-grid,
   .home-search-panel .flights-cta-row,
@@ -1710,16 +1835,10 @@ p {
     box-sizing: border-box;
   }
 
-  .service-icons-home-wrap .service-icon-grid,
   .page-support-clear-mobile .service-icon-grid,
   .page-support-clear-mobile .panel {
     padding-right: var(--support-fab-clear);
     box-sizing: border-box;
-  }
-
-  .service-icons-home-wrap .service-icon-grid {
-    width: 100%;
-    max-width: 100%;
   }
 
   .home-search-panel > .search-tabs {
@@ -4996,7 +5115,7 @@ p {
   width: 100%;
 }
 
-@media (max-width: 1130px) {
+@media (max-width: 1239px) {
   .nav-calc-btn-desktop {
     display: none;
   }

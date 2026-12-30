@@ -36,12 +36,18 @@ const GLYPHS: Record<ServiceIconId, ComponentType<{ className?: string; paintId?
   "utility-bill": ServiceGlyphUtilityBill,
 };
 
-export function ServiceIconBadge({ id }: { id: ServiceIconId }) {
+export function ServiceIconBadge({
+  id,
+  size = "tile",
+}: {
+  id: ServiceIconId;
+  size?: "tile" | "menu";
+}) {
   const paintId = useId().replace(/:/g, "");
   const Glyph = GLYPHS[id];
   if (!Glyph) return null;
   return (
-    <span className="service-icon-badge">
+    <span className={`service-icon-badge${size === "menu" ? " service-icon-badge--menu" : ""}`} aria-hidden>
       <Glyph className="service-icon-glyph" paintId={paintId} />
     </span>
   );
