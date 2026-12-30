@@ -218,14 +218,14 @@ p {
 }
 
 .nav-stack {
-  width: min(1240px, calc(100% - 1.25rem));
+  width: min(1480px, calc(100% - 1rem));
   margin-inline: auto;
   padding: 0;
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: 0.55rem;
+  gap: 0.85rem;
   height: var(--nav-h);
   min-height: var(--nav-h);
   box-sizing: border-box;
@@ -632,7 +632,7 @@ p {
   flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.18rem;
+  gap: 0.38rem;
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -798,15 +798,17 @@ p {
   border-color: #1a4a6e;
 }
 
-.nav-submenu-bills {
+.nav-submenu-bills,
+.nav-submenu-recharge,
+.nav-submenu-finance {
   min-width: 13.5rem;
   gap: 0.4rem;
 }
 
 .nav-bill-items {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.35rem;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
 }
 
 .nav-link-finance {
@@ -890,21 +892,21 @@ p {
 }
 .nav-submenu {
   display: none;
-  flex-direction: column;
-  gap: 0.35rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
   min-width: 11.5rem;
   padding: 0.45rem;
   z-index: 40;
 }
 .nav-item-has-sub.open > .nav-submenu,
 .nav-item-has-sub:focus-within > .nav-submenu {
-  display: flex;
+  display: grid;
 }
 .nav-sublink {
   display: block;
-  padding: 0.55rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.92rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 12px;
+  font-size: 0.88rem;
   font-weight: 650;
   color: #5c380c;
   background: #fff8ee;
@@ -913,11 +915,30 @@ p {
   white-space: nowrap;
 }
 .nav-sublink.has-service-icon {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 0.4rem;
+  gap: 0.45rem;
   text-align: left;
+  min-width: 0;
+}
+.nav-sub-icon {
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 0.4rem;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: #f7f4ef;
+}
+.nav-sub-icon .service-icon-glyph {
+  width: 1.32rem;
+  height: 1.32rem;
+  filter: none;
+}
+.nav-sublink.has-service-icon:hover .nav-sub-icon,
+.nav-sublink.has-service-icon.active .nav-sub-icon {
+  background: rgba(255, 255, 255, 0.92);
 }
 .nav-menu-label {
   min-width: 0;
@@ -959,18 +980,23 @@ p {
     box-shadow: 0 10px 28px rgba(20, 40, 50, 0.12);
   }
   .nav-item-has-sub:hover > .nav-submenu {
-    display: flex;
+    display: grid;
   }
 }
 
 @media (min-width: 1240px) {
+  .nav-submenu-recharge,
+  .nav-submenu-finance,
   .nav-submenu-bills {
+    min-width: 24.5rem;
+  }
+  .nav-submenu-bills,
+  .nav-submenu-finance {
     right: 0;
     left: auto;
-    min-width: 22rem;
   }
   .nav-bill-items {
-    grid-template-columns: 1fr 1fr;
+    display: contents;
   }
 }
 
@@ -1069,36 +1095,70 @@ p {
 .menu-btn span::after { top: 5px; }
 
 @media (max-width: 1480px) and (min-width: 1240px) {
-  /* Near-fit widths: reduce gaps/padding only — never shrink logo/brand/type */
+  /* Keep a clear gap between the hamburger and every desktop menu item. */
   .nav-links {
-    gap: 0.08rem;
+    gap: 0.34rem;
   }
   .nav-links a.nav-link,
   .nav-links button.nav-link,
   .nav-links a:not(.btn):not(.lang-switcher-btn) {
-    padding: 0 0.45rem 0 calc(0.45rem + 0.48rem);
+    padding: 0 0.48rem;
   }
   .nav-link-recharge,
   .nav-link-bills,
   .nav-link-finance,
   .nav-link-bookings {
-    padding-inline: 0.38rem 0.38rem;
-    padding-left: calc(0.38rem + 0.45rem);
+    padding-inline: 0.42rem;
   }
   .nav-links a.nav-link.has-service-icon,
   .nav-links button.nav-link.has-service-icon,
   .nav-link-recharge.has-service-icon,
   .nav-link-bills.has-service-icon,
   .nav-link-finance.has-service-icon {
-    padding-left: 0.28rem;
-    padding-right: 0.34rem;
+    padding-left: 0.32rem;
+    padding-right: 0.4rem;
   }
   .nav-cta {
-    margin-left: 0.15rem;
+    margin-left: 0.2rem;
   }
   .nav-stack {
-    width: min(1240px, calc(100% - 0.75rem));
-    gap: 0.35rem;
+    width: min(1480px, calc(100% - 0.85rem));
+    gap: 0.7rem;
+  }
+}
+
+@media (max-width: 1320px) and (min-width: 1240px) {
+  .nav-links {
+    gap: 0.22rem;
+  }
+  .nav-links .nav-color-icon {
+    width: 1.18rem;
+    height: 1.18rem;
+  }
+  .nav-links .nav-color-icon .service-icon-glyph {
+    width: 1.04rem;
+    height: 1.04rem;
+  }
+  .nav-links a.nav-link,
+  .nav-links button.nav-link,
+  .nav-links a:not(.btn):not(.lang-switcher-btn) {
+    padding: 0 0.36rem;
+  }
+  .nav-link-recharge,
+  .nav-link-bills,
+  .nav-link-finance,
+  .nav-link-bookings,
+  .nav-links a.nav-link.has-service-icon,
+  .nav-links button.nav-link.has-service-icon,
+  .nav-link-recharge.has-service-icon,
+  .nav-link-bills.has-service-icon,
+  .nav-link-finance.has-service-icon {
+    padding-left: 0.26rem;
+    padding-right: 0.32rem;
+  }
+  .nav-stack {
+    width: calc(100% - 0.6rem);
+    gap: 0.55rem;
   }
 }
 
@@ -1610,6 +1670,24 @@ p {
   gap: 0.32rem;
 }
 
+.tab-color-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 0.34rem;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: #f4f1f6;
+}
+.tab-color-icon .service-icon-glyph {
+  width: 1.02rem;
+  height: 1.02rem;
+  filter: none;
+}
+.search-tabs button[aria-selected="true"] .tab-color-icon {
+  background: rgba(255, 255, 255, 0.92);
+}
+
 .search-tabs button[aria-selected="true"] {
   background: var(--sea);
   color: #fff;
@@ -1630,9 +1708,18 @@ p {
 
   .home-search-panel > .search-tabs button,
   .home-search-panel .search-subtabs button {
-    padding: 0.34rem 0.4rem;
-    gap: 0.18rem;
-    font-size: 0.78rem;
+    padding: 0.32rem 0.34rem;
+    gap: 0.16rem;
+    font-size: 0.76rem;
+  }
+
+  .home-search-panel .tab-color-icon {
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+  .home-search-panel .tab-color-icon .service-icon-glyph {
+    width: 0.9rem;
+    height: 0.9rem;
   }
 }
 
@@ -2095,7 +2182,7 @@ p {
     /* Wide inset for 4-column service grids (column 4 vs Support). */
     --support-fab-clear: 8.5rem;
     /* Narrower inset for booking tabs so Flights · Hotels · Bus stay on one row. */
-    --support-fab-clear-tabs: 6.75rem;
+    --support-fab-clear-tabs: 5.4rem;
   }
 
   .page-support-clear-mobile {

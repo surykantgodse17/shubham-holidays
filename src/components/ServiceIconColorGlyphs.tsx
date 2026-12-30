@@ -70,19 +70,20 @@ const GLYPHS: Record<ServiceIconId, (className?: string) => ReactElement> = {
   ),
   "utility-bill": (className) => (
     <ColorShell className={className}>
-      <path fill="#2563eb" d="M18 12h28v6H30.5c1.2 3.2 4 5 8.2 5.2V30H28.8c1.4 6.4 6.6 10.4 14.4 10.8V48H18v-6.4c6.2-.6 10.4-3.6 11.6-8.4H18v-6.2h11.2C27.8 23.2 24.2 21 18 20.4V12Z" />
+      <path fill="#eff6ff" stroke="#1d4ed8" strokeWidth="2" d="M16 8h32v48l-5-3-5 3-6-3-6 3-5-3-5 3z" />
+      <rect x="23" y="16" width="18" height="3" rx="1.2" fill="#2563eb" />
+      <rect x="23" y="23" width="18" height="3" rx="1.2" fill="#60a5fa" />
+      <rect x="23" y="30" width="12" height="3" rx="1.2" fill="#60a5fa" />
+      <circle cx="40" cy="40" r="7" fill="#2563eb" />
+      <path fill="#eff6ff" d="M37.4 36.6h5.4v1.5h-3.1c.3 1.1 1.3 1.6 2.8 1.6v1.5c-2.4 0-4.1-1.2-4.3-3.1h-1.2v-1.5h1.2c.2-1.4 1.4-2.2 3.1-2.2.8 0 1.5.2 2.1.5l-.7 1.3c-.4-.2-.8-.3-1.3-.3-.8 0-1.4.3-1.5.7Z" />
     </ColorShell>
   ),
   broadband: (className) => (
     <ColorShell className={className}>
-      <rect x="10" y="30" width="44" height="18" rx="4" fill="#1f2937" />
-      <circle cx="18" cy="39" r="2.2" fill="#4ade80" />
-      <circle cx="25" cy="39" r="2.2" fill="#facc15" />
-      <circle cx="32" cy="39" r="2.2" fill="#60a5fa" />
-      <path stroke="#1f2937" strokeWidth="2.4" strokeLinecap="round" d="M20 30 16 14" />
-      <path stroke="#1f2937" strokeWidth="2.4" strokeLinecap="round" d="M44 30 48 14" />
-      <circle cx="16" cy="13" r="2" fill="#1f2937" />
-      <circle cx="48" cy="13" r="2" fill="#1f2937" />
+      <path fill="none" stroke="#2563eb" strokeWidth="3.2" strokeLinecap="round" d="M14 28c10-12 26-12 36 0" />
+      <path fill="none" stroke="#3b82f6" strokeWidth="3.2" strokeLinecap="round" d="M20 35c7-8 17-8 24 0" />
+      <path fill="none" stroke="#60a5fa" strokeWidth="3.2" strokeLinecap="round" d="M26 42c3.4-3.6 8.6-3.6 12 0" />
+      <circle cx="32" cy="50" r="3.4" fill="#1d4ed8" />
     </ColorShell>
   ),
   gas: (className) => (
@@ -93,10 +94,10 @@ const GLYPHS: Record<ServiceIconId, (className?: string) => ReactElement> = {
   ),
   electricity: (className) => (
     <ColorShell className={className}>
-      <path fill="#6b7280" d="M30 8h4v48h-4z" />
-      <path fill="#6b7280" d="M16 14h32v3.2H16zm4 8h24v3H20zm-2 8h28v3H18z" />
-      <path fill="#4b5563" d="M22 14 18 56h4l3.2-42zm20 0 4 42h-4l-3.2-42z" />
-      <path fill="#f59e0b" d="M36 20 26 34h6.4L30 46l12-16h-6.2z" />
+      <path fill="#fbbf24" d="M32 8c9.4 0 16 6.8 16 15.4 0 5.6-2.8 9.4-6.2 12.4-1.6 1.4-2.4 3-2.4 5.2h-14.8c0-2.2-.8-3.8-2.4-5.2C18.8 32.8 16 29 16 23.4 16 14.8 22.6 8 32 8Z" />
+      <path fill="#f59e0b" d="M24.6 43h14.8v3.2H24.6zm1.6 5h11.6v3.4c0 1.6-1.4 2.6-3.2 2.6h-5.2c-1.8 0-3.2-1-3.2-2.6z" />
+      <path fill="#fff7d6" d="M28 18.5c2.2-2 6.4-2 8.2.4-2.4-.4-5.2.2-6.6 2.2-1-1-.8-2-.8-2.6Z" />
+      <path fill="#ea580c" d="M34.6 22 28 32.2h4.2L30.6 40l8.2-11.2h-4.4z" />
     </ColorShell>
   ),
   "cable-tv": (className) => (
@@ -139,8 +140,8 @@ const GLYPHS: Record<ServiceIconId, (className?: string) => ReactElement> = {
   ),
   water: (className) => (
     <ColorShell className={className}>
-      <path fill="#64748b" d="M14 18h18v6h-6v6h12v-4h6v12h-6v-3H26v14h-6V35h-6z" />
-      <path fill="#38bdf8" d="M40 40c3.2 4 4.8 6.2 4.8 8.6a4.8 4.8 0 1 1-9.6 0c0-2.4 1.6-4.6 4.8-8.6Z" />
+      <path fill="#0ea5e9" d="M32 8c8.8 12.2 16 20.4 16 29.2A16 16 0 1 1 16 37.2C16 28.4 23.2 20.2 32 8Z" />
+      <path fill="#7dd3fc" d="M26 34c1.6 4.6 1.2 8.4-1.2 11.2 3.8-.6 6.4-3.4 7-7.4-2.2.2-4.2-1.2-5.8-3.8Z" />
     </ColorShell>
   ),
   home: (className) => (

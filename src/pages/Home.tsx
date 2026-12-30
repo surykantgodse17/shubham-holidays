@@ -16,11 +16,19 @@ import { AirportTypeahead } from "../components/AirportTypeahead";
 import { useI18n } from "../i18n/I18nProvider";
 import type { MessageKey } from "../i18n/messages";
 import { NewYearCountdown } from "../components/NewYearCountdown";
-import { ServiceIconBadge } from "../components/ServiceIconBadge";
+import { ServiceIconColorGlyph } from "../components/ServiceIconColorGlyphs";
 import type { ServiceIconId } from "../data/serviceShortcuts";
 
 type Tab = "flights" | "hotels" | "buses" | "recharge" | "bills" | "finance";
 type RechargeKind = "mobile" | "dth" | "fastag";
+
+function TabColorIcon({ id }: { id: ServiceIconId }) {
+  return (
+    <span className="tab-color-icon" data-icon={id} aria-hidden>
+      <ServiceIconColorGlyph id={id} className="service-icon-glyph" />
+    </span>
+  );
+}
 
 export function Home() {
   const navigate = useNavigate();
@@ -50,7 +58,7 @@ export function Home() {
     { id: "buses", labelKey: "search.buses", icon: "bus" },
     { id: "recharge", labelKey: "search.recharge", icon: "mobile-recharge" },
     { id: "bills", labelKey: "search.bills", icon: "utility-bill" },
-    { id: "finance", labelKey: "search.finance", icon: "utility-bill" },
+    { id: "finance", labelKey: "search.finance", icon: "loan" },
   ];
 
   useEffect(() => {
@@ -171,7 +179,7 @@ export function Home() {
                   e.currentTarget.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
                 }}
               >
-                <ServiceIconBadge id={icon} size="menu" />
+                <TabColorIcon id={icon} />
                 <span>{t(labelKey)}</span>
               </button>
             ))}
@@ -368,7 +376,7 @@ export function Home() {
                     aria-selected={rechargeKind === id}
                     onClick={() => setRechargeKind(id)}
                   >
-                    <ServiceIconBadge id={icon} size="menu" />
+                    <TabColorIcon id={icon} />
                     <span>{label}</span>
                   </button>
                 ))}
