@@ -46,11 +46,30 @@ export function ServiceGlyphFlight({ className, paintId = "sg-flight" }: GlyphPr
       <path
         fill={body(paintId)}
         stroke="#a86b14"
-        strokeWidth="0.6"
-        d="M6 26.5c4.2-1.2 9.2-2 14.2-2.2L28 14.8c.6-1.6 2.2-2.4 3.6-1.6l1.2.7-4.2 10.2c4.6.2 8.4.8 11.2 1.8.8.3.8 1.4 0 1.7-3 .9-7.2 1.4-11.4 1.5l3.6 8.2-2.4 1.4-6.2-8.4c-4.8.2-9.2.8-13.2 1.8-.9.2-1.5-.8-.8-1.6Z"
+        strokeWidth="0.7"
+        d="M4.5 24.2c0-2.3 2.2-4 5.2-4h16.2c3.4 0 6.6 1.3 9.2 3.6 1.1 1 1.1 2.6 0 3.6-2.6 2.3-5.8 3.6-9.2 3.6H9.7c-3 0-5.2-1.7-5.2-4Z"
       />
-      <path fill="#6b3fa0" d="M20.4 23.6 14.8 16l2.2-1.2 6.6 7.2Z" opacity="0.85" />
-      <path fill={gloss(paintId)} d="M18 22h16v4H18z" opacity="0.28" />
+      <path
+        fill={body(paintId)}
+        stroke="#a86b14"
+        strokeWidth="0.7"
+        d="M8.2 20.6 6.2 11.4c-.2-.8.8-1.3 1.4-.7l6.2 9.1Z"
+      />
+      <path
+        fill={body(paintId)}
+        stroke="#a86b14"
+        strokeWidth="0.7"
+        d="M16.5 26.2 10.2 37.2c-.5.9.6 1.7 1.4 1.1L24.8 28.4Z"
+      />
+      <path
+        fill={body(paintId)}
+        stroke="#a86b14"
+        strokeWidth="0.65"
+        d="M8.4 27.4 5.2 32.2c-.4.6.3 1.2.9.8l5.2-3.4Z"
+      />
+      <circle cx="30.2" cy="23.4" r="1.15" fill="#fff" opacity="0.95" />
+      <circle cx="26.4" cy="23.4" r="1.05" fill="#fff" opacity="0.9" />
+      <circle cx="22.8" cy="23.4" r="1.05" fill="#fff" opacity="0.9" />
     </GlyphShell>
   );
 }

@@ -1739,6 +1739,20 @@ p {
   fill: #6b3fa0;
 }
 
+.menu-icon-tile .service-icon-badge[data-icon="flight"],
+.menu-icon-tile .service-icon-badge[data-icon="flight"] .service-icon-glyph {
+  width: 3.15rem;
+  height: 3.15rem;
+}
+
+@media (max-width: 768px) {
+  .nav.nav-menu-open .menu-icon-tile .service-icon-badge[data-icon="flight"],
+  .nav.nav-menu-open .menu-icon-tile .service-icon-badge[data-icon="flight"] .service-icon-glyph {
+    width: 2.85rem;
+    height: 2.85rem;
+  }
+}
+
 .menu-icon-tile .service-icon-glyph [stroke^="url"],
 .menu-icon-tile .service-icon-glyph [stroke="#a86b14"] {
   stroke: #a86b14;
@@ -1753,6 +1767,12 @@ p {
   .menu-icon-tile .service-icon-glyph {
     width: 2.3rem;
     height: 2.3rem;
+  }
+
+  .menu-icon-tile .service-icon-badge[data-icon="flight"],
+  .menu-icon-tile .service-icon-badge[data-icon="flight"] .service-icon-glyph {
+    width: 2.95rem;
+    height: 2.95rem;
   }
 }
 
@@ -1985,6 +2005,12 @@ p {
 
   .nav.nav-menu-open .menu-icon-label {
     font-size: 0.7rem;
+  }
+
+  .nav.nav-menu-open .menu-icon-tile .service-icon-badge[data-icon="flight"],
+  .nav.nav-menu-open .menu-icon-tile .service-icon-badge[data-icon="flight"] .service-icon-glyph {
+    width: 2.85rem;
+    height: 2.85rem;
   }
 }
 

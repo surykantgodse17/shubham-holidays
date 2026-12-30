@@ -59,7 +59,11 @@ export function ServiceIconBadge({
   const Glyph = GLYPHS[id];
   if (!Glyph) return null;
   return (
-    <span className={`service-icon-badge${size === "menu" ? " service-icon-badge--menu" : ""}`} aria-hidden>
+    <span
+      className={`service-icon-badge${size === "menu" ? " service-icon-badge--menu" : ""}`}
+      data-icon={id}
+      aria-hidden
+    >
       <Glyph className="service-icon-glyph" paintId={paintId} />
     </span>
   );
