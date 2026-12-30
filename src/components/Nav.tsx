@@ -4,7 +4,7 @@ import { useI18n } from "../i18n/I18nProvider";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { MenuIconGrid } from "./MenuIconGrid";
 import { ServiceIconColorGlyph } from "./ServiceIconColorGlyphs";
-import type { ServiceIconId } from "../data/serviceShortcuts";
+import { billCategoryIconId, type ServiceIconId } from "../data/serviceShortcuts";
 import { PiGcvCalculator, PiGcvCalculatorButton } from "./PiGcvCalculator";
 import { BILL_MENU_GROUPS, FINANCE_MENU_ITEMS, isFinanceBillPath } from "../data/billCategories";
 
@@ -18,6 +18,14 @@ type NavProps = {
 function NavColorIcon({ id }: { id: ServiceIconId }) {
   return (
     <span className="nav-color-icon" data-icon={id} aria-hidden>
+      <ServiceIconColorGlyph id={id} className="service-icon-glyph" />
+    </span>
+  );
+}
+
+function NavSubIcon({ id }: { id: ServiceIconId }) {
+  return (
+    <span className="nav-sub-icon" data-icon={id} aria-hidden>
       <ServiceIconColorGlyph id={id} className="service-icon-glyph" />
     </span>
   );
@@ -140,15 +148,18 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
               <NavColorIcon id="mobile-recharge" />
               <span className="nav-menu-label">{t("nav.recharge")}</span>
             </button>
-            <div className="nav-submenu" role="menu" aria-label={t("nav.recharge")}>
-              <NavLink to="/recharge" end role="menuitem" className="nav-sublink" onClick={closeAll}>
-                {t("nav.rechargeMobile")}
+            <div className="nav-submenu nav-submenu-recharge" role="menu" aria-label={t("nav.recharge")}>
+              <NavLink to="/recharge" end role="menuitem" className="nav-sublink has-service-icon" onClick={closeAll}>
+                <NavSubIcon id="mobile-recharge" />
+                <span>{t("nav.rechargeMobile")}</span>
               </NavLink>
-              <NavLink to="/recharge/dth" role="menuitem" className="nav-sublink" onClick={closeAll}>
-                {t("nav.rechargeDth")}
+              <NavLink to="/recharge/dth" role="menuitem" className="nav-sublink has-service-icon" onClick={closeAll}>
+                <NavSubIcon id="dth" />
+                <span>{t("nav.rechargeDth")}</span>
               </NavLink>
-              <NavLink to="/recharge/fastag" role="menuitem" className="nav-sublink" onClick={closeAll}>
-                {t("nav.rechargeFastag")}
+              <NavLink to="/recharge/fastag" role="menuitem" className="nav-sublink has-service-icon" onClick={closeAll}>
+                <NavSubIcon id="fastag" />
+                <span>{t("nav.rechargeFastag")}</span>
               </NavLink>
             </div>
           </div>
@@ -175,10 +186,11 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
                     key={item.id}
                     to={item.to}
                     role="menuitem"
-                    className="nav-sublink"
+                    className="nav-sublink has-service-icon"
                     onClick={closeAll}
                   >
-                    {t(item.navKey)}
+                    <NavSubIcon id={item.billSlug ? billCategoryIconId(item.billSlug) : "utility-bill"} />
+                    <span>{t(item.navKey)}</span>
                   </NavLink>
                 ))}
               </div>
@@ -206,10 +218,11 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
                   key={item.id}
                   to={item.to}
                   role="menuitem"
-                  className="nav-sublink"
+                  className="nav-sublink has-service-icon"
                   onClick={closeAll}
                 >
-                  {t(item.navKey)}
+                  <NavSubIcon id={item.billSlug ? billCategoryIconId(item.billSlug) : "loan"} />
+                  <span>{t(item.navKey)}</span>
                 </NavLink>
               ))}
             </div>
