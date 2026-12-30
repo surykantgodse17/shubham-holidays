@@ -3,7 +3,8 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { useI18n } from "../i18n/I18nProvider";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { MenuIconGrid } from "./MenuIconGrid";
-import { ServiceIconBadge } from "./ServiceIconBadge";
+import { ServiceIconColorGlyph } from "./ServiceIconColorGlyphs";
+import type { ServiceIconId } from "../data/serviceShortcuts";
 import { PiGcvCalculator, PiGcvCalculatorButton } from "./PiGcvCalculator";
 import { BILL_MENU_GROUPS, FINANCE_MENU_ITEMS, isFinanceBillPath } from "../data/billCategories";
 
@@ -13,6 +14,14 @@ type NavProps = {
   /** Home hero: menu + brand sit on top of the background photo. */
   overHero?: boolean;
 };
+
+function NavColorIcon({ id }: { id: ServiceIconId }) {
+  return (
+    <span className="nav-color-icon" data-icon={id} aria-hidden>
+      <ServiceIconColorGlyph id={id} className="service-icon-glyph" />
+    </span>
+  );
+}
 
 export function Nav({ belowHero = false, overHero = false }: NavProps) {
   const [scrolled, setScrolled] = useState(false);
@@ -104,15 +113,15 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
             {t("nav.home")}
           </NavLink>
           <NavLink to="/flights" className="nav-link nav-link-flights has-service-icon" onClick={closeAll}>
-            <ServiceIconBadge id="flight" size="menu" />
+            <NavColorIcon id="flight" />
             <span className="nav-menu-label">{t("nav.flights")}</span>
           </NavLink>
           <NavLink to="/hotels" className="nav-link nav-link-hotels has-service-icon" onClick={closeAll}>
-            <ServiceIconBadge id="hotel" size="menu" />
+            <NavColorIcon id="hotel" />
             <span className="nav-menu-label">{t("nav.hotels")}</span>
           </NavLink>
           <NavLink to="/buses" className="nav-link nav-link-buses has-service-icon" onClick={closeAll}>
-            <ServiceIconBadge id="bus" size="menu" />
+            <NavColorIcon id="bus" />
             <span className="nav-menu-label">{t("nav.busBooking")}</span>
           </NavLink>
 
@@ -128,7 +137,7 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
               aria-haspopup="true"
               onClick={() => setRechargeOpen((v) => !v)}
             >
-              <ServiceIconBadge id="mobile-recharge" size="menu" />
+              <NavColorIcon id="mobile-recharge" />
               <span className="nav-menu-label">{t("nav.recharge")}</span>
             </button>
             <div className="nav-submenu" role="menu" aria-label={t("nav.recharge")}>
@@ -156,7 +165,7 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
               aria-haspopup="true"
               onClick={() => setBillsOpen((v) => !v)}
             >
-              <ServiceIconBadge id="utility-bill" size="menu" />
+              <NavColorIcon id="utility-bill" />
               <span className="nav-menu-label">{t("nav.bills")}</span>
             </button>
             <div className="nav-submenu nav-submenu-bills" role="menu" aria-label={t("nav.bills")}>
@@ -188,7 +197,7 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
               aria-haspopup="true"
               onClick={() => setFinanceOpen((v) => !v)}
             >
-              <ServiceIconBadge id="loan" size="menu" />
+              <NavColorIcon id="loan" />
               <span className="nav-menu-label">{t("nav.finance")}</span>
             </button>
             <div className="nav-submenu nav-submenu-finance" role="menu" aria-label={t("nav.finance")}>

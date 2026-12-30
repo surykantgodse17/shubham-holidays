@@ -1730,8 +1730,8 @@ p {
 }
 
 .menu-icon-tile .service-icon-glyph {
-  width: 2.95rem;
-  height: 2.95rem;
+  width: 3.55rem;
+  height: 3.55rem;
   filter: none;
 }
 
@@ -1741,15 +1741,15 @@ p {
 
 .menu-icon-tile .service-icon-badge[data-icon="flight"],
 .menu-icon-tile .service-icon-badge[data-icon="flight"] .service-icon-glyph {
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 3.55rem;
+  height: 3.55rem;
 }
 
 @media (max-width: 768px) {
   .nav.nav-menu-open .menu-icon-tile .service-icon-badge[data-icon="flight"],
   .nav.nav-menu-open .menu-icon-tile .service-icon-badge[data-icon="flight"] .service-icon-glyph {
-    width: 2.85rem;
-    height: 2.85rem;
+    width: 3.05rem;
+    height: 3.05rem;
   }
 }
 
@@ -1765,14 +1765,14 @@ p {
   }
 
   .menu-icon-tile .service-icon-glyph {
-    width: 2.65rem;
-    height: 2.65rem;
+    width: 3.2rem;
+    height: 3.2rem;
   }
 
   .menu-icon-tile .service-icon-badge[data-icon="flight"],
   .menu-icon-tile .service-icon-badge[data-icon="flight"] .service-icon-glyph {
-    width: 3.25rem;
-    height: 3.25rem;
+    width: 3.2rem;
+    height: 3.2rem;
   }
 }
 
@@ -1898,21 +1898,43 @@ p {
   align-items: center;
   justify-content: center;
   gap: 0.28rem;
-  min-height: 6.35rem;
-  padding: 0.62rem 0.28rem 0.5rem;
-  border-radius: 0.85rem;
-  background: #f6f3f8;
-  border: 1px solid rgba(107, 63, 160, 0.1);
+  min-height: 6.9rem;
+  padding: 0.7rem 0.28rem 0.52rem;
+  border-radius: 1rem;
+  background: #f4f1f6;
+  border: 1px solid rgba(80, 70, 100, 0.06);
   box-shadow: none;
   color: #3b2410;
   text-decoration: none;
   text-align: center;
 }
 
+.menu-icon-tile[data-icon="flight"] { background: #f8eef3; }
+.menu-icon-tile[data-icon="hotel"] { background: #f6f0e6; }
+.menu-icon-tile[data-icon="bus"] { background: #eaf2fb; }
+.menu-icon-tile[data-icon="mobile-recharge"] { background: #f1eefb; }
+.menu-icon-tile[data-icon="dth"] { background: #f4f0e8; }
+.menu-icon-tile[data-icon="fastag"] { background: #f8eef0; }
+.menu-icon-tile[data-icon="utility-bill"] { background: #eaf3fb; }
+.menu-icon-tile[data-icon="broadband"] { background: #f6eef4; }
+.menu-icon-tile[data-icon="gas"] { background: #f8f0e6; }
+.menu-icon-tile[data-icon="electricity"] { background: #f1eef8; }
+.menu-icon-tile[data-icon="cable-tv"] { background: #eef1f4; }
+.menu-icon-tile[data-icon="landline"] { background: #f7eef2; }
+.menu-icon-tile[data-icon="mobile-postpaid"] { background: #eef2f7; }
+.menu-icon-tile[data-icon="lpg-gas"] { background: #f8efe8; }
+.menu-icon-tile[data-icon="water"] { background: #eaf4f8; }
+.menu-icon-tile[data-icon="home"] { background: #f8f1ea; }
+.menu-icon-tile[data-icon="bookings"] { background: #f1eef8; }
+.menu-icon-tile[data-icon="loan"] { background: #f7f1e4; }
+.menu-icon-tile[data-icon="insurance"] { background: #eaf3fb; }
+.menu-icon-tile[data-icon="credit-card"] { background: #eaf1fb; }
+.menu-icon-tile[data-icon="education"] { background: #eef2f8; }
+
 .menu-icon-tile:hover,
 .menu-icon-tile.active {
-  border-color: rgba(168, 107, 20, 0.4);
-  background: #fbf7f1;
+  border-color: rgba(80, 70, 100, 0.16);
+  filter: brightness(0.985);
 }
 
 .menu-icon-label {
@@ -1999,8 +2021,8 @@ p {
   }
 
   .nav.nav-menu-open .menu-icon-tile .service-icon-glyph {
-    width: 2.55rem;
-    height: 2.55rem;
+    width: 3.05rem;
+    height: 3.05rem;
   }
 
   .nav.nav-menu-open .menu-icon-label {
@@ -2009,43 +2031,33 @@ p {
 
   .nav.nav-menu-open .menu-icon-tile .service-icon-badge[data-icon="flight"],
   .nav.nav-menu-open .menu-icon-tile .service-icon-badge[data-icon="flight"] .service-icon-glyph {
-    width: 3.15rem;
-    height: 3.15rem;
+    width: 3.05rem;
+    height: 3.05rem;
   }
 }
 
-/* Desktop main bar: same purple service glyphs, sized so the labels still fit. */
-.nav-links .service-icon-badge.service-icon-badge--menu {
-  width: 1.15rem;
-  height: 1.15rem;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+/* Desktop main bar: colorful flat icons on small pastel tiles. */
+.nav-links .nav-color-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.38rem;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: #f4f1f6;
 }
 
-.nav-links .service-icon-badge.service-icon-badge--menu .service-icon-glyph {
-  width: 1.1rem;
-  height: 1.1rem;
+.nav-links .nav-color-icon[data-icon="flight"] { background: #f8eef3; }
+.nav-links .nav-color-icon[data-icon="hotel"] { background: #f6f0e6; }
+.nav-links .nav-color-icon[data-icon="bus"] { background: #eaf2fb; }
+.nav-links .nav-color-icon[data-icon="mobile-recharge"] { background: #f1eefb; }
+.nav-links .nav-color-icon[data-icon="utility-bill"] { background: #eaf3fb; }
+.nav-links .nav-color-icon[data-icon="loan"] { background: #f7f1e4; }
+
+.nav-links .nav-color-icon .service-icon-glyph {
+  width: 1.32rem;
+  height: 1.32rem;
   filter: none;
-}
-
-.nav-links .service-icon-glyph [fill^="url"] {
-  fill: #6b3fa0;
-}
-
-.nav-links .service-icon-glyph [stroke^="url"],
-.nav-links .service-icon-glyph [stroke="#a86b14"] {
-  stroke: #a86b14;
-}
-
-.nav-links .nav-link:hover .service-icon-glyph [fill^="url"],
-.nav-links .nav-link.active .service-icon-glyph [fill^="url"],
-.nav-links .nav-link:hover .service-icon-glyph [stroke^="url"],
-.nav-links .nav-link.active .service-icon-glyph [stroke^="url"],
-.nav-links .nav-link:hover .service-icon-glyph [stroke="#a86b14"],
-.nav-links .nav-link.active .service-icon-glyph [stroke="#a86b14"] {
-  fill: #fff;
-  stroke: #fff;
 }
 
 /* Keep compact menu icons after the base tile badge rules. */
