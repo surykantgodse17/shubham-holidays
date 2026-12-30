@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useI18n } from "../i18n/I18nProvider";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -38,6 +38,7 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
   const [billsOpen, setBillsOpen] = useState(false);
   const [financeOpen, setFinanceOpen] = useState(false);
   const [calcOpen, setCalcOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const { t } = useI18n();
   const { pathname } = useLocation();
   const rechargeActive = pathname === "/recharge" || pathname.startsWith("/recharge/");
@@ -58,6 +59,22 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
     setBillsOpen(false);
     setFinanceOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const syncHeight = () => {
+      header.style.setProperty("--nav-h", `${Math.ceil(header.getBoundingClientRect().height)}px`);
+    };
+    syncHeight();
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(header);
+    window.addEventListener("resize", syncHeight);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", syncHeight);
+    };
+  }, [open, rechargeOpen, billsOpen, financeOpen]);
 
   useEffect(() => {
     if (!open) return;
@@ -84,26 +101,23 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
 
   return (
     <header
+      ref={headerRef}
       className={`nav${belowHero ? " nav-below-hero" : ""}${overHero ? " nav-over-hero" : ""}${scrolled && !overHero ? " scrolled" : ""}${open ? " nav-menu-open" : ""}`}
     >
       <div className="nav-stack">
         <div className="nav-brand-row">
-          <Link to="/" className="site-brand" onClick={closeAll}>
-            <img
-              src="/logo-full.png"
-              alt=""
-              className="site-brand-logo"
-              width={44}
-              height={44}
-              decoding="async"
-            />
-            <span className="site-brand-text">SHUBHAM HOLIDAYS</span>
-          </Link>
-          <div className="nav-brand-actions">
-            <PiGcvCalculatorButton
-              className="nav-calc-btn nav-calc-btn-mobile"
-              onClick={openCalculator}
-            />
+          <div className="nav-brand-lead">
+            <Link to="/" className="site-brand" onClick={closeAll}>
+              <img
+                src="/logo-full.png"
+                alt=""
+                className="site-brand-logo"
+                width={64}
+                height={64}
+                decoding="async"
+              />
+              <span className="site-brand-text">SHUBHAM HOLIDAYS</span>
+            </Link>
             <button
               className="menu-btn"
               aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")}
@@ -114,11 +128,16 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
               <span />
             </button>
           </div>
+          <LanguageSwitcher overHero={overHero} />
         </div>
 
-        <nav className="nav-links nav-links-slim nav-links-colorful" aria-label="Primary">
-          <NavLink to="/" end className="nav-link nav-link-home" onClick={closeAll}>
-            {t("nav.home")}
+        <nav
+          className={`nav-links nav-links-slim nav-links-colorful${rechargeOpen || billsOpen || financeOpen ? " nav-links-drop-open" : ""}`}
+          aria-label="Primary"
+        >
+          <NavLink to="/" end className="nav-link nav-link-home has-service-icon" onClick={closeAll}>
+            <NavColorIcon id="home" />
+            <span className="nav-menu-label">{t("nav.home")}</span>
           </NavLink>
           <NavLink to="/flights" className="nav-link nav-link-flights has-service-icon" onClick={closeAll}>
             <NavColorIcon id="flight" />
@@ -135,7 +154,11 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
 
           <div
             className={`nav-item-has-sub${rechargeOpen ? " open" : ""}${rechargeActive ? " active" : ""}`}
-            onMouseEnter={() => setRechargeOpen(true)}
+            onMouseEnter={() => {
+              setRechargeOpen(true);
+              setBillsOpen(false);
+              setFinanceOpen(false);
+            }}
             onMouseLeave={() => setRechargeOpen(false)}
           >
             <button
@@ -143,7 +166,11 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
               className={`nav-link nav-link-recharge has-service-icon${rechargeActive ? " active" : ""}`}
               aria-expanded={rechargeOpen}
               aria-haspopup="true"
-              onClick={() => setRechargeOpen((v) => !v)}
+              onClick={() => {
+                setBillsOpen(false);
+                setFinanceOpen(false);
+                setRechargeOpen((v) => !v);
+              }}
             >
               <NavColorIcon id="mobile-recharge" />
               <span className="nav-menu-label">{t("nav.recharge")}</span>
@@ -166,7 +193,11 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
 
           <div
             className={`nav-item-has-sub nav-item-bills${billsOpen ? " open" : ""}${billsActive ? " active" : ""}`}
-            onMouseEnter={() => setBillsOpen(true)}
+            onMouseEnter={() => {
+              setBillsOpen(true);
+              setRechargeOpen(false);
+              setFinanceOpen(false);
+            }}
             onMouseLeave={() => setBillsOpen(false)}
           >
             <button
@@ -174,7 +205,11 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
               className={`nav-link nav-link-bills has-service-icon${billsActive ? " active" : ""}`}
               aria-expanded={billsOpen}
               aria-haspopup="true"
-              onClick={() => setBillsOpen((v) => !v)}
+              onClick={() => {
+                setRechargeOpen(false);
+                setFinanceOpen(false);
+                setBillsOpen((v) => !v);
+              }}
             >
               <NavColorIcon id="utility-bill" />
               <span className="nav-menu-label">{t("nav.bills")}</span>
@@ -199,7 +234,11 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
 
           <div
             className={`nav-item-has-sub nav-item-finance${financeOpen ? " open" : ""}${financeActive ? " active" : ""}`}
-            onMouseEnter={() => setFinanceOpen(true)}
+            onMouseEnter={() => {
+              setFinanceOpen(true);
+              setRechargeOpen(false);
+              setBillsOpen(false);
+            }}
             onMouseLeave={() => setFinanceOpen(false)}
           >
             <button
@@ -207,7 +246,11 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
               className={`nav-link nav-link-finance has-service-icon${financeActive ? " active" : ""}`}
               aria-expanded={financeOpen}
               aria-haspopup="true"
-              onClick={() => setFinanceOpen((v) => !v)}
+              onClick={() => {
+                setRechargeOpen(false);
+                setBillsOpen(false);
+                setFinanceOpen((v) => !v);
+              }}
             >
               <NavColorIcon id="loan" />
               <span className="nav-menu-label">{t("nav.finance")}</span>
@@ -228,14 +271,15 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
             </div>
           </div>
 
-          <NavLink to="/bookings" className="nav-link nav-link-bookings" onClick={closeAll}>
-            {t("nav.bookings")}
+          <NavLink to="/bookings" className="nav-link nav-link-bookings has-service-icon" onClick={closeAll}>
+            <NavColorIcon id="bookings" />
+            <span className="nav-menu-label">{t("nav.bookings")}</span>
           </NavLink>
           <PiGcvCalculatorButton
-            className="nav-calc-btn nav-calc-btn-desktop"
+            className="nav-link nav-link-calc has-service-icon"
             onClick={openCalculator}
+            showLabel
           />
-          <LanguageSwitcher overHero={overHero} />
         </nav>
       </div>
 

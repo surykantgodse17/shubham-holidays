@@ -5843,3 +5843,435 @@ p {
     transform: rotate(360deg);
   }
 }
+
+/* Mainnet 02 two-row header: brand row, then the service menu row. */
+.nav {
+  --nav-h: 148px;
+  --nav-logo-size: 64px;
+  --nav-brand-font: 30px;
+  --nav-item-h: 50px;
+  --nav-item-font: 16px;
+  --nav-color-icon: 1.9rem;
+  --nav-color-glyph: 1.62rem;
+  height: auto;
+  min-height: var(--nav-h);
+  align-items: stretch;
+}
+
+.nav.nav-over-hero,
+.nav.nav-below-hero {
+  height: auto;
+}
+
+.nav-stack {
+  width: min(1480px, calc(100% - 1.25rem));
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0.45rem;
+  height: auto;
+  min-height: var(--nav-h);
+  padding: 0.55rem 0 0.6rem;
+}
+
+.nav-brand-row {
+  width: 100%;
+  flex: 0 0 auto;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.nav-brand-lead {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.nav-brand-row .lang-switcher {
+  margin-inline-start: auto;
+  height: 46px;
+}
+
+.nav-brand-row .lang-switcher-btn {
+  height: 46px;
+  min-height: 46px;
+  max-height: 46px;
+  padding: 0 0.75rem;
+}
+
+.nav-brand-row .lang-switcher-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.site-brand {
+  height: var(--nav-logo-size);
+  gap: 0.7rem;
+}
+
+.menu-btn {
+  width: 2.85rem;
+  height: 2.85rem;
+}
+
+.menu-btn span,
+.menu-btn span::before,
+.menu-btn span::after {
+  width: 1.25rem;
+  height: 2.5px;
+}
+
+.menu-btn span::before { top: -6px; }
+.menu-btn span::after { top: 6px; }
+
+.nav.nav-over-hero .nav-links {
+  flex: 0 0 auto;
+  justify-content: flex-start;
+}
+
+.nav-links {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.55rem;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+  padding: 0.1rem 0 0.15rem;
+}
+
+.nav-links.nav-links-drop-open,
+.nav-links:hover,
+.nav-links:focus-within {
+  overflow: visible;
+}
+
+.nav-links a.nav-link,
+.nav-links button.nav-link,
+.nav-links a:not(.btn):not(.lang-switcher-btn) {
+  flex: 0 0 auto;
+  height: var(--nav-item-h);
+  min-height: var(--nav-item-h);
+  max-height: var(--nav-item-h);
+  font-size: var(--nav-item-font);
+  padding: 0 0.72rem 0 0.42rem;
+}
+
+.nav-links a.nav-link.has-service-icon,
+.nav-links button.nav-link.has-service-icon,
+.nav-link-recharge.has-service-icon,
+.nav-link-bills.has-service-icon,
+.nav-link-finance.has-service-icon,
+.nav-link-bookings.has-service-icon,
+.nav-link-home.has-service-icon,
+.nav-link-calc.has-service-icon {
+  gap: 0.4rem;
+  padding-left: 0.38rem;
+  padding-right: 0.7rem;
+}
+
+.nav-link-recharge,
+.nav-link-bills,
+.nav-link-finance,
+.nav-link-bookings {
+  font-size: var(--nav-item-font);
+  padding-inline: 0.38rem 0.7rem;
+}
+
+.nav-links .nav-color-icon {
+  width: var(--nav-color-icon);
+  height: var(--nav-color-icon);
+  border-radius: 0.45rem;
+}
+
+.nav-links .nav-color-icon .service-icon-glyph,
+.nav-links .nav-calc-icon svg {
+  width: var(--nav-color-glyph);
+  height: var(--nav-color-glyph);
+}
+
+.nav-links .nav-color-icon[data-icon="home"] { background: #f8f1ea; }
+.nav-links .nav-color-icon[data-icon="bookings"] { background: #f1eef8; }
+
+.nav-link-calc {
+  color: #3d2a6e;
+  background: #f3eefb;
+  border: 1.5px solid rgba(107, 63, 160, 0.38);
+}
+
+.nav-link-calc:hover,
+.nav-link-calc:focus-visible {
+  color: #fff;
+  background: #6b3fa0;
+  border-color: #5a358f;
+  outline: none;
+}
+
+.nav-calc-icon {
+  background: #efe8fb;
+  color: #5a358f;
+}
+
+.nav-link-calc:hover .nav-calc-icon,
+.nav-link-calc:focus-visible .nav-calc-icon {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.nav-item-has-sub {
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
+}
+
+.nav-submenu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(20, 40, 50, 0.12);
+}
+
+.nav-submenu-recharge,
+.nav-submenu-finance,
+.nav-submenu-bills {
+  min-width: 28rem;
+}
+
+.nav-submenu-bills .nav-sublink,
+.nav-submenu-finance .nav-sublink,
+.nav-submenu-recharge .nav-sublink {
+  white-space: nowrap;
+}
+
+.nav-submenu-bills,
+.nav-submenu-finance {
+  right: 0;
+  left: auto;
+}
+
+.nav-bill-items {
+  display: contents;
+}
+
+.nav-item-has-sub:hover > .nav-submenu,
+.nav-item-has-sub.open > .nav-submenu,
+.nav-item-has-sub:focus-within > .nav-submenu {
+  display: grid;
+}
+
+.nav-menu-panel-lang {
+  display: none;
+}
+
+@media (max-width: 1239px) {
+  .nav {
+    --nav-h: 132px;
+    --nav-logo-size: 52px;
+    --nav-brand-font: 24px;
+    --nav-item-h: 46px;
+    --nav-item-font: 15px;
+    --nav-color-icon: 1.7rem;
+    --nav-color-glyph: 1.45rem;
+    min-height: var(--nav-h);
+  }
+
+  .nav-stack {
+    height: auto;
+    min-height: var(--nav-h);
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nav-brand-row {
+    width: 100%;
+    flex: 0 0 auto;
+  }
+
+  .nav-links,
+  .nav.nav-over-hero .nav-links {
+    display: flex;
+    position: static;
+    top: auto;
+    left: auto;
+    right: auto;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.45rem;
+    padding: 0.1rem 0 0.15rem;
+    background: transparent;
+    border-bottom: 0;
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .nav-links.nav-links-drop-open,
+  .nav.nav-over-hero .nav-links.nav-links-drop-open,
+  .nav-links:hover,
+  .nav-links:focus-within {
+    overflow: visible;
+  }
+
+  .nav-links.open {
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
+    max-height: none;
+    overflow: visible;
+    padding-bottom: 0.15rem;
+    background: transparent;
+  }
+
+  .nav-links a.nav-link,
+  .nav-links button.nav-link,
+  .nav-links a:not(.btn):not(.lang-switcher-btn) {
+    width: auto;
+    justify-content: center;
+    height: var(--nav-item-h);
+    min-height: var(--nav-item-h);
+    max-height: var(--nav-item-h);
+    padding: 0 0.62rem 0 0.36rem;
+    border-radius: 999px;
+    font-size: var(--nav-item-font);
+    white-space: nowrap;
+  }
+
+  .nav-link-recharge,
+  .nav-link-bills,
+  .nav-link-finance,
+  .nav-link-bookings {
+    font-size: var(--nav-item-font);
+    padding: 0 0.62rem 0 0.36rem;
+  }
+
+  .nav-links a.nav-link.has-service-icon,
+  .nav-links button.nav-link.has-service-icon,
+  .nav-link-recharge.has-service-icon,
+  .nav-link-bills.has-service-icon,
+  .nav-link-finance.has-service-icon {
+    padding: 0 0.62rem 0 0.34rem;
+    gap: 0.35rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .nav {
+    --nav-h: 228px;
+    --nav-logo-size: 46px;
+    --nav-brand-font: 18px;
+    --nav-item-h: 42px;
+    --nav-item-font: 13.5px;
+    --nav-color-icon: 1.5rem;
+    --nav-color-glyph: 1.28rem;
+  }
+
+  .nav-stack {
+    width: calc(100% - 0.85rem);
+    padding: 0.4rem 0 0.5rem;
+    gap: 0.35rem;
+  }
+
+  .nav-links,
+  .nav.nav-over-hero .nav-links {
+    position: relative;
+    flex-wrap: wrap;
+    overflow: visible;
+    row-gap: 0.4rem;
+    column-gap: 0.35rem;
+  }
+
+  .nav-item-has-sub {
+    position: static;
+  }
+
+  .nav-links.nav-links-drop-open,
+  .nav-links:focus-within {
+    overflow: visible;
+  }
+
+  .nav-brand-row .lang-switcher-code {
+    display: none;
+  }
+
+  .nav-brand-row .lang-switcher-btn {
+    width: 42px;
+    padding: 0;
+  }
+
+  .nav-brand-lead {
+    gap: 0.45rem;
+  }
+
+  .site-brand-text {
+    letter-spacing: 0.02em;
+  }
+
+  .nav-brand-row .lang-switcher,
+  .nav-brand-row .lang-switcher-btn {
+    height: 42px;
+    min-height: 42px;
+    max-height: 42px;
+  }
+
+  .menu-btn {
+    width: 2.55rem;
+    height: 2.55rem;
+  }
+
+  .nav-submenu,
+  .nav-submenu-bills,
+  .nav-submenu-finance,
+  .nav-submenu-recharge {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    left: 0;
+    right: 0;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    z-index: 48;
+  }
+
+  .nav-bill-items {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .nav-item-bills .nav-sublink,
+  .nav-item-bills .nav-sublink.has-service-icon {
+    white-space: nowrap;
+    text-align: left;
+  }
+}
+
+@media (max-width: 430px) {
+  .nav {
+    --nav-logo-size: 40px;
+    --nav-brand-font: 15px;
+  }
+
+  .nav-brand-row {
+    gap: 0.4rem;
+  }
+
+  .site-brand {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .site-brand-text {
+    overflow: visible;
+    text-overflow: unset;
+    font-size: 14px;
+    letter-spacing: 0.01em;
+  }
+}

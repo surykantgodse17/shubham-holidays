@@ -109,9 +109,11 @@ function CalculatorIcon() {
 export function PiGcvCalculatorButton({
   className,
   onClick,
+  showLabel = false,
 }: {
   className: string;
   onClick: () => void;
+  showLabel?: boolean;
 }) {
   const { t } = useI18n();
   return (
@@ -122,7 +124,14 @@ export function PiGcvCalculatorButton({
       title={t("calc.open")}
       onClick={onClick}
     >
-      <CalculatorIcon />
+      {showLabel ? (
+        <span className="nav-color-icon nav-calc-icon" aria-hidden>
+          <CalculatorIcon />
+        </span>
+      ) : (
+        <CalculatorIcon />
+      )}
+      {showLabel ? <span className="nav-menu-label">{t("calc.title")}</span> : null}
     </button>
   );
 }
