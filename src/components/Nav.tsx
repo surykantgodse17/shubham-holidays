@@ -1,9 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useI18n } from "../i18n/I18nProvider";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { PiGcvCalculator, PiGcvCalculatorButton } from "./PiGcvCalculator";
+import { ServiceIconBadge } from "./ServiceIconBadge";
 import { BILL_MENU_GROUPS, FINANCE_MENU_ITEMS, isFinanceBillPath } from "../data/billCategories";
+import { billCategoryIconId, type ServiceIconId } from "../data/serviceShortcuts";
+
+function NavMenuIcon({ id }: { id: ServiceIconId }) {
+  return <ServiceIconBadge id={id} size="menu" />;
+}
+
+function NavMenuLabel({ icon, children }: { icon?: ServiceIconId; children: ReactNode }) {
+  return (
+    <>
+      {icon ? <NavMenuIcon id={icon} /> : null}
+      <span className="nav-menu-label">{children}</span>
+    </>
+  );
+}
 
 type NavProps = {
   /** On the home page the header sits under the hero photo. */
@@ -90,14 +105,14 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           <NavLink to="/" end className="nav-link nav-link-home" onClick={closeAll}>
             {t("nav.home")}
           </NavLink>
-          <NavLink to="/flights" className="nav-link nav-link-flights" onClick={closeAll}>
-            {t("nav.flights")}
+          <NavLink to="/flights" className="nav-link nav-link-flights has-service-icon" onClick={closeAll}>
+            <NavMenuLabel icon="flight">{t("nav.flights")}</NavMenuLabel>
           </NavLink>
-          <NavLink to="/hotels" className="nav-link nav-link-hotels" onClick={closeAll}>
-            {t("nav.hotels")}
+          <NavLink to="/hotels" className="nav-link nav-link-hotels has-service-icon" onClick={closeAll}>
+            <NavMenuLabel icon="hotel">{t("nav.hotels")}</NavMenuLabel>
           </NavLink>
-          <NavLink to="/buses" className="nav-link nav-link-buses" onClick={closeAll}>
-            {t("nav.busBooking")}
+          <NavLink to="/buses" className="nav-link nav-link-buses has-service-icon" onClick={closeAll}>
+            <NavMenuLabel icon="bus">{t("nav.busBooking")}</NavMenuLabel>
           </NavLink>
 
           <div
@@ -107,38 +122,38 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           >
             <button
               type="button"
-              className={`nav-link nav-link-recharge${rechargeActive ? " active" : ""}`}
+              className={`nav-link nav-link-recharge has-service-icon${rechargeActive ? " active" : ""}`}
               aria-expanded={rechargeOpen}
               aria-haspopup="true"
               onClick={() => setRechargeOpen((v) => !v)}
             >
-              {t("nav.recharge")}
+              <NavMenuLabel icon="mobile-recharge">{t("nav.recharge")}</NavMenuLabel>
             </button>
             <div className="nav-submenu" role="menu" aria-label={t("nav.recharge")}>
               <NavLink
                 to="/recharge"
                 end
                 role="menuitem"
-                className="nav-sublink"
+                className="nav-sublink has-service-icon"
                 onClick={closeAll}
               >
-                {t("nav.rechargeMobile")}
+                <NavMenuLabel icon="mobile-recharge">{t("nav.rechargeMobile")}</NavMenuLabel>
               </NavLink>
               <NavLink
                 to="/recharge/dth"
                 role="menuitem"
-                className="nav-sublink"
+                className="nav-sublink has-service-icon"
                 onClick={closeAll}
               >
-                {t("nav.rechargeDth")}
+                <NavMenuLabel icon="dth">{t("nav.rechargeDth")}</NavMenuLabel>
               </NavLink>
               <NavLink
                 to="/recharge/fastag"
                 role="menuitem"
-                className="nav-sublink"
+                className="nav-sublink has-service-icon"
                 onClick={closeAll}
               >
-                {t("nav.rechargeFastag")}
+                <NavMenuLabel icon="fastag">{t("nav.rechargeFastag")}</NavMenuLabel>
               </NavLink>
             </div>
           </div>
@@ -150,12 +165,12 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           >
             <button
               type="button"
-              className={`nav-link nav-link-bills${billsActive ? " active" : ""}`}
+              className={`nav-link nav-link-bills has-service-icon${billsActive ? " active" : ""}`}
               aria-expanded={billsOpen}
               aria-haspopup="true"
               onClick={() => setBillsOpen((v) => !v)}
             >
-              {t("nav.bills")}
+              <NavMenuLabel icon="utility-bill">{t("nav.bills")}</NavMenuLabel>
             </button>
             <div className="nav-submenu nav-submenu-bills" role="menu" aria-label={t("nav.bills")}>
               <div className="nav-bill-items">
@@ -164,10 +179,12 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
                     key={item.id}
                     to={item.to}
                     role="menuitem"
-                    className="nav-sublink"
+                    className="nav-sublink has-service-icon"
                     onClick={closeAll}
                   >
-                    {t(item.navKey)}
+                    <NavMenuLabel icon={item.billSlug ? billCategoryIconId(item.billSlug) : "utility-bill"}>
+                      {t(item.navKey)}
+                    </NavMenuLabel>
                   </NavLink>
                 ))}
               </div>
@@ -181,12 +198,12 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           >
             <button
               type="button"
-              className={`nav-link nav-link-finance${financeActive ? " active" : ""}`}
+              className={`nav-link nav-link-finance has-service-icon${financeActive ? " active" : ""}`}
               aria-expanded={financeOpen}
               aria-haspopup="true"
               onClick={() => setFinanceOpen((v) => !v)}
             >
-              {t("nav.finance")}
+              <NavMenuLabel icon="utility-bill">{t("nav.finance")}</NavMenuLabel>
             </button>
             <div className="nav-submenu nav-submenu-finance" role="menu" aria-label={t("nav.finance")}>
               {FINANCE_MENU_ITEMS.map((item) => (

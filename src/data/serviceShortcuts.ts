@@ -23,19 +23,6 @@ export type ServiceShortcut = {
   to: string;
 };
 
-/** Home — full customer service grid (English labels). */
-export const HOME_SERVICE_SHORTCUTS: ServiceShortcut[] = [
-  { id: "flight", label: "Flight", to: "/flights" },
-  { id: "bus", label: "Bus", to: "/buses" },
-  { id: "hotel", label: "Hotel", to: "/hotels" },
-  { id: "mobile-recharge", label: "Mobile Recharge", to: "/recharge" },
-  { id: "gas", label: "Gas Booking", to: "/bills/gas" },
-  { id: "dth", label: "DTH", to: "/recharge/dth" },
-  { id: "electricity", label: "Electricity Bill", to: "/bills/electricity" },
-  { id: "water", label: "Water Bill", to: "/bills/water" },
-  { id: "fastag", label: "FASTag", to: "/recharge/fastag" },
-];
-
 export const RECHARGE_SERVICE_SHORTCUTS: ServiceShortcut[] = [
   { id: "mobile-recharge", label: "Mobile Recharge", to: "/recharge" },
   { id: "dth", label: "DTH", to: "/recharge/dth" },

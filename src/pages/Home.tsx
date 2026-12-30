@@ -16,7 +16,8 @@ import { AirportTypeahead } from "../components/AirportTypeahead";
 import { useI18n } from "../i18n/I18nProvider";
 import type { MessageKey } from "../i18n/messages";
 import { NewYearCountdown } from "../components/NewYearCountdown";
-import { HomeServiceIcons } from "../components/HomeServiceIcons";
+import { ServiceIconBadge } from "../components/ServiceIconBadge";
+import type { ServiceIconId } from "../data/serviceShortcuts";
 
 type Tab = "flights" | "hotels" | "buses" | "recharge" | "bills" | "finance";
 type RechargeKind = "mobile" | "dth" | "fastag";
@@ -43,13 +44,13 @@ export function Home() {
   const [billTarget, setBillTarget] = useState("/bills/electricity");
   const [financeTarget, setFinanceTarget] = useState("/bills/loan-repayment");
 
-  const searchTabs: { id: Tab; labelKey: MessageKey }[] = [
-    { id: "flights", labelKey: "search.flights" },
-    { id: "hotels", labelKey: "search.hotels" },
-    { id: "buses", labelKey: "search.buses" },
-    { id: "recharge", labelKey: "search.recharge" },
-    { id: "bills", labelKey: "search.bills" },
-    { id: "finance", labelKey: "search.finance" },
+  const searchTabs: { id: Tab; labelKey: MessageKey; icon: ServiceIconId }[] = [
+    { id: "flights", labelKey: "search.flights", icon: "flight" },
+    { id: "hotels", labelKey: "search.hotels", icon: "hotel" },
+    { id: "buses", labelKey: "search.buses", icon: "bus" },
+    { id: "recharge", labelKey: "search.recharge", icon: "mobile-recharge" },
+    { id: "bills", labelKey: "search.bills", icon: "utility-bill" },
+    { id: "finance", labelKey: "search.finance", icon: "utility-bill" },
   ];
 
   useEffect(() => {
@@ -159,7 +160,7 @@ export function Home() {
       <section className="section shell">
         <form className="search-panel home-search-panel" onSubmit={onSearch}>
           <div className="search-tabs" role="tablist" aria-label={t("search.type")}>
-            {searchTabs.map(({ id, labelKey }) => (
+            {searchTabs.map(({ id, labelKey, icon }) => (
               <button
                 key={id}
                 type="button"
@@ -170,7 +171,8 @@ export function Home() {
                   e.currentTarget.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
                 }}
               >
-                {t(labelKey)}
+                <ServiceIconBadge id={icon} size="menu" />
+                <span>{t(labelKey)}</span>
               </button>
             ))}
           </div>
@@ -354,11 +356,11 @@ export function Home() {
               <div className="search-tabs search-subtabs" role="tablist" aria-label="Recharge type">
                 {(
                   [
-                    ["mobile", "Mobile Recharge"],
-                    ["dth", "DTH"],
-                    ["fastag", t("nav.rechargeFastag")],
+                    ["mobile", "Mobile Recharge", "mobile-recharge"],
+                    ["dth", "DTH", "dth"],
+                    ["fastag", t("nav.rechargeFastag"), "fastag"],
                   ] as const
-                ).map(([id, label]) => (
+                ).map(([id, label, icon]) => (
                   <button
                     key={id}
                     type="button"
@@ -366,7 +368,8 @@ export function Home() {
                     aria-selected={rechargeKind === id}
                     onClick={() => setRechargeKind(id)}
                   >
-                    {label}
+                    <ServiceIconBadge id={icon} size="menu" />
+                    <span>{label}</span>
                   </button>
                 ))}
               </div>
@@ -470,8 +473,6 @@ export function Home() {
 
         </form>
       </section>
-
-      <HomeServiceIcons />
 
       <section className="section shell" id="home-packages" aria-labelledby="domestic-packages-heading">
         <div className="section-head">
