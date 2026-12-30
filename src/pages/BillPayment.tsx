@@ -28,6 +28,7 @@ import {
 import { addBooking, makeBookingId, updateBooking } from "../lib/storage";
 import { isBillPaymentTestMode } from "../lib/billPaymentTestMode";
 import { EducationFeesBillerPicker } from "../components/EducationFeesBillerPicker";
+import { RechargeServiceIcons } from "../components/RechargeServiceIcons";
 import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
 
@@ -721,6 +722,8 @@ export function BillPayment({
           ]}
         />
       </div>
+
+      {isFastag ? <RechargeServiceIcons activeId="fastag" /> : null}
 
       <div className="shell">
         <form className="panel" style={{ maxWidth: 560 }} onSubmit={fetched ? onProceed : onFetchBill}>

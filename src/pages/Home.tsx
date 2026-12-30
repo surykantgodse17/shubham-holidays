@@ -156,8 +156,6 @@ export function Home() {
         </div>
       </section>
 
-      <HomeServiceIcons />
-
       <section className="section shell">
         <form className="search-panel home-search-panel" onSubmit={onSearch}>
           <div className="search-tabs" role="tablist" aria-label={t("search.type")}>
@@ -472,6 +470,8 @@ export function Home() {
 
         </form>
       </section>
+
+      <HomeServiceIcons />
 
       <section className="section shell" id="home-packages" aria-labelledby="domestic-packages-heading">
         <div className="section-head">

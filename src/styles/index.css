@@ -1557,9 +1557,23 @@ p {
 }
 
 /* Home — purple/gold Pi service shortcuts (Mainnet 02). */
+.service-icons-home-wrap,
+.service-icons-recharge-wrap {
+  padding-bottom: 0.35rem;
+}
+
 .service-icons-section {
-  padding-top: 1.35rem;
+  padding-top: 0.35rem;
   padding-bottom: 0.25rem;
+}
+
+.service-icons-section--recharge {
+  padding-top: 0;
+  margin-top: -0.35rem;
+}
+
+.service-icons-section--bill {
+  padding-top: 0;
 }
 
 .service-icon-grid {
@@ -1620,6 +1634,34 @@ p {
   max-width: 5.5rem;
 }
 
+.service-icon-tile--bill {
+  padding: 0.65rem 0.35rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 8px 20px rgba(91, 33, 182, 0.08);
+}
+
+.service-icon-tile--bill:hover {
+  border-color: rgba(107, 63, 160, 0.35);
+}
+
+.service-icon-hint {
+  margin-top: 0.15rem;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: var(--ink-muted);
+  max-width: 9rem;
+}
+
+.service-icon-tile--active .service-icon-badge {
+  box-shadow:
+    0 10px 22px rgba(91, 33, 182, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 6px rgba(45, 12, 92, 0.25),
+    0 0 0 3px rgba(212, 168, 75, 0.55);
+}
+
 @media (max-width: 420px) {
   .service-icon-badge {
     width: 3.75rem;
@@ -1647,9 +1689,15 @@ p {
   .home-search-panel > .search-tabs,
   .home-search-panel .search-grid,
   .home-search-panel .flights-cta-row,
-  .home-search-panel .search-subtabs {
-    padding-right: 6.75rem;
+  .home-search-panel .search-subtabs,
+  .service-icons-home-wrap .service-icon-grid {
+    padding-right: 7.25rem;
     box-sizing: border-box;
+  }
+
+  .home-search-panel > .search-tabs {
+    width: 100%;
+    max-width: 100%;
   }
 
   .home-search-panel .search-grid-compact {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { BILL_MENU_GROUPS } from "../data/billCategories";
+import { ServiceIconGrid } from "../components/ServiceIconGrid";
+import { billCategoryIconId, type ServiceShortcut } from "../data/serviceShortcuts";
 import { fetchBbpsMenu, type BbpsMenuItem } from "../lib/bbpsApi";
 
 /**
@@ -31,14 +32,33 @@ export function BillPaymentHub() {
 
   const availability = new Map(menu.map((item) => [item.slug, item]));
 
+  function shortcutsForGroup(groupId: string) {
+    const group = BILL_MENU_GROUPS.find((g) => g.id === groupId);
+    if (!group) return [];
+    return group.items
+      .filter((item) => item.billSlug)
+      .map((item) => ({
+        id: billCategoryIconId(item.billSlug!),
+        label: item.label,
+        to: item.to,
+      }));
+  }
+
+  function hintFor(item: ServiceShortcut) {
+    const slug = item.to.replace(/^\/bills\//, "");
+    const live = availability.get(slug);
+    const available = menu.length ? Boolean(live?.available) : !blocked;
+    if (available) return "Select biller → fetch bill → pay with Pi";
+    if (blocked) return "Listed — service activation pending";
+    return "Open to try this category";
+  }
+
   return (
     <div className="page">
       <div className="shell page-hero">
         <span className="eyebrow">Bill Payment</span>
         <h1>Pay bills</h1>
-        <p>
-          Choose a category, then fetch the bill and pay with Pi.
-        </p>
+        <p>Choose a category, then fetch the bill and pay with Pi.</p>
       </div>
 
       <div className="shell">
@@ -51,34 +71,16 @@ export function BillPaymentHub() {
         {!blocked && error ? <p className="pay-note">{error}</p> : null}
 
         {BILL_MENU_GROUPS.map((group) => (
-          <section key={group.id} className="bill-menu-group" aria-labelledby={`bill-group-${group.id}`}>
-            <h2 id={`bill-group-${group.id}`} className="bill-menu-group-title">
-              {group.label}
-            </h2>
-            <div className="listing-grid">
-              {group.items.map((item) => {
-                const live = item.billSlug ? availability.get(item.billSlug) : null;
-                const available = menu.length ? Boolean(live?.available) : !blocked;
-                return (
-                  <Link
-                    key={item.id}
-                    to={item.to}
-                    className="panel bill-category-link"
-                    style={{ textDecoration: "none", color: "inherit" }}
-                  >
-                    <h3 style={{ margin: 0, fontSize: "1.15rem" }}>{item.label}</h3>
-                    <p className="pay-note mt-055" style={{ marginBottom: 0 }}>
-                      {available
-                        ? "Select biller → fetch bill → pay with Pi"
-                        : blocked
-                          ? "Listed — service activation pending"
-                          : "Open to try this category"}
-                    </p>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
+          <div key={group.id} className="bill-menu-group">
+            <ServiceIconGrid
+              items={shortcutsForGroup(group.id)}
+              headingId={`bill-group-${group.id}`}
+              heading={group.label}
+              variant="bill"
+              getHint={hintFor}
+              className="service-icons-section--bill"
+            />
+          </div>
         ))}
       </div>
     </div>
