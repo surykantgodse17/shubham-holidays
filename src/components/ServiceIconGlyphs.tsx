@@ -103,14 +103,91 @@ export function ServiceGlyphMobile({ className, paintId = "sg-mobile" }: GlyphPr
 export function ServiceGlyphGas({ className, paintId = "sg-gas" }: GlyphProps) {
   return (
     <GlyphShell className={className} paintId={paintId}>
+      <rect x="11" y="14" width="26" height="22" rx="3" fill={body(paintId)} stroke="#a86b14" strokeWidth="0.55" />
+      <circle cx="24" cy="23" r="6" fill="#2d1a4a" opacity="0.35" />
+      <path fill="#f4d06a" d="M24 17c-1.5 2.5-3 3.5-3 5.5a3 3 0 0 0 6 0c0-2-1.5-3-3-5.5Z" />
+      <rect x="20" y="30" width="8" height="6" rx="1" fill="#6b3fa0" opacity="0.5" />
+      <path fill={gloss(paintId)} d="M12 15h24v5H12z" opacity="0.28" />
+    </GlyphShell>
+  );
+}
+
+export function ServiceGlyphLpg({ className, paintId = "sg-lpg" }: GlyphProps) {
+  return (
+    <GlyphShell className={className} paintId={paintId}>
+      <rect x="17" y="12" width="14" height="26" rx="7" fill={body(paintId)} stroke="#a86b14" strokeWidth="0.55" />
+      <rect x="20" y="8" width="8" height="5" rx="1.5" fill="#6b3fa0" opacity="0.65" />
+      <path fill="#f4d06a" d="M20 20h8v2h-8zm0 4h8v2h-8z" opacity="0.85" />
+      <ellipse cx="24" cy="38" rx="10" ry="2" fill="#4c1d95" opacity="0.25" />
+      <path fill={gloss(paintId)} d="M18 14h12v8H18z" opacity="0.3" />
+    </GlyphShell>
+  );
+}
+
+export function ServiceGlyphBroadband({ className, paintId = "sg-broadband" }: GlyphProps) {
+  return (
+    <GlyphShell className={className} paintId={paintId}>
+      <rect x="10" y="22" width="28" height="12" rx="2" fill={body(paintId)} stroke="#a86b14" strokeWidth="0.55" />
+      <circle cx="17" cy="28" r="1.5" fill="#6b3fa0" />
+      <circle cx="22" cy="28" r="1.5" fill="#25d366" opacity="0.9" />
+      <path
+        stroke="#f4d06a"
+        strokeWidth="2"
+        fill="none"
+        strokeLinecap="round"
+        d="M24 20c3 0 5 2 5 5M24 16c5.5 0 9 3.5 9 9M24 12c8 0 13 5 13 13"
+        opacity="0.9"
+      />
+      <path fill={gloss(paintId)} d="M11 23h26v4H11z" opacity="0.28" />
+    </GlyphShell>
+  );
+}
+
+export function ServiceGlyphCableTv({ className, paintId = "sg-cabletv" }: GlyphProps) {
+  return (
+    <GlyphShell className={className} paintId={paintId}>
+      <rect x="9" y="14" width="30" height="20" rx="3" fill={body(paintId)} stroke="#a86b14" strokeWidth="0.55" />
+      <rect x="12" y="17" width="24" height="14" rx="2" fill="#2d1a4a" opacity="0.75" />
+      <path fill="#f4d06a" d="M15 23h8v1.5h-8zm0 3h12v1.5H15z" opacity="0.85" />
+      <path stroke="#6b3fa0" strokeWidth="1.5" d="M28 10v4M32 11l-2 3M24 11l2 3" fill="none" />
+      <rect x="20" y="36" width="8" height="3" rx="1" fill={body(paintId)} />
+      <path fill={gloss(paintId)} d="M10 15h28v5H10z" opacity="0.28" />
+    </GlyphShell>
+  );
+}
+
+export function ServiceGlyphLandline({ className, paintId = "sg-landline" }: GlyphProps) {
+  return (
+    <GlyphShell className={className} paintId={paintId}>
       <path
         fill={body(paintId)}
         stroke="#a86b14"
         strokeWidth="0.55"
-        d="M24 5c-2.2 7-9 9.5-9 17.5a9 9 0 1 0 18 0C33 14.5 26.2 12 24 5Z"
+        d="M12 20c0-2 2-4 4-4h4v-6h8v6h4c2 0 4 2 4 4v12c0 2-2 4-4 4H16c-2 0-4-2-4-4V20Z"
       />
-      <path fill="#fff" d="M22 17h4v12h-4z" opacity="0.5" />
-      <ellipse cx="24" cy="30" rx="3" ry="2" fill="#6b3fa0" opacity="0.35" />
+      <circle cx="20" cy="31" r="3" fill="#fff" opacity="0.85" />
+      <circle cx="28" cy="31" r="3" fill="#fff" opacity="0.85" />
+      <rect x="20" y="11" width="8" height="3" rx="1" fill="#6b3fa0" opacity="0.55" />
+      <path fill={gloss(paintId)} d="M14 22h20v5H14z" opacity="0.28" />
+    </GlyphShell>
+  );
+}
+
+export function ServiceGlyphMobilePostpaid({ className, paintId = "sg-mpost" }: GlyphProps) {
+  return (
+    <GlyphShell className={className} paintId={paintId}>
+      <rect x="16" y="9" width="16" height="30" rx="3" fill={body(paintId)} stroke="#a86b14" strokeWidth="0.55" />
+      <rect x="19" y="13" width="10" height="16" rx="1" fill="#fff" opacity="0.88" />
+      <path fill="#6b3fa0" d="M21 16h6v1.5h-6zm0 2.5h6v1.5h-6zm0 2.5h4v1.5h-4z" opacity="0.7" />
+      <path
+        fill={body(paintId)}
+        stroke="#a86b14"
+        strokeWidth="0.4"
+        d="M28 24h9v14H28z"
+        opacity="0.95"
+      />
+      <path fill="#fff" d="M30 27h5v1.5h-5zm0 2.5h5v1.5h-5z" opacity="0.8" />
+      <path fill={gloss(paintId)} d="M17 10h14v5H17z" opacity="0.3" />
     </GlyphShell>
   );
 }

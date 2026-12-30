@@ -297,7 +297,7 @@ export function BillPayment({
 
   if (!categoryMeta && !isFastag) {
     return (
-      <div className="page">
+      <div className="page page-support-clear-mobile">
         <div className="shell page-hero">
           <span className="eyebrow">Bill Payment</span>
           <h1>Category not found</h1>
@@ -514,7 +514,7 @@ export function BillPayment({
 
   if (step === "processing" && order) {
     return (
-      <div className="page">
+      <div className="page page-support-clear-mobile">
         <div className="shell page-hero">
           <span className="eyebrow">{pageEyebrow}</span>
           <h1>Payment verification</h1>
@@ -563,7 +563,7 @@ export function BillPayment({
 
   if (step === "successful" && order) {
     return (
-      <div className="page">
+      <div className="page page-support-clear-mobile">
         <div className="shell page-hero">
           <span className="eyebrow">{pageEyebrow}</span>
           <h1>{isFastag ? "FASTag Successful" : "Bill Paid"}</h1>
@@ -603,7 +603,7 @@ export function BillPayment({
 
   if (step === "failed" && order) {
     return (
-      <div className="page">
+      <div className="page page-support-clear-mobile">
         <div className="shell page-hero">
           <span className="eyebrow">{pageEyebrow}</span>
           <h1>Payment failed</h1>
@@ -631,7 +631,7 @@ export function BillPayment({
 
   if (step === "PENDING_PI_PAYMENT" && fetched && amountInr != null) {
     return (
-      <div className="page">
+      <div className="page page-support-clear-mobile">
         <div className="shell page-hero">
           <span className="eyebrow">{pageEyebrow}</span>
           <h1>Pay with Pi</h1>
@@ -699,7 +699,7 @@ export function BillPayment({
   }
 
   return (
-    <div className="page">
+    <div className="page page-support-clear-mobile">
       <div className="shell page-hero">
         <span className="eyebrow">{pageEyebrow}</span>
         <h1>{pageTitle}</h1>

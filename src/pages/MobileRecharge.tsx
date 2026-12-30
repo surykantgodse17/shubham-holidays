@@ -359,7 +359,7 @@ export function MobileRecharge() {
 
   if (step === "processing" && order) {
     return (
-      <div className="page">
+      <div className="page page-support-clear-mobile">
         <div className="shell page-hero">
           <span className="eyebrow">Mobile Recharge</span>
           <h1>Payment verification</h1>
@@ -420,7 +420,7 @@ export function MobileRecharge() {
   if (step === "successful" && order) {
     const when = order.completedAt || order.createdAt || new Date().toISOString();
     return (
-      <div className="page">
+      <div className="page page-support-clear-mobile">
         <div className="shell page-hero">
           <span className="eyebrow">Mobile Recharge</span>
           <h1>Recharge Successful</h1>
@@ -461,7 +461,7 @@ export function MobileRecharge() {
 
   if (step === "failed" && order) {
     return (
-      <div className="page">
+      <div className="page page-support-clear-mobile">
         <div className="shell page-hero">
           <span className="eyebrow">Mobile Recharge</span>
           <h1>
@@ -489,7 +489,7 @@ export function MobileRecharge() {
 
   if (step === "PENDING_PI_PAYMENT" && amount != null) {
     return (
-      <div className="page">
+      <div className="page page-support-clear-mobile">
         <div className="shell page-hero">
           <span className="eyebrow">मोबाइल रिचार्ज · Prepaid</span>
           <h1>
@@ -579,7 +579,7 @@ export function MobileRecharge() {
   }
 
   return (
-    <div className="page">
+    <div className="page page-support-clear-mobile">
       <div className="shell page-hero">
         <span className="eyebrow">मोबाइल रिचार्ज · Prepaid</span>
         <h1>Mobile Recharge</h1>

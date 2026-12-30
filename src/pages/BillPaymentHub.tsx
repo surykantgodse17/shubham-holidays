@@ -54,7 +54,7 @@ export function BillPaymentHub() {
   }
 
   return (
-    <div className="page">
+    <div className="page page-support-clear-mobile">
       <div className="shell page-hero">
         <span className="eyebrow">Bill Payment</span>
         <h1>Pay bills</h1>

@@ -1,14 +1,19 @@
 import { useId, type ComponentType } from "react";
 import type { ServiceIconId } from "../data/serviceShortcuts";
 import {
+  ServiceGlyphBroadband,
   ServiceGlyphBus,
+  ServiceGlyphCableTv,
   ServiceGlyphDth,
   ServiceGlyphElectricity,
   ServiceGlyphFastag,
   ServiceGlyphFlight,
   ServiceGlyphGas,
   ServiceGlyphHotel,
+  ServiceGlyphLandline,
+  ServiceGlyphLpg,
   ServiceGlyphMobile,
+  ServiceGlyphMobilePostpaid,
   ServiceGlyphUtilityBill,
   ServiceGlyphWater,
 } from "./ServiceIconGlyphs";
@@ -23,6 +28,11 @@ const GLYPHS: Record<ServiceIconId, ComponentType<{ className?: string; paintId?
   electricity: ServiceGlyphElectricity,
   water: ServiceGlyphWater,
   fastag: ServiceGlyphFastag,
+  broadband: ServiceGlyphBroadband,
+  "cable-tv": ServiceGlyphCableTv,
+  landline: ServiceGlyphLandline,
+  "mobile-postpaid": ServiceGlyphMobilePostpaid,
+  "lpg-gas": ServiceGlyphLpg,
   "utility-bill": ServiceGlyphUtilityBill,
 };
 

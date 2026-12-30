@@ -109,7 +109,7 @@ export function Home() {
   }
 
   return (
-    <div className="page">
+    <div className="page page-support-clear-mobile">
       {/* Outside .hero so sticky header can pin to the page scroll */}
       <Nav overHero />
       <div className="ny-banner-shell">

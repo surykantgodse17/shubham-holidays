@@ -319,7 +319,7 @@ export function DthRecharge() {
 
   if (step === "processing" && order) {
     return (
-      <div className="page">
+      <div className="page page-support-clear-mobile">
         <div className="shell page-hero">
           <span className="eyebrow">DTH Recharge</span>
           <h1>Payment verification</h1>
@@ -370,7 +370,7 @@ export function DthRecharge() {
   if (step === "successful" && order) {
     const when = order.completedAt || order.createdAt || new Date().toISOString();
     return (
-      <div className="page">
+      <div className="page page-support-clear-mobile">
         <div className="shell page-hero">
           <span className="eyebrow">DTH Recharge</span>
           <h1>Recharge Successful</h1>
@@ -411,7 +411,7 @@ export function DthRecharge() {
 
   if (step === "failed" && order) {
     return (
-      <div className="page">
+      <div className="page page-support-clear-mobile">
         <div className="shell page-hero">
           <span className="eyebrow">DTH Recharge</span>
           <h1>
@@ -439,7 +439,7 @@ export function DthRecharge() {
 
   if (step === "PENDING_PI_PAYMENT" && amount != null) {
     return (
-      <div className="page">
+      <div className="page page-support-clear-mobile">
         <div className="shell page-hero">
           <span className="eyebrow">DTH रिचार्ज</span>
           <h1>
@@ -528,7 +528,7 @@ export function DthRecharge() {
   }
 
   return (
-    <div className="page">
+    <div className="page page-support-clear-mobile">
       <div className="shell page-hero">
         <span className="eyebrow">DTH रिचार्ज</span>
         <h1>DTH Recharge</h1>

@@ -1684,13 +1684,15 @@ p {
   }
 }
 
-/* Mobile Home booking: keep tabs, fields, and buttons left of the fixed Support button. */
+/* Mobile: keep interactive surfaces clear of the fixed Support FAB. */
 @media (max-width: 768px) {
   .home-search-panel > .search-tabs,
   .home-search-panel .search-grid,
   .home-search-panel .flights-cta-row,
   .home-search-panel .search-subtabs,
-  .service-icons-home-wrap .service-icon-grid {
+  .service-icons-home-wrap .service-icon-grid,
+  .page-support-clear-mobile .service-icon-grid,
+  .page-support-clear-mobile .panel {
     padding-right: 7.25rem;
     box-sizing: border-box;
   }
@@ -1702,6 +1704,12 @@ p {
 
   .home-search-panel .search-grid-compact {
     grid-template-columns: 1fr;
+  }
+
+  .page-support-clear-mobile .field input,
+  .page-support-clear-mobile .field select,
+  .page-support-clear-mobile .field textarea {
+    max-width: 100%;
   }
 }
 
