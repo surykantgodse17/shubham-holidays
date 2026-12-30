@@ -110,6 +110,7 @@ export type MessageKey =
   | "calc.title"
   | "calc.close"
   | "calc.gcv"
+  | "calc.enterFiat"
   | "calc.enterPi"
   | "calc.currency"
   | "calc.result"
@@ -117,7 +118,8 @@ export type MessageKey =
   | "calc.copied"
   | "calc.rateUsed"
   | "calc.rateLoading"
-  | "calc.rateError";
+  | "calc.rateError"
+  | "calc.rateErrorFx";
 
 type Dictionary = Record<MessageKey, string>;
 
@@ -232,14 +234,16 @@ const en: Dictionary = {
   "calc.title": "Pi GCV Calculator",
   "calc.close": "Close",
   "calc.gcv": "1 Pi = 314159 USD",
-  "calc.enterPi": "Enter Pi Amount",
+  "calc.enterFiat": "Amount in selected currency",
+  "calc.enterPi": "Or enter Pi amount",
   "calc.currency": "Currency",
-  "calc.result": "Result",
+  "calc.result": "Live conversion",
   "calc.copy": "Copy Result",
   "calc.copied": "Copied",
-  "calc.rateUsed": "USD-INR rate used",
-  "calc.rateLoading": "Loading current USD to INR rate…",
+  "calc.rateUsed": "FX rates used",
+  "calc.rateLoading": "Loading current FX rates…",
   "calc.rateError": "Could not load the current USD to INR rate. INR conversion is unavailable.",
+  "calc.rateErrorFx": "Could not load current FX rates. Enter Pi in USD terms only after refresh, or try again.",
 };
 
 const mr: Dictionary = {
@@ -354,14 +358,17 @@ const mr: Dictionary = {
   "calc.title": "Pi GCV कॅल्क्युलेटर",
   "calc.close": "बंद करा",
   "calc.gcv": "1 Pi = 314159 USD",
-  "calc.enterPi": "Pi रक्कम भरा",
+  "calc.enterFiat": "निवडलेल्या चलनात रक्कम",
+  "calc.enterPi": "किंवा Pi रक्कम भरा",
   "calc.currency": "चलन",
-  "calc.result": "निकाल",
+  "calc.result": "तात्काळ रूपांतर",
   "calc.copy": "निकाल कॉपी करा",
   "calc.copied": "कॉपी झाले",
   "calc.rateUsed": "वापरलेला USD-INR दर",
   "calc.rateLoading": "सध्याचा USD ते INR दर लोड होत आहे…",
   "calc.rateError": "सध्याचा USD ते INR दर लोड करता आला नाही. INR रूपांतर उपलब्ध नाही.",
+  "calc.rateErrorFx":
+    "सध्याचे FX दर लोड करता आले नाहीत. पुन्हा प्रयत्न करा किंवा पृष्ठ रीफ्रेश करा.",
 };
 
 const hi: Dictionary = {

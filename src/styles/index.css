@@ -4611,8 +4611,9 @@ p {
 
 .nav-calc-btn:hover,
 .nav-calc-btn:focus-visible {
-  background: var(--white);
-  border-color: var(--sea-mid);
+  background: #f6f0ff;
+  border-color: rgba(107, 63, 160, 0.45);
+  color: #5a358f;
   outline: none;
 }
 
@@ -4623,7 +4624,7 @@ p {
 .pi-gcv-overlay {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 10000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4635,9 +4636,10 @@ p {
   width: min(420px, 100%);
   max-height: min(92vh, 640px);
   overflow: auto;
-  background: var(--white);
+  background: linear-gradient(165deg, #faf7ff 0%, #fffef8 48%, var(--white) 100%);
+  border: 1px solid rgba(107, 63, 160, 0.22);
   border-radius: 18px;
-  box-shadow: var(--shadow);
+  box-shadow: 0 18px 48px rgba(62, 34, 108, 0.18);
   padding: 1.1rem 1.15rem 1.2rem;
 }
 
@@ -4651,7 +4653,7 @@ p {
 
 .pi-gcv-head h2 {
   font-size: 1.2rem;
-  color: var(--sea-deep);
+  color: #4a2d7a;
 }
 
 .pi-gcv-close {
@@ -4675,9 +4677,13 @@ p {
 
 .pi-gcv-rate {
   margin: 0 0 0.95rem;
-  color: var(--ink-soft);
+  color: #7a5c18;
   font-size: 0.92rem;
-  font-weight: 600;
+  font-weight: 700;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: rgba(212, 168, 75, 0.18);
+  border: 1px solid rgba(180, 132, 32, 0.28);
 }
 
 .pi-gcv-label {
@@ -4689,48 +4695,107 @@ p {
   letter-spacing: 0.02em;
 }
 
+.pi-gcv-label--pi {
+  margin-top: 0.75rem;
+}
+
+.pi-gcv-input-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.45rem;
+  align-items: stretch;
+  margin: 0.45rem 0 0.15rem;
+}
+
+.pi-gcv-select {
+  width: 100%;
+  margin-top: 0.25rem;
+  min-height: 2.85rem;
+  padding: 0.5rem 0.55rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(107, 63, 160, 0.28);
+  background: #fff;
+  color: #3d2563;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.pi-gcv-input-symbol,
+.pi-gcv-input-symbol--pi {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.4rem;
+  padding: 0 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #6b3fa0;
+  background: rgba(107, 63, 160, 0.08);
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(107, 63, 160, 0.2);
+}
+
+.pi-gcv-input-symbol--pi {
+  font-size: 1.2rem;
+}
+
 .pi-gcv-input {
   width: 100%;
   min-height: 2.85rem;
   padding: 0.6rem 0.85rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
+  border: 1px solid rgba(107, 63, 160, 0.22);
   background: var(--white);
   outline: none;
+  font-weight: 600;
 }
 
 .pi-gcv-input:focus {
-  border-color: var(--sea-mid);
-  box-shadow: 0 0 0 3px rgba(26, 107, 92, 0.15);
-}
-
-.pi-gcv-currency {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-  margin: 0.9rem 0;
-}
-
-.pi-gcv-currency-btn {
-  min-height: 2.6rem;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.pi-gcv-currency-btn.active {
-  background: var(--sea);
-  border-color: var(--sea);
-  color: #fff;
+  border-color: #6b3fa0;
+  box-shadow: 0 0 0 3px rgba(107, 63, 160, 0.16);
 }
 
 .pi-gcv-result {
   padding: 0.85rem 0.9rem;
   border-radius: var(--radius-sm);
-  background: var(--paper);
+  background: rgba(107, 63, 160, 0.06);
+  border: 1px solid rgba(107, 63, 160, 0.14);
   margin-bottom: 0.9rem;
+}
+
+.pi-gcv-result-list {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.pi-gcv-result-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.pi-gcv-result-key {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #6b3fa0;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pi-gcv-result-val {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #2d1a4a;
+  text-align: right;
+}
+
+.pi-gcv-result-muted {
+  color: var(--ink-soft);
+  font-weight: 600;
 }
 
 .pi-gcv-result-label {
@@ -4783,6 +4848,17 @@ p {
   .pi-gcv-modal {
     width: 100%;
     border-radius: 18px 18px 12px 12px;
+    padding-bottom: calc(1.35rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Calculator open on phone: move Support FAB to top-right so FX line + Copy stay readable. */
+@media (max-width: 768px) {
+  body.pi-gcv-calc-open .ai-help-root {
+    top: max(0.65rem, env(safe-area-inset-top));
+    right: 16px;
+    bottom: auto;
+    z-index: 10001;
   }
 }
 
