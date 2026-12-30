@@ -6465,61 +6465,46 @@ p {
   }
 }
 
+/* Phone brand stays large. Sit as close to center as the hamburger allows. */
+@media (max-width: 559px) {
+  .nav-brand-row {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .nav-brand-row .site-brand {
+    margin-inline-start: auto;
+    margin-inline-end: 0;
+  }
+
+  .nav-brand-actions {
+    margin-inline-start: 0;
+  }
+}
+
 @media (max-width: 430px) {
   .nav {
-    --nav-logo-size: 35px;
-    --nav-brand-font: 12px;
+    --nav-logo-size: 56px;
+    --nav-brand-font: 19px;
   }
 
   .nav-brand-row {
-    gap: 0.2rem;
+    gap: 0.5rem;
   }
 
   .site-brand {
-    gap: 0.22rem;
+    gap: 0.28rem;
   }
 
   .site-brand-text {
-    font-size: 12px;
+    font-size: 19px;
     letter-spacing: 0;
   }
 
   .nav-brand-actions {
     gap: 0.3rem;
-  }
-}
-
-@media (max-width: 374px) {
-  .nav {
-    --nav-logo-size: 29px;
-    --nav-brand-font: 10px;
-  }
-
-  .site-brand-text {
-    font-size: 10px;
-  }
-}
-
-@media (min-width: 400px) and (max-width: 430px) {
-  .nav {
-    --nav-logo-size: 40px;
-    --nav-brand-font: 13px;
-  }
-
-  .site-brand-text {
-    font-size: 13px;
-  }
-}
-
-@media (min-width: 431px) and (max-width: 559px) {
-  .nav {
-    --nav-logo-size: 39px;
-    --nav-brand-font: 14px;
-  }
-
-  .site-brand-text {
-    font-size: 14px;
-    letter-spacing: 0;
   }
 }
 
