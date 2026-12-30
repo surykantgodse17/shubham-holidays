@@ -2077,6 +2077,10 @@ p {
     box-sizing: border-box;
   }
 
+  body:has(.nav.nav-menu-open) .ai-help-root {
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
   .nav.nav-menu-open .menu-icon-tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     padding-right: 0;
