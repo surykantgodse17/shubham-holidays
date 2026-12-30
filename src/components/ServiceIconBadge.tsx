@@ -1,16 +1,22 @@
 import { useId, type ComponentType } from "react";
 import type { ServiceIconId } from "../data/serviceShortcuts";
 import {
+  ServiceGlyphBookings,
   ServiceGlyphBroadband,
   ServiceGlyphBus,
   ServiceGlyphCableTv,
+  ServiceGlyphCreditCard,
   ServiceGlyphDth,
+  ServiceGlyphEducation,
   ServiceGlyphElectricity,
   ServiceGlyphFastag,
   ServiceGlyphFlight,
   ServiceGlyphGas,
+  ServiceGlyphHome,
   ServiceGlyphHotel,
+  ServiceGlyphInsurance,
   ServiceGlyphLandline,
+  ServiceGlyphLoan,
   ServiceGlyphLpg,
   ServiceGlyphMobile,
   ServiceGlyphMobilePostpaid,
@@ -34,6 +40,12 @@ const GLYPHS: Record<ServiceIconId, ComponentType<{ className?: string; paintId?
   "mobile-postpaid": ServiceGlyphMobilePostpaid,
   "lpg-gas": ServiceGlyphLpg,
   "utility-bill": ServiceGlyphUtilityBill,
+  home: ServiceGlyphHome,
+  bookings: ServiceGlyphBookings,
+  loan: ServiceGlyphLoan,
+  insurance: ServiceGlyphInsurance,
+  "credit-card": ServiceGlyphCreditCard,
+  education: ServiceGlyphEducation,
 };
 
 export function ServiceIconBadge({
@@ -47,7 +59,11 @@ export function ServiceIconBadge({
   const Glyph = GLYPHS[id];
   if (!Glyph) return null;
   return (
-    <span className={`service-icon-badge${size === "menu" ? " service-icon-badge--menu" : ""}`} aria-hidden>
+    <span
+      className={`service-icon-badge${size === "menu" ? " service-icon-badge--menu" : ""}`}
+      data-icon={id}
+      aria-hidden
+    >
       <Glyph className="service-icon-glyph" paintId={paintId} />
     </span>
   );

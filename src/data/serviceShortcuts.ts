@@ -15,7 +15,13 @@ export type ServiceIconId =
   | "landline"
   | "mobile-postpaid"
   | "lpg-gas"
-  | "utility-bill";
+  | "utility-bill"
+  | "home"
+  | "bookings"
+  | "loan"
+  | "insurance"
+  | "credit-card"
+  | "education";
 
 export type ServiceShortcut = {
   id: ServiceIconId;
@@ -38,10 +44,10 @@ const BILL_SLUG_ICON: Record<BillCategorySlug, ServiceIconId> = {
   "mobile-postpaid": "mobile-postpaid",
   "lpg-gas": "lpg-gas",
   water: "water",
-  "loan-repayment": "utility-bill",
-  insurance: "utility-bill",
-  "credit-card": "utility-bill",
-  "education-fees": "utility-bill",
+  "loan-repayment": "loan",
+  insurance: "insurance",
+  "credit-card": "credit-card",
+  "education-fees": "education",
 };
 
 export function billCategoryIconId(slug: BillCategorySlug): ServiceIconId {

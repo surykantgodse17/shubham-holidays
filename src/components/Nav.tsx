@@ -1,24 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useI18n } from "../i18n/I18nProvider";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { MenuIconGrid } from "./MenuIconGrid";
 import { PiGcvCalculator, PiGcvCalculatorButton } from "./PiGcvCalculator";
-import { ServiceIconBadge } from "./ServiceIconBadge";
 import { BILL_MENU_GROUPS, FINANCE_MENU_ITEMS, isFinanceBillPath } from "../data/billCategories";
-import { billCategoryIconId, type ServiceIconId } from "../data/serviceShortcuts";
-
-function NavMenuIcon({ id }: { id: ServiceIconId }) {
-  return <ServiceIconBadge id={id} size="menu" />;
-}
-
-function NavMenuLabel({ icon, children }: { icon?: ServiceIconId; children: ReactNode }) {
-  return (
-    <>
-      {icon ? <NavMenuIcon id={icon} /> : null}
-      <span className="nav-menu-label">{children}</span>
-    </>
-  );
-}
 
 type NavProps = {
   /** On the home page the header sits under the hero photo. */
@@ -49,10 +35,20 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
   }, []);
 
   useEffect(() => {
+    setOpen(false);
     setRechargeOpen(false);
     setBillsOpen(false);
     setFinanceOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   function closeAll() {
     setOpen(false);
@@ -70,7 +66,7 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
 
   return (
     <header
-      className={`nav${belowHero ? " nav-below-hero" : ""}${overHero ? " nav-over-hero" : ""}${scrolled && !overHero ? " scrolled" : ""}`}
+      className={`nav${belowHero ? " nav-below-hero" : ""}${overHero ? " nav-over-hero" : ""}${scrolled && !overHero ? " scrolled" : ""}${open ? " nav-menu-open" : ""}`}
     >
       <div className="nav-stack">
         <div className="nav-brand-row">
@@ -94,6 +90,7 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
               className="menu-btn"
               aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")}
               aria-expanded={open}
+              aria-controls="site-menu-grid"
               onClick={() => setOpen((v) => !v)}
             >
               <span />
@@ -101,18 +98,18 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           </div>
         </div>
 
-        <nav className={`nav-links nav-links-slim nav-links-colorful${open ? " open" : ""}`} aria-label="Primary">
+        <nav className="nav-links nav-links-slim nav-links-colorful" aria-label="Primary">
           <NavLink to="/" end className="nav-link nav-link-home" onClick={closeAll}>
             {t("nav.home")}
           </NavLink>
-          <NavLink to="/flights" className="nav-link nav-link-flights has-service-icon" onClick={closeAll}>
-            <NavMenuLabel icon="flight">{t("nav.flights")}</NavMenuLabel>
+          <NavLink to="/flights" className="nav-link nav-link-flights" onClick={closeAll}>
+            {t("nav.flights")}
           </NavLink>
-          <NavLink to="/hotels" className="nav-link nav-link-hotels has-service-icon" onClick={closeAll}>
-            <NavMenuLabel icon="hotel">{t("nav.hotels")}</NavMenuLabel>
+          <NavLink to="/hotels" className="nav-link nav-link-hotels" onClick={closeAll}>
+            {t("nav.hotels")}
           </NavLink>
-          <NavLink to="/buses" className="nav-link nav-link-buses has-service-icon" onClick={closeAll}>
-            <NavMenuLabel icon="bus">{t("nav.busBooking")}</NavMenuLabel>
+          <NavLink to="/buses" className="nav-link nav-link-buses" onClick={closeAll}>
+            {t("nav.busBooking")}
           </NavLink>
 
           <div
@@ -122,38 +119,22 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           >
             <button
               type="button"
-              className={`nav-link nav-link-recharge has-service-icon${rechargeActive ? " active" : ""}`}
+              className={`nav-link nav-link-recharge${rechargeActive ? " active" : ""}`}
               aria-expanded={rechargeOpen}
               aria-haspopup="true"
               onClick={() => setRechargeOpen((v) => !v)}
             >
-              <NavMenuLabel icon="mobile-recharge">{t("nav.recharge")}</NavMenuLabel>
+              {t("nav.recharge")}
             </button>
             <div className="nav-submenu" role="menu" aria-label={t("nav.recharge")}>
-              <NavLink
-                to="/recharge"
-                end
-                role="menuitem"
-                className="nav-sublink has-service-icon"
-                onClick={closeAll}
-              >
-                <NavMenuLabel icon="mobile-recharge">{t("nav.rechargeMobile")}</NavMenuLabel>
+              <NavLink to="/recharge" end role="menuitem" className="nav-sublink" onClick={closeAll}>
+                {t("nav.rechargeMobile")}
               </NavLink>
-              <NavLink
-                to="/recharge/dth"
-                role="menuitem"
-                className="nav-sublink has-service-icon"
-                onClick={closeAll}
-              >
-                <NavMenuLabel icon="dth">{t("nav.rechargeDth")}</NavMenuLabel>
+              <NavLink to="/recharge/dth" role="menuitem" className="nav-sublink" onClick={closeAll}>
+                {t("nav.rechargeDth")}
               </NavLink>
-              <NavLink
-                to="/recharge/fastag"
-                role="menuitem"
-                className="nav-sublink has-service-icon"
-                onClick={closeAll}
-              >
-                <NavMenuLabel icon="fastag">{t("nav.rechargeFastag")}</NavMenuLabel>
+              <NavLink to="/recharge/fastag" role="menuitem" className="nav-sublink" onClick={closeAll}>
+                {t("nav.rechargeFastag")}
               </NavLink>
             </div>
           </div>
@@ -165,12 +146,12 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           >
             <button
               type="button"
-              className={`nav-link nav-link-bills has-service-icon${billsActive ? " active" : ""}`}
+              className={`nav-link nav-link-bills${billsActive ? " active" : ""}`}
               aria-expanded={billsOpen}
               aria-haspopup="true"
               onClick={() => setBillsOpen((v) => !v)}
             >
-              <NavMenuLabel icon="utility-bill">{t("nav.bills")}</NavMenuLabel>
+              {t("nav.bills")}
             </button>
             <div className="nav-submenu nav-submenu-bills" role="menu" aria-label={t("nav.bills")}>
               <div className="nav-bill-items">
@@ -179,12 +160,10 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
                     key={item.id}
                     to={item.to}
                     role="menuitem"
-                    className="nav-sublink has-service-icon"
+                    className="nav-sublink"
                     onClick={closeAll}
                   >
-                    <NavMenuLabel icon={item.billSlug ? billCategoryIconId(item.billSlug) : "utility-bill"}>
-                      {t(item.navKey)}
-                    </NavMenuLabel>
+                    {t(item.navKey)}
                   </NavLink>
                 ))}
               </div>
@@ -198,12 +177,12 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           >
             <button
               type="button"
-              className={`nav-link nav-link-finance has-service-icon${financeActive ? " active" : ""}`}
+              className={`nav-link nav-link-finance${financeActive ? " active" : ""}`}
               aria-expanded={financeOpen}
               aria-haspopup="true"
               onClick={() => setFinanceOpen((v) => !v)}
             >
-              <NavMenuLabel icon="utility-bill">{t("nav.finance")}</NavMenuLabel>
+              {t("nav.finance")}
             </button>
             <div className="nav-submenu nav-submenu-finance" role="menu" aria-label={t("nav.finance")}>
               {FINANCE_MENU_ITEMS.map((item) => (
@@ -230,6 +209,18 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           <LanguageSwitcher overHero={overHero} />
         </nav>
       </div>
+
+      {open ? (
+        <div id="site-menu-grid" className="nav-menu-panel" role="dialog" aria-modal="true" aria-label={t("nav.openMenu")}>
+          <div className="nav-menu-panel-inner">
+            <MenuIconGrid onNavigate={closeAll} />
+            <div className="nav-menu-panel-lang">
+              <LanguageSwitcher overHero={overHero} />
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       <PiGcvCalculator open={calcOpen} onClose={() => setCalcOpen(false)} />
     </header>
   );
