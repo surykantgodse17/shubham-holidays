@@ -16,6 +16,7 @@ import { AirportTypeahead } from "../components/AirportTypeahead";
 import { useI18n } from "../i18n/I18nProvider";
 import type { MessageKey } from "../i18n/messages";
 import { NewYearCountdown } from "../components/NewYearCountdown";
+import { HomeServiceIcons } from "../components/HomeServiceIcons";
 
 type Tab = "flights" | "hotels" | "buses" | "recharge" | "bills" | "finance";
 type RechargeKind = "mobile" | "dth" | "fastag";
@@ -154,6 +155,8 @@ export function Home() {
           </div>
         </div>
       </section>
+
+      <HomeServiceIcons />
 
       <section className="section shell">
         <form className="search-panel home-search-panel" onSubmit={onSearch}>
