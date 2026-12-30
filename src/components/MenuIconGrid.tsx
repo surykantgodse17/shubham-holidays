@@ -17,13 +17,13 @@ type MenuGridGroup = {
 };
 
 const BILL_LABELS: Record<string, string> = {
-  "broadband-postpaid": "Broadband Postpaid",
+  "broadband-postpaid": "Broadband",
   gas: "Gas",
   electricity: "Electricity",
   "cable-tv": "Cable TV",
-  "landline-postpaid": "Landline Postpaid",
+  "landline-postpaid": "Landline",
   "mobile-postpaid": "Mobile Postpaid",
-  "lpg-gas": "LPG Gas",
+  "lpg-gas": "LPG",
   water: "Water",
 };
 
@@ -57,10 +57,10 @@ const MENU_GRID_GROUPS: MenuGridGroup[] = [
     id: "recharge-bills",
     heading: "Recharge & Bill Payment",
     items: [
-      { to: "/recharge", label: "Mobile Recharge", icon: "mobile-recharge", end: true },
-      { to: "/recharge/dth", label: "DTH Recharge", icon: "dth" },
+      { to: "/recharge", label: "Mobile", icon: "mobile-recharge", end: true },
+      { to: "/recharge/dth", label: "DTH", icon: "dth" },
       { to: "/recharge/fastag", label: "FASTag", icon: "fastag" },
-      { to: "/bills", label: "Bill Payment", icon: "utility-bill", end: true },
+      { to: "/bills", label: "Bill Pay", icon: "utility-bill", end: true },
       ...BILL_MENU_GROUPS.flatMap((group) =>
         group.items.map((item) => ({
           to: item.to,

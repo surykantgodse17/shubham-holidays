@@ -1722,30 +1722,37 @@ p {
 }
 
 .menu-icon-tile .service-icon-badge {
-  width: 3.85rem;
-  height: 3.85rem;
-  border-radius: 1rem;
-  background: linear-gradient(145deg, #7a3ea8 0%, #5a2a86 46%, #c9892a 100%);
-  box-shadow:
-    0 8px 16px rgba(90, 42, 134, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -2px 6px rgba(74, 36, 18, 0.22);
+  width: 2.7rem;
+  height: 2.7rem;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .menu-icon-tile .service-icon-glyph {
-  width: 2.7rem;
-  height: 2.7rem;
+  width: 2.55rem;
+  height: 2.55rem;
+  filter: none;
+}
+
+.menu-icon-tile .service-icon-glyph [fill^="url"] {
+  fill: #6b3fa0;
+}
+
+.menu-icon-tile .service-icon-glyph [stroke^="url"],
+.menu-icon-tile .service-icon-glyph [stroke="#a86b14"] {
+  stroke: #a86b14;
 }
 
 @media (max-width: 1239px) {
   .menu-icon-tile .service-icon-badge {
-    width: 3.55rem;
-    height: 3.55rem;
+    width: 2.45rem;
+    height: 2.45rem;
   }
 
   .menu-icon-tile .service-icon-glyph {
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2.3rem;
+    height: 2.3rem;
   }
 }
 
@@ -1861,22 +1868,22 @@ p {
 
 .menu-icon-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7.1rem, 1fr));
-  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: 0.55rem;
 }
 
 .menu-icon-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   gap: 0.28rem;
-  min-height: 7.1rem;
-  padding: 0.55rem 0.32rem 0.5rem;
-  border-radius: 0.9rem;
-  background: linear-gradient(180deg, #fffdf8, #f8f1e6);
-  border: 1px solid rgba(168, 107, 20, 0.2);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset;
+  min-height: 5.6rem;
+  padding: 0.55rem 0.28rem 0.45rem;
+  border-radius: 0.85rem;
+  background: #f6f3f8;
+  border: 1px solid rgba(107, 63, 160, 0.1);
+  box-shadow: none;
   color: #3b2410;
   text-decoration: none;
   text-align: center;
@@ -1884,14 +1891,14 @@ p {
 
 .menu-icon-tile:hover,
 .menu-icon-tile.active {
-  border-color: rgba(201, 137, 42, 0.55);
-  background: linear-gradient(180deg, #fffaf0, #f6ead4);
+  border-color: rgba(168, 107, 20, 0.4);
+  background: #fbf7f1;
 }
 
 .menu-icon-label {
-  font-size: 0.8rem;
-  font-weight: 700;
-  line-height: 1.25;
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.2;
   max-width: 100%;
   overflow-wrap: break-word;
 }
@@ -1937,12 +1944,12 @@ p {
     width: 100%;
     margin-inline: 0;
     padding-left: 0.7rem;
-    padding-right: 10.75rem;
+    padding-right: 8.4rem;
     box-sizing: border-box;
   }
 
   .nav.nav-menu-open .menu-icon-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     padding-right: 0;
   }
 
@@ -1959,25 +1966,25 @@ p {
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 769px) {
   .menu-icon-tiles {
-    grid-template-columns: repeat(auto-fill, minmax(7.4rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr));
   }
 }
 
 @media (max-width: 768px) {
   .nav.nav-menu-open .menu-icon-tile .service-icon-badge {
-    width: 3.7rem;
-    height: 3.7rem;
+    width: 2.35rem;
+    height: 2.35rem;
   }
 
   .nav.nav-menu-open .menu-icon-tile .service-icon-glyph {
-    width: 2.6rem;
-    height: 2.6rem;
+    width: 2.2rem;
+    height: 2.2rem;
   }
 
   .nav.nav-menu-open .menu-icon-label {
-    font-size: 0.82rem;
+    font-size: 0.7rem;
   }
 }
 
