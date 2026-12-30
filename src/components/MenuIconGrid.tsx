@@ -1,7 +1,7 @@
 import { NavLink } from "react-router-dom";
 import { BILL_MENU_GROUPS, FINANCE_MENU_ITEMS } from "../data/billCategories";
 import { billCategoryIconId, type ServiceIconId } from "../data/serviceShortcuts";
-import { ServiceIconBadge } from "./ServiceIconBadge";
+import { ServiceIconColorGlyph } from "./ServiceIconColorGlyphs";
 
 type MenuGridItem = {
   to: string;
@@ -96,9 +96,10 @@ export function MenuIconGrid({ onNavigate }: { onNavigate: () => void }) {
                 to={item.to}
                 end={item.end}
                 className="menu-icon-tile"
+                data-icon={item.icon}
                 onClick={onNavigate}
               >
-                <ServiceIconBadge id={item.icon} size="tile" />
+                <ServiceIconColorGlyph id={item.icon} className="service-icon-glyph" />
                 <span className="menu-icon-label">{item.label}</span>
               </NavLink>
             ))}
