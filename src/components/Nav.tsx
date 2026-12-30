@@ -310,18 +310,18 @@ export function Nav({
     >
       <div className="nav-stack">
         <div className="nav-brand-row">
-          <div className="nav-brand-lead">
-            <Link to="/" className="site-brand" onClick={closeAll}>
-              <img
-                src="/logo-full.png"
-                alt=""
-                className="site-brand-logo"
-                width={96}
-                height={96}
-                decoding="async"
-              />
-              <span className="site-brand-text">SHUBHAM HOLIDAYS</span>
-            </Link>
+          <Link to="/" className="site-brand" onClick={closeAll}>
+            <img
+              src="/logo-full.png"
+              alt=""
+              className="site-brand-logo"
+              width={96}
+              height={96}
+              decoding="async"
+            />
+            <span className="site-brand-text">SHUBHAM HOLIDAYS</span>
+          </Link>
+          <div className="nav-brand-actions">
             <button
               className="menu-btn"
               aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")}
@@ -331,8 +331,8 @@ export function Nav({
             >
               <span />
             </button>
+            <LanguageSwitcher overHero={overHero} />
           </div>
-          <LanguageSwitcher overHero={overHero} />
         </div>
 
         {menuBelowHero ? null : serviceMenu}
