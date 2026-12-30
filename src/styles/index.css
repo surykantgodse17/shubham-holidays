@@ -6558,7 +6558,7 @@ p {
   line-height: 1.15;
   text-align: center;
   text-transform: uppercase;
-  color: var(--sea-deep);
+  color: #d32f2f;
   white-space: nowrap;
 }
 
@@ -6630,5 +6630,54 @@ p {
   .site-brand-tagline {
     font-size: 0.58rem;
     letter-spacing: 0.02em;
+  }
+}
+
+/* Sticky header must size to its content. Measuring the header into
+   --nav-h while min-height uses --nav-h made the bar grow on every
+   resize, leaving a transparent menu over empty space. */
+.nav,
+.nav.nav-below-hero,
+.nav-stack {
+  min-height: 0;
+}
+
+.nav .nav-links,
+.nav.nav-over-hero .nav-links,
+.home-service-menu .nav-links {
+  flex: 0 0 auto;
+}
+
+.nav,
+.nav.scrolled,
+.nav.nav-below-hero,
+.nav .nav-links {
+  background: #f3f7f4;
+}
+
+.nav,
+.nav.nav-over-hero,
+.nav.scrolled {
+  backdrop-filter: none;
+}
+
+.nav.nav-over-hero,
+.home-service-menu {
+  background: #f6f8f9;
+}
+
+.home-service-menu .nav-links {
+  background: transparent;
+}
+
+@media (max-width: 1239px) {
+  .nav,
+  .nav-stack {
+    min-height: 0;
+  }
+
+  .nav .nav-links,
+  .nav-links.open {
+    background: #f3f7f4;
   }
 }
