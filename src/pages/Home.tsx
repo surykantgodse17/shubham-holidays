@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Nav } from "../components/Nav";
+import { Nav, type HomeService } from "../components/Nav";
 import { TriplePrice } from "../components/TriplePrice";
 import {
   domesticPackages,
@@ -14,12 +14,11 @@ import { indiaBusCities } from "../data/indiaBuses";
 import { findAirportByCode } from "../data/airports";
 import { AirportTypeahead } from "../components/AirportTypeahead";
 import { useI18n } from "../i18n/I18nProvider";
-import type { MessageKey } from "../i18n/messages";
 import { NewYearCountdown } from "../components/NewYearCountdown";
 import { ServiceIconColorGlyph } from "../components/ServiceIconColorGlyphs";
 import type { ServiceIconId } from "../data/serviceShortcuts";
 
-type Tab = "flights" | "hotels" | "buses" | "recharge" | "bills" | "finance";
+type Tab = HomeService;
 type RechargeKind = "mobile" | "dth" | "fastag";
 
 function TabColorIcon({ id }: { id: ServiceIconId }) {
@@ -51,15 +50,6 @@ export function Home() {
   const [rechargeKind, setRechargeKind] = useState<RechargeKind>("mobile");
   const [billTarget, setBillTarget] = useState("/bills/electricity");
   const [financeTarget, setFinanceTarget] = useState("/bills/loan-repayment");
-
-  const searchTabs: { id: Tab; labelKey: MessageKey; icon: ServiceIconId }[] = [
-    { id: "flights", labelKey: "search.flights", icon: "flight" },
-    { id: "hotels", labelKey: "search.hotels", icon: "hotel" },
-    { id: "buses", labelKey: "search.buses", icon: "bus" },
-    { id: "recharge", labelKey: "search.recharge", icon: "mobile-recharge" },
-    { id: "bills", labelKey: "search.bills", icon: "utility-bill" },
-    { id: "finance", labelKey: "search.finance", icon: "loan" },
-  ];
 
   useEffect(() => {
     const state = location.state as { scrollTo?: string } | null;
@@ -117,10 +107,24 @@ export function Home() {
     }
   }
 
+  function selectHomeService(service: HomeService) {
+    setTab(service);
+    window.requestAnimationFrame(() => {
+      const menu = document.querySelector("#home-service-menu");
+      const header = document.querySelector(".nav");
+      if (!menu) return;
+      const top =
+        menu.getBoundingClientRect().top +
+        window.scrollY -
+        ((header?.getBoundingClientRect().height || 0) + 8);
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    });
+  }
+
   return (
     <div className="page page-support-clear-mobile">
       {/* Outside .hero so sticky header can pin to the page scroll */}
-      <Nav overHero />
+      <Nav overHero menuBelowHero homeService={tab} onHomeService={selectHomeService} />
       <div className="ny-banner-shell">
         <NewYearCountdown />
       </div>
@@ -165,26 +169,10 @@ export function Home() {
         </div>
       </section>
 
+      <div id="home-service-menu" className="home-service-menu" />
+
       <section className="section shell">
         <form className="search-panel home-search-panel" onSubmit={onSearch}>
-          <div className="search-tabs" role="tablist" aria-label={t("search.type")}>
-            {searchTabs.map(({ id, labelKey, icon }) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                onClick={(e) => {
-                  setTab(id);
-                  e.currentTarget.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
-                }}
-              >
-                <TabColorIcon id={icon} />
-                <span>{t(labelKey)}</span>
-              </button>
-            ))}
-          </div>
-
           {tab === "flights" && (
             <>
               <div className="search-grid search-grid-trip">
