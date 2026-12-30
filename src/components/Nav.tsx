@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useI18n } from "../i18n/I18nProvider";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -13,6 +14,8 @@ type NavProps = {
   belowHero?: boolean;
   /** Home hero: menu + brand sit on top of the background photo. */
   overHero?: boolean;
+  /** Home only: place the service menu below the hero photo. */
+  menuBelowHero?: boolean;
 };
 
 function NavColorIcon({ id }: { id: ServiceIconId }) {
@@ -31,7 +34,7 @@ function NavSubIcon({ id }: { id: ServiceIconId }) {
   );
 }
 
-export function Nav({ belowHero = false, overHero = false }: NavProps) {
+export function Nav({ belowHero = false, overHero = false, menuBelowHero = false }: NavProps) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [rechargeOpen, setRechargeOpen] = useState(false);
@@ -39,6 +42,7 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
   const [financeOpen, setFinanceOpen] = useState(false);
   const [calcOpen, setCalcOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
+  const [menuHost, setMenuHost] = useState<HTMLElement | null>(null);
   const { t } = useI18n();
   const { pathname } = useLocation();
   const rechargeActive = pathname === "/recharge" || pathname.startsWith("/recharge/");
@@ -59,6 +63,14 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
     setBillsOpen(false);
     setFinanceOpen(false);
   }, [pathname]);
+
+  useLayoutEffect(() => {
+    if (!menuBelowHero) {
+      setMenuHost(null);
+      return;
+    }
+    setMenuHost(document.getElementById("home-service-menu"));
+  }, [menuBelowHero, pathname]);
 
   useEffect(() => {
     const header = headerRef.current;
@@ -99,38 +111,7 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
 
   const billItems = BILL_MENU_GROUPS.flatMap((group) => group.items);
 
-  return (
-    <header
-      ref={headerRef}
-      className={`nav${belowHero ? " nav-below-hero" : ""}${overHero ? " nav-over-hero" : ""}${scrolled && !overHero ? " scrolled" : ""}${open ? " nav-menu-open" : ""}`}
-    >
-      <div className="nav-stack">
-        <div className="nav-brand-row">
-          <div className="nav-brand-lead">
-            <Link to="/" className="site-brand" onClick={closeAll}>
-              <img
-                src="/logo-full.png"
-                alt=""
-                className="site-brand-logo"
-                width={64}
-                height={64}
-                decoding="async"
-              />
-              <span className="site-brand-text">SHUBHAM HOLIDAYS</span>
-            </Link>
-            <button
-              className="menu-btn"
-              aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")}
-              aria-expanded={open}
-              aria-controls="site-menu-grid"
-              onClick={() => setOpen((v) => !v)}
-            >
-              <span />
-            </button>
-          </div>
-          <LanguageSwitcher overHero={overHero} />
-        </div>
-
+  const serviceMenu = (
         <nav
           className={`nav-links nav-links-slim nav-links-colorful${rechargeOpen || billsOpen || financeOpen ? " nav-links-drop-open" : ""}`}
           aria-label="Primary"
@@ -281,6 +262,41 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
             showLabel
           />
         </nav>
+  );
+
+  return (
+    <header
+      ref={headerRef}
+      className={`nav${belowHero ? " nav-below-hero" : ""}${overHero ? " nav-over-hero" : ""}${scrolled && !overHero ? " scrolled" : ""}${open ? " nav-menu-open" : ""}`}
+    >
+      <div className="nav-stack">
+        <div className="nav-brand-row">
+          <div className="nav-brand-lead">
+            <Link to="/" className="site-brand" onClick={closeAll}>
+              <img
+                src="/logo-full.png"
+                alt=""
+                className="site-brand-logo"
+                width={96}
+                height={96}
+                decoding="async"
+              />
+              <span className="site-brand-text">SHUBHAM HOLIDAYS</span>
+            </Link>
+            <button
+              className="menu-btn"
+              aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")}
+              aria-expanded={open}
+              aria-controls="site-menu-grid"
+              onClick={() => setOpen((v) => !v)}
+            >
+              <span />
+            </button>
+          </div>
+          <LanguageSwitcher overHero={overHero} />
+        </div>
+
+        {menuBelowHero ? null : serviceMenu}
       </div>
 
       {open ? (
@@ -295,6 +311,7 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
       ) : null}
 
       <PiGcvCalculator open={calcOpen} onClose={() => setCalcOpen(false)} />
+      {menuBelowHero && menuHost ? createPortal(serviceMenu, menuHost) : null}
     </header>
   );
 }

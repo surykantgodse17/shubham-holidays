@@ -5863,9 +5863,9 @@ p {
 
 /* Mainnet 02 two-row header: brand row, then the service menu row. */
 .nav {
-  --nav-h: 148px;
-  --nav-logo-size: 64px;
-  --nav-brand-font: 30px;
+  --nav-h: 112px;
+  --nav-logo-size: 96px;
+  --nav-brand-font: 42px;
   --nav-item-h: 50px;
   --nav-item-font: 16px;
   --nav-color-icon: 1.9rem;
@@ -6088,8 +6088,8 @@ p {
 @media (max-width: 1239px) {
   .nav {
     --nav-h: 132px;
-    --nav-logo-size: 52px;
-    --nav-brand-font: 24px;
+    --nav-logo-size: 76px;
+    --nav-brand-font: 34px;
     --nav-item-h: 46px;
     --nav-item-font: 15px;
     --nav-color-icon: 1.7rem;
@@ -6183,8 +6183,8 @@ p {
 @media (max-width: 768px) {
   .nav {
     --nav-h: 228px;
-    --nav-logo-size: 46px;
-    --nav-brand-font: 18px;
+    --nav-logo-size: 58px;
+    --nav-brand-font: 22px;
     --nav-item-h: 42px;
     --nav-item-font: 13.5px;
     --nav-color-icon: 1.5rem;
@@ -6272,8 +6272,8 @@ p {
 
 @media (max-width: 430px) {
   .nav {
-    --nav-logo-size: 40px;
-    --nav-brand-font: 15px;
+    --nav-logo-size: 50px;
+    --nav-brand-font: 18px;
   }
 
   .nav-brand-row {
@@ -6288,7 +6288,50 @@ p {
   .site-brand-text {
     overflow: visible;
     text-overflow: unset;
-    font-size: 14px;
+    font-size: 18px;
     letter-spacing: 0.01em;
+  }
+}
+
+/* Home: service menu sits under the hero photo. */
+.home-service-menu {
+  --nav-item-h: 50px;
+  --nav-item-font: 16px;
+  --nav-color-icon: 1.9rem;
+  --nav-color-glyph: 1.62rem;
+  position: relative;
+  z-index: 38;
+  width: 100%;
+  padding: 0.55rem 0 0.65rem;
+  background: rgba(243, 247, 244, 0.96);
+  border-bottom: 1px solid var(--line);
+  box-sizing: border-box;
+}
+
+.home-service-menu .nav-links {
+  width: min(1480px, calc(100% - 1.25rem));
+  margin-inline: auto;
+}
+
+.nav.nav-over-hero {
+  min-height: 0;
+}
+
+.nav.nav-over-hero .nav-stack {
+  min-height: 0;
+  padding-bottom: 0.45rem;
+}
+
+@media (max-width: 768px) {
+  .home-service-menu {
+    --nav-item-h: 42px;
+    --nav-item-font: 13.5px;
+    --nav-color-icon: 1.5rem;
+    --nav-color-glyph: 1.28rem;
+  }
+
+  .nav.nav-over-hero {
+    --nav-h: auto;
+    min-height: 0;
   }
 }

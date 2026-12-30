@@ -120,7 +120,7 @@ export function Home() {
   return (
     <div className="page page-support-clear-mobile">
       {/* Outside .hero so sticky header can pin to the page scroll */}
-      <Nav overHero />
+      <Nav overHero menuBelowHero />
       <div className="ny-banner-shell">
         <NewYearCountdown />
       </div>
@@ -164,6 +164,8 @@ export function Home() {
           </div>
         </div>
       </section>
+
+      <div id="home-service-menu" className="home-service-menu" />
 
       <section className="section shell">
         <form className="search-panel home-search-panel" onSubmit={onSearch}>
