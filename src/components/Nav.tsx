@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { useI18n } from "../i18n/I18nProvider";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { MenuIconGrid } from "./MenuIconGrid";
+import { ServiceIconBadge } from "./ServiceIconBadge";
 import { PiGcvCalculator, PiGcvCalculatorButton } from "./PiGcvCalculator";
 import { BILL_MENU_GROUPS, FINANCE_MENU_ITEMS, isFinanceBillPath } from "../data/billCategories";
 
@@ -102,14 +103,17 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           <NavLink to="/" end className="nav-link nav-link-home" onClick={closeAll}>
             {t("nav.home")}
           </NavLink>
-          <NavLink to="/flights" className="nav-link nav-link-flights" onClick={closeAll}>
-            {t("nav.flights")}
+          <NavLink to="/flights" className="nav-link nav-link-flights has-service-icon" onClick={closeAll}>
+            <ServiceIconBadge id="flight" size="menu" />
+            <span className="nav-menu-label">{t("nav.flights")}</span>
           </NavLink>
-          <NavLink to="/hotels" className="nav-link nav-link-hotels" onClick={closeAll}>
-            {t("nav.hotels")}
+          <NavLink to="/hotels" className="nav-link nav-link-hotels has-service-icon" onClick={closeAll}>
+            <ServiceIconBadge id="hotel" size="menu" />
+            <span className="nav-menu-label">{t("nav.hotels")}</span>
           </NavLink>
-          <NavLink to="/buses" className="nav-link nav-link-buses" onClick={closeAll}>
-            {t("nav.busBooking")}
+          <NavLink to="/buses" className="nav-link nav-link-buses has-service-icon" onClick={closeAll}>
+            <ServiceIconBadge id="bus" size="menu" />
+            <span className="nav-menu-label">{t("nav.busBooking")}</span>
           </NavLink>
 
           <div
@@ -119,12 +123,13 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           >
             <button
               type="button"
-              className={`nav-link nav-link-recharge${rechargeActive ? " active" : ""}`}
+              className={`nav-link nav-link-recharge has-service-icon${rechargeActive ? " active" : ""}`}
               aria-expanded={rechargeOpen}
               aria-haspopup="true"
               onClick={() => setRechargeOpen((v) => !v)}
             >
-              {t("nav.recharge")}
+              <ServiceIconBadge id="mobile-recharge" size="menu" />
+              <span className="nav-menu-label">{t("nav.recharge")}</span>
             </button>
             <div className="nav-submenu" role="menu" aria-label={t("nav.recharge")}>
               <NavLink to="/recharge" end role="menuitem" className="nav-sublink" onClick={closeAll}>
@@ -146,12 +151,13 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           >
             <button
               type="button"
-              className={`nav-link nav-link-bills${billsActive ? " active" : ""}`}
+              className={`nav-link nav-link-bills has-service-icon${billsActive ? " active" : ""}`}
               aria-expanded={billsOpen}
               aria-haspopup="true"
               onClick={() => setBillsOpen((v) => !v)}
             >
-              {t("nav.bills")}
+              <ServiceIconBadge id="utility-bill" size="menu" />
+              <span className="nav-menu-label">{t("nav.bills")}</span>
             </button>
             <div className="nav-submenu nav-submenu-bills" role="menu" aria-label={t("nav.bills")}>
               <div className="nav-bill-items">
@@ -177,12 +183,13 @@ export function Nav({ belowHero = false, overHero = false }: NavProps) {
           >
             <button
               type="button"
-              className={`nav-link nav-link-finance${financeActive ? " active" : ""}`}
+              className={`nav-link nav-link-finance has-service-icon${financeActive ? " active" : ""}`}
               aria-expanded={financeOpen}
               aria-haspopup="true"
               onClick={() => setFinanceOpen((v) => !v)}
             >
-              {t("nav.finance")}
+              <ServiceIconBadge id="loan" size="menu" />
+              <span className="nav-menu-label">{t("nav.finance")}</span>
             </button>
             <div className="nav-submenu nav-submenu-finance" role="menu" aria-label={t("nav.finance")}>
               {FINANCE_MENU_ITEMS.map((item) => (
