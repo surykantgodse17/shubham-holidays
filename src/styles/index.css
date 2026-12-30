@@ -1722,16 +1722,16 @@ p {
 }
 
 .menu-icon-tile .service-icon-badge {
-  width: 2.7rem;
-  height: 2.7rem;
+  width: 3.05rem;
+  height: 3.05rem;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
 }
 
 .menu-icon-tile .service-icon-glyph {
-  width: 2.55rem;
-  height: 2.55rem;
+  width: 2.95rem;
+  height: 2.95rem;
   filter: none;
 }
 
@@ -1741,8 +1741,8 @@ p {
 
 .menu-icon-tile .service-icon-badge[data-icon="flight"],
 .menu-icon-tile .service-icon-badge[data-icon="flight"] .service-icon-glyph {
-  width: 3.15rem;
-  height: 3.15rem;
+  width: 3.5rem;
+  height: 3.5rem;
 }
 
 @media (max-width: 768px) {
@@ -1760,19 +1760,19 @@ p {
 
 @media (max-width: 1239px) {
   .menu-icon-tile .service-icon-badge {
-    width: 2.45rem;
-    height: 2.45rem;
+    width: 2.75rem;
+    height: 2.75rem;
   }
 
   .menu-icon-tile .service-icon-glyph {
-    width: 2.3rem;
-    height: 2.3rem;
+    width: 2.65rem;
+    height: 2.65rem;
   }
 
   .menu-icon-tile .service-icon-badge[data-icon="flight"],
   .menu-icon-tile .service-icon-badge[data-icon="flight"] .service-icon-glyph {
-    width: 2.95rem;
-    height: 2.95rem;
+    width: 3.25rem;
+    height: 3.25rem;
   }
 }
 
@@ -1898,8 +1898,8 @@ p {
   align-items: center;
   justify-content: center;
   gap: 0.28rem;
-  min-height: 5.6rem;
-  padding: 0.55rem 0.28rem 0.45rem;
+  min-height: 6.35rem;
+  padding: 0.62rem 0.28rem 0.5rem;
   border-radius: 0.85rem;
   background: #f6f3f8;
   border: 1px solid rgba(107, 63, 160, 0.1);
@@ -1994,13 +1994,13 @@ p {
 
 @media (max-width: 768px) {
   .nav.nav-menu-open .menu-icon-tile .service-icon-badge {
-    width: 2.35rem;
-    height: 2.35rem;
+    width: 2.65rem;
+    height: 2.65rem;
   }
 
   .nav.nav-menu-open .menu-icon-tile .service-icon-glyph {
-    width: 2.2rem;
-    height: 2.2rem;
+    width: 2.55rem;
+    height: 2.55rem;
   }
 
   .nav.nav-menu-open .menu-icon-label {
@@ -2009,9 +2009,43 @@ p {
 
   .nav.nav-menu-open .menu-icon-tile .service-icon-badge[data-icon="flight"],
   .nav.nav-menu-open .menu-icon-tile .service-icon-badge[data-icon="flight"] .service-icon-glyph {
-    width: 2.85rem;
-    height: 2.85rem;
+    width: 3.15rem;
+    height: 3.15rem;
   }
+}
+
+/* Desktop main bar: same purple service glyphs, sized so the labels still fit. */
+.nav-links .service-icon-badge.service-icon-badge--menu {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.nav-links .service-icon-badge.service-icon-badge--menu .service-icon-glyph {
+  width: 1.1rem;
+  height: 1.1rem;
+  filter: none;
+}
+
+.nav-links .service-icon-glyph [fill^="url"] {
+  fill: #6b3fa0;
+}
+
+.nav-links .service-icon-glyph [stroke^="url"],
+.nav-links .service-icon-glyph [stroke="#a86b14"] {
+  stroke: #a86b14;
+}
+
+.nav-links .nav-link:hover .service-icon-glyph [fill^="url"],
+.nav-links .nav-link.active .service-icon-glyph [fill^="url"],
+.nav-links .nav-link:hover .service-icon-glyph [stroke^="url"],
+.nav-links .nav-link.active .service-icon-glyph [stroke^="url"],
+.nav-links .nav-link:hover .service-icon-glyph [stroke="#a86b14"],
+.nav-links .nav-link.active .service-icon-glyph [stroke="#a86b14"] {
+  fill: #fff;
+  stroke: #fff;
 }
 
 /* Keep compact menu icons after the base tile badge rules. */
