@@ -157,10 +157,12 @@ export function PiGcvCalculator({
     document.addEventListener("keydown", onKey);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    document.body.classList.add("pi-gcv-calc-open");
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
+      document.body.classList.remove("pi-gcv-calc-open");
     };
   }, [open, onClose]);
 
@@ -264,6 +266,8 @@ export function PiGcvCalculator({
     }
   }
 
+  const showSelectedCurrencyRow = currency !== "USD" && currency !== "INR";
+
   const summaryLines = useMemo(() => {
     if (!ratesReady) return [];
     const { pi, usd, inr, fiat } = derived;
@@ -272,9 +276,11 @@ export function PiGcvCalculator({
       `π ${formatPiAmount(pi)}`,
       inr != null && inr > 0 ? formatInr(inr) : null,
       usd > 0 ? formatUsd(usd) : null,
-      fiat > 0 ? `${currency}: ${formatFiatAmount(fiat, currency)}` : null,
+      showSelectedCurrencyRow && fiat > 0
+        ? `${currency}: ${formatFiatAmount(fiat, currency)}`
+        : null,
     ].filter(Boolean) as string[];
-  }, [currency, derived, ratesReady]);
+  }, [currency, derived, ratesReady, showSelectedCurrencyRow]);
 
   async function copyResult() {
     if (summaryLines.length === 0) return;
@@ -398,12 +404,14 @@ export function PiGcvCalculator({
                   {derived.usd > 0 ? formatUsd(derived.usd) : "—"}
                 </span>
               </li>
-              <li>
-                <span className="pi-gcv-result-key">{currency}</span>
-                <span className="pi-gcv-result-val">
-                  {derived.fiat > 0 ? formatFiatAmount(derived.fiat, currency) : "—"}
-                </span>
-              </li>
+              {showSelectedCurrencyRow ? (
+                <li>
+                  <span className="pi-gcv-result-key">{currency}</span>
+                  <span className="pi-gcv-result-val">
+                    {derived.fiat > 0 ? formatFiatAmount(derived.fiat, currency) : "—"}
+                  </span>
+                </li>
+              ) : null}
             </ul>
           ) : null}
           {ratesReady && rates ? (

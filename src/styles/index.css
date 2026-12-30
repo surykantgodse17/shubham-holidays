@@ -4624,7 +4624,7 @@ p {
 .pi-gcv-overlay {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 10000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4848,6 +4848,17 @@ p {
   .pi-gcv-modal {
     width: 100%;
     border-radius: 18px 18px 12px 12px;
+    padding-bottom: calc(1.35rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Calculator open on phone: move Support FAB to top-right so FX line + Copy stay readable. */
+@media (max-width: 768px) {
+  body.pi-gcv-calc-open .ai-help-root {
+    top: max(0.65rem, env(safe-area-inset-top));
+    right: 16px;
+    bottom: auto;
+    z-index: 10001;
   }
 }
 
