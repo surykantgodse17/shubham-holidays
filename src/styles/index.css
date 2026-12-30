@@ -1887,7 +1887,8 @@ p {
   font-size: 0.68rem;
   font-weight: 700;
   line-height: 1.2;
-  max-width: 6.4rem;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 .nav-menu-panel-lang {
@@ -1917,9 +1918,34 @@ p {
 
   .menu-icon-tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding-right: var(--support-fab-clear, 8.5rem);
   }
 
+}
+
+/* Phone menu: keep every tile, label, and heading left of the Support button. */
+@media (max-width: 768px) {
+  .nav-menu-panel {
+    padding-bottom: calc(8.75rem + env(safe-area-inset-bottom));
+  }
+
+  .nav.nav-menu-open .nav-menu-panel-inner {
+    width: 100%;
+    margin-inline: 0;
+    padding-left: 0.7rem;
+    padding-right: 10.75rem;
+    box-sizing: border-box;
+  }
+
+  .nav.nav-menu-open .menu-icon-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-right: 0;
+  }
+
+  .nav.nav-menu-open .menu-icon-heading,
+  .nav.nav-menu-open .menu-icon-label,
+  .nav.nav-menu-open .nav-menu-panel-lang {
+    max-width: 100%;
+  }
 }
 
 @media (max-width: 420px) {
