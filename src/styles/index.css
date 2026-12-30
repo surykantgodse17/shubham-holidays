@@ -1730,8 +1730,8 @@ p {
 }
 
 .menu-icon-tile .service-icon-glyph {
-  width: 2.95rem;
-  height: 2.95rem;
+  width: 3.55rem;
+  height: 3.55rem;
   filter: none;
 }
 
@@ -1741,15 +1741,15 @@ p {
 
 .menu-icon-tile .service-icon-badge[data-icon="flight"],
 .menu-icon-tile .service-icon-badge[data-icon="flight"] .service-icon-glyph {
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 3.55rem;
+  height: 3.55rem;
 }
 
 @media (max-width: 768px) {
   .nav.nav-menu-open .menu-icon-tile .service-icon-badge[data-icon="flight"],
   .nav.nav-menu-open .menu-icon-tile .service-icon-badge[data-icon="flight"] .service-icon-glyph {
-    width: 2.85rem;
-    height: 2.85rem;
+    width: 3.05rem;
+    height: 3.05rem;
   }
 }
 
@@ -1765,14 +1765,14 @@ p {
   }
 
   .menu-icon-tile .service-icon-glyph {
-    width: 2.65rem;
-    height: 2.65rem;
+    width: 3.2rem;
+    height: 3.2rem;
   }
 
   .menu-icon-tile .service-icon-badge[data-icon="flight"],
   .menu-icon-tile .service-icon-badge[data-icon="flight"] .service-icon-glyph {
-    width: 3.25rem;
-    height: 3.25rem;
+    width: 3.2rem;
+    height: 3.2rem;
   }
 }
 
@@ -1898,8 +1898,8 @@ p {
   align-items: center;
   justify-content: center;
   gap: 0.28rem;
-  min-height: 6.35rem;
-  padding: 0.62rem 0.28rem 0.5rem;
+  min-height: 6.9rem;
+  padding: 0.7rem 0.28rem 0.52rem;
   border-radius: 1rem;
   background: #f4f1f6;
   border: 1px solid rgba(80, 70, 100, 0.06);
@@ -2021,8 +2021,8 @@ p {
   }
 
   .nav.nav-menu-open .menu-icon-tile .service-icon-glyph {
-    width: 2.55rem;
-    height: 2.55rem;
+    width: 3.05rem;
+    height: 3.05rem;
   }
 
   .nav.nav-menu-open .menu-icon-label {
@@ -2031,15 +2031,15 @@ p {
 
   .nav.nav-menu-open .menu-icon-tile .service-icon-badge[data-icon="flight"],
   .nav.nav-menu-open .menu-icon-tile .service-icon-badge[data-icon="flight"] .service-icon-glyph {
-    width: 3.15rem;
-    height: 3.15rem;
+    width: 3.05rem;
+    height: 3.05rem;
   }
 }
 
 /* Desktop main bar: colorful flat icons on small pastel tiles. */
 .nav-links .nav-color-icon {
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.5rem;
+  height: 1.5rem;
   border-radius: 0.38rem;
   display: inline-grid;
   place-items: center;
@@ -2055,8 +2055,8 @@ p {
 .nav-links .nav-color-icon[data-icon="loan"] { background: #f7f1e4; }
 
 .nav-links .nav-color-icon .service-icon-glyph {
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 1.32rem;
+  height: 1.32rem;
   filter: none;
 }
 
