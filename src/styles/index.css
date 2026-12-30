@@ -1705,7 +1705,11 @@ p {
   .home-search-panel > .search-tabs,
   .home-search-panel .search-grid,
   .home-search-panel .flights-cta-row,
-  .home-search-panel .search-subtabs,
+  .home-search-panel .search-subtabs {
+    padding-right: var(--support-fab-clear-tabs);
+    box-sizing: border-box;
+  }
+
   .service-icons-home-wrap .service-icon-grid,
   .page-support-clear-mobile .service-icon-grid,
   .page-support-clear-mobile .panel {
