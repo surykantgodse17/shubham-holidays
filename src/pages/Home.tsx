@@ -15,7 +15,7 @@ import { indiaBusCities } from "../data/indiaBuses";
 import { findAirportByCode } from "../data/airports";
 import { AirportTypeahead } from "../components/AirportTypeahead";
 import { useI18n } from "../i18n/I18nProvider";
-import { NewYearCountdown } from "../components/NewYearCountdown";
+import { NewYearBanner } from "../components/NewYearBanner";
 import { ServiceIconColorGlyph } from "../components/ServiceIconColorGlyphs";
 import type { ServiceIconId } from "../data/serviceShortcuts";
 
@@ -168,7 +168,7 @@ export function Home() {
       <div className="app-scroll" id="app-scroll" ref={scrollRef}>
     <div className="page page-support-clear-mobile">
       <div className="ny-banner-shell">
-        <NewYearCountdown />
+        <NewYearBanner />
       </div>
       <section className="hero hero-with-overlay" aria-label="Shubham Holidays hero">
         <div
