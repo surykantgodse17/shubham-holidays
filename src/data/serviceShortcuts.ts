@@ -29,12 +29,6 @@ export type ServiceShortcut = {
   to: string;
 };
 
-export const RECHARGE_SERVICE_SHORTCUTS: ServiceShortcut[] = [
-  { id: "mobile-recharge", label: "Mobile Recharge", to: "/recharge" },
-  { id: "dth", label: "DTH", to: "/recharge/dth" },
-  { id: "fastag", label: "FASTag", to: "/recharge/fastag" },
-];
-
 const BILL_SLUG_ICON: Record<BillCategorySlug, ServiceIconId> = {
   "broadband-postpaid": "broadband",
   gas: "gas",

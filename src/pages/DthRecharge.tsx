@@ -21,7 +21,7 @@ import { addBooking, makeBookingId, updateBooking } from "../lib/storage";
 import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
 import { RechargePlanPicker } from "../components/RechargePlanPicker";
-import { RechargeServiceIcons } from "../components/RechargeServiceIcons";
+import { RechargeOperatorPicker } from "../components/RechargeOperatorPicker";
 
 const SUB_RE = /^\d{6,16}$/;
 const MOBILE_RE = /^[6-9]\d{9}$/;
@@ -546,28 +546,20 @@ export function DthRecharge() {
         />
       </div>
 
-      <RechargeServiceIcons activeId="dth" />
-
       <div className="shell book-layout">
         <form className="panel" onSubmit={onProceed}>
-          <h2>Operator</h2>
-          <div className="search-tabs recharge-ops" role="tablist" aria-label="DTH operator">
-            {dthOperators.map((op) => (
-              <button
-                key={op.id}
-                type="button"
-                role="tab"
-                aria-selected={operator === op.id}
-                className={`recharge-op recharge-op-${op.id}`}
-                onClick={() => {
-                  setOperator(op.id);
-                  setError("");
-                }}
-              >
-                <span className="recharge-op-short">{op.shortName}</span>
-                <span className="recharge-op-name">{op.name}</span>
-              </button>
-            ))}
+          <div className="field full">
+            <label htmlFor="dth-operator">Operator</label>
+            <RechargeOperatorPicker
+              id="dth-operator"
+              operators={dthOperators}
+              value={operator}
+              ariaLabel="DTH operator"
+              onChange={(id) => {
+                setOperator(id as DthOperatorId);
+                setError("");
+              }}
+            />
           </div>
 
           <div className="form-grid mt-125">

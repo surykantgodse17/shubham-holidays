@@ -298,11 +298,28 @@ export function Nav({
             <NavColorIcon id="bookings" />
             <span className="nav-menu-label">{t("nav.bookings")}</span>
           </NavLink>
-          <PiGcvCalculatorButton
-            className="nav-link nav-link-calc has-service-icon"
-            onClick={openCalculator}
-            showLabel
-          />
+          <div className="nav-calc-admin">
+            <PiGcvCalculatorButton
+              className="nav-link nav-link-calc has-service-icon"
+              onClick={openCalculator}
+              showLabel
+            />
+            <NavLink to="/admin" className="nav-link nav-link-admin has-service-icon" onClick={closeAll}>
+              <span className="nav-color-icon nav-admin-icon" data-icon="admin" aria-hidden>
+                <svg viewBox="0 0 24 24" width="20" height="20" className="service-icon-glyph">
+                  <circle cx="12" cy="8" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                  <path
+                    d="M5.6 19.2c.7-3.2 3.2-5 6.4-5s5.7 1.8 6.4 5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+              <span className="nav-menu-label">{t("nav.admin")}</span>
+            </NavLink>
+          </div>
         </nav>
   );
 
