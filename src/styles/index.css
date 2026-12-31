@@ -1407,7 +1407,7 @@ p {
 .hero {
   position: relative;
   min-height: 100svh;
-  /* Keep the drifting hero photo inside the hero so it cannot cover the countdown banner. */
+  /* Keep the drifting hero photo inside the hero so it cannot cover the New Year banner. */
   overflow: hidden;
   isolation: isolate;
 }
@@ -5576,7 +5576,7 @@ p {
   }
 }
 
-/* Home-only Happy New Year 2027 countdown banner.
+/* Home-only Happy New Year 2027 greeting banner.
    Shell uses the same light surface as the Home sticky header so the
    strip behind the banner matches the Home page, not the blue body wash. */
 .ny-banner-shell {
@@ -5587,20 +5587,89 @@ p {
 }
 
 .ny-banner {
+  position: relative;
+  isolation: isolate;
   width: calc(100% - 1.25rem);
   height: auto;
   max-height: none;
   margin: 0 auto;
-  padding: 1.15rem 1.35rem 1.4rem;
+  padding: 1.2rem 1.4rem 1.35rem;
   border-radius: 22px;
-  background: linear-gradient(115deg, #7c3aed 0%, #5b21b6 28%, #312e81 62%, #0f172a 100%);
+  background:
+    radial-gradient(420px 180px at 92% 8%, rgba(232, 196, 92, 0.28), transparent 58%),
+    radial-gradient(280px 160px at 8% 110%, rgba(23, 136, 146, 0.42), transparent 62%),
+    linear-gradient(118deg, #0f6e75 0%, #0a3d44 34%, #12324a 68%, #1a2744 100%);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.25rem 1.75rem;
-  overflow: visible;
-  box-shadow: 0 16px 36px rgba(30, 27, 75, 0.28);
+  gap: 1.15rem 1.6rem;
+  overflow: hidden;
+  border: 1px solid rgba(232, 196, 92, 0.34);
+  box-shadow:
+    0 16px 36px rgba(10, 61, 68, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.ny-banner-glow {
+  position: absolute;
+  inset: auto -8% -55% auto;
+  width: 42%;
+  height: 140%;
+  background: radial-gradient(circle, rgba(232, 196, 92, 0.22), transparent 68%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ny-banner-spark {
+  position: absolute;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: #f3d98a;
+  box-shadow: 0 0 10px rgba(243, 217, 138, 0.85);
+  pointer-events: none;
+  z-index: 1;
+  animation: ny-spark 2.8s ease-in-out infinite;
+}
+
+.ny-banner-spark-a {
+  top: 0.85rem;
+  right: 8.6rem;
+}
+
+.ny-banner-spark-b {
+  top: 1.7rem;
+  right: 1.15rem;
+  width: 0.28rem;
+  height: 0.28rem;
+  animation-delay: 0.7s;
+}
+
+.ny-banner-spark-c {
+  bottom: 1.05rem;
+  right: 7.4rem;
+  width: 0.24rem;
+  height: 0.24rem;
+  animation-delay: 1.3s;
+}
+
+@keyframes ny-spark {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.ny-banner-copy,
+.ny-banner-year {
+  position: relative;
+  z-index: 2;
 }
 
 .ny-banner-copy {
@@ -5617,8 +5686,9 @@ p {
   margin: 0 0 0.45rem;
   padding: 0.22rem 0.7rem;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(243, 217, 138, 0.16);
+  border: 1px solid rgba(243, 217, 138, 0.42);
+  color: #f8e7b0;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -5630,19 +5700,34 @@ p {
 .ny-banner-heading {
   margin: 0;
   color: #fff;
-  font-size: clamp(1.55rem, 2.4vw, 2.15rem);
-  line-height: 1.25;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 2.5vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: break-word;
+  text-shadow: 0 1px 0 rgba(10, 36, 44, 0.28);
+}
+
+.ny-banner-wish {
+  margin: 0.32rem 0 0;
+  color: #f3d98a;
+  font-family: "Noto Sans Devanagari", var(--font-body), sans-serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.4;
   white-space: normal;
   overflow: visible;
   overflow-wrap: break-word;
 }
 
 .ny-banner-subtitle {
-  margin: 0.45rem 0 0;
+  margin: 0.4rem 0 0;
   max-width: 42rem;
   height: auto;
   max-height: none;
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(255, 255, 255, 0.92);
   font-size: 0.95rem;
   line-height: 1.5;
   white-space: normal;
@@ -5650,92 +5735,81 @@ p {
   overflow-wrap: break-word;
 }
 
-.ny-banner-countdown {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
+.ny-banner-year {
   flex: 0 0 auto;
-  gap: 0.35rem;
-}
-
-.ny-banner-unit-wrap {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.ny-banner-colon {
-  font-family: var(--font-display);
-  font-size: 1.45rem;
-  font-weight: 700;
-  line-height: 1;
-  opacity: 0.85;
-}
-
-.ny-banner-unit {
-  min-width: 4.15rem;
-  height: auto;
-  padding: 0.55rem 0.45rem 0.45rem;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  min-width: 7.4rem;
+  padding: 0.7rem 0.95rem 0.75rem;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(243, 217, 138, 0.42);
   text-align: center;
-  overflow: visible;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
-.ny-banner-value {
+.ny-banner-year-kicker {
   display: block;
-  font-family: var(--font-display);
-  font-size: 1.55rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  color: #f3d98a;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
   line-height: 1;
 }
 
-.ny-banner-label {
+.ny-banner-year-num {
   display: block;
   margin-top: 0.28rem;
-  font-size: 0.62rem;
+  font-family: var(--font-display);
+  font-size: 2.15rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  opacity: 0.86;
-  overflow: visible;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: #fff;
 }
 
-.ny-banner-celebrate {
-  margin: 0;
-  flex: 0 0 auto;
-  padding: 0.85rem 1.15rem;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  font-family: var(--font-display);
-  font-size: clamp(1.2rem, 2vw, 1.7rem);
-  font-weight: 700;
-  text-align: center;
-  line-height: 1.2;
+.ny-banner-year-rule {
+  display: block;
+  width: 2.4rem;
+  height: 2px;
+  margin: 0.45rem auto 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #f3d98a, transparent);
 }
 
 @media (max-width: 860px) {
   .ny-banner {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    align-items: center;
     height: auto;
-    padding: 1rem 1rem 1.2rem;
+    padding: 1rem 1rem 1.1rem;
     border-radius: 18px;
   }
 
-  .ny-banner-countdown {
-    justify-content: center;
+  .ny-banner-year {
+    min-width: 6.4rem;
+    padding: 0.58rem 0.7rem 0.62rem;
+  }
+
+  .ny-banner-year-num {
+    font-size: 1.7rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .ny-banner {
     flex-wrap: wrap;
+    align-items: flex-start;
   }
 
-  .ny-banner-unit {
-    min-width: 3.7rem;
+  .ny-banner-copy {
+    flex: 1 1 12rem;
   }
 
-  .ny-banner-celebrate {
-    width: 100%;
+  .ny-banner-spark-a {
+    right: 5.4rem;
+  }
+
+  .ny-banner-spark-c {
+    right: 4.6rem;
   }
 }
 
@@ -5749,7 +5823,8 @@ p {
     width: calc(100% - 0.85rem);
     height: auto;
     padding: 0.58rem 0.7rem 0.62rem;
-    gap: 0.5rem;
+    gap: 0.45rem 0.55rem;
+    border-radius: 16px;
   }
 
   .ny-banner-badge {
@@ -5759,43 +5834,60 @@ p {
   }
 
   .ny-banner-heading {
-    font-size: 1.28rem;
+    font-size: 1.22rem;
+  }
+
+  .ny-banner-wish {
+    margin-top: 0.16rem;
+    font-size: 0.86rem;
   }
 
   .ny-banner-subtitle {
-    margin-top: 0.22rem;
-    font-size: 0.8rem;
+    margin-top: 0.2rem;
+    font-size: 0.78rem;
     line-height: 1.32;
   }
 
-  .ny-banner-countdown {
-    gap: 0.18rem;
+  .ny-banner-year {
+    min-width: 4.55rem;
+    padding: 0.38rem 0.48rem 0.42rem;
+    border-radius: 12px;
   }
 
-  .ny-banner-unit-wrap {
-    gap: 0.18rem;
+  .ny-banner-year-kicker {
+    font-size: 0.54rem;
+    letter-spacing: 0.12em;
   }
 
-  .ny-banner-colon {
-    font-size: 1.15rem;
+  .ny-banner-year-num {
+    margin-top: 0.16rem;
+    font-size: 1.28rem;
   }
 
-  .ny-banner-unit {
-    min-width: 3.35rem;
-    padding: 0.34rem 0.28rem 0.28rem;
+  .ny-banner-year-rule {
+    width: 1.7rem;
+    margin-top: 0.28rem;
   }
 
-  .ny-banner-value {
-    font-size: 1.18rem;
+  .ny-banner-spark-a {
+    top: 0.42rem;
+    right: 5.1rem;
   }
 
-  .ny-banner-label {
-    margin-top: 0.18rem;
+  .ny-banner-spark-b {
+    top: 0.7rem;
+    right: 0.55rem;
   }
 
-  .ny-banner-celebrate {
-    padding: 0.55rem 0.75rem;
-    font-size: 1.15rem;
+  .ny-banner-spark-c {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ny-banner-spark {
+    animation: none;
+    opacity: 0.8;
   }
 }
 
