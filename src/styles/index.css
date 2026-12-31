@@ -884,35 +884,6 @@ p {
   border-color: var(--sea-deep);
 }
 
-.admin-dock {
-  display: flex;
-  justify-content: center;
-  padding: 0.85rem 1rem 1.15rem;
-  border-top: 1px solid var(--line);
-  background: #fff;
-}
-
-.admin-dock-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.5rem;
-  padding: 0.45rem 1.15rem;
-  border-radius: 999px;
-  font-weight: 700;
-  font-size: 0.92rem;
-  color: #3d2a12;
-  background: #f3ebe0;
-  border: 1.5px solid rgba(90, 70, 40, 0.35);
-  text-decoration: none;
-}
-.admin-dock-btn:hover,
-.admin-dock-btn.active {
-  color: #fff;
-  background: #5a4634;
-  border-color: #3d2a12;
-}
-
 .bill-menu-group {
   margin-top: 1.35rem;
 }
