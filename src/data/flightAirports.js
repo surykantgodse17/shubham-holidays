@@ -101,6 +101,7 @@ export const flightAirports = [
   { code: "JSA", name: "Jaisalmer", city: "Jaisalmer", country: "India" },
   { code: "BKB", name: "Nal", city: "Bikaner", country: "India" },
   { code: "KQH", name: "Kishangarh", city: "Ajmer", country: "India" },
+  { code: "KTU", name: "Kota Airport", city: "Kota", country: "India" },
   { code: "PGH", name: "Pantnagar", city: "Pantnagar", country: "India" },
   { code: "SLV", name: "Shimla", city: "Shimla", country: "India" },
   { code: "BHU", name: "Bhavnagar", city: "Bhavnagar", country: "India" },
