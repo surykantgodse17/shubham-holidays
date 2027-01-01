@@ -16,14 +16,11 @@ assert.equal(BILL_PAYMENT_TEST_MODE, true);
 assert.equal(CUSTOMER_EMAIL_PAUSED, true);
 
 const invented = [
-  /9:00\s*AM/i,
-  /9:00\s*PM/i,
-  /सकाळी\s*9/,
   /3-5/,
   /5-7/,
-  /\b\d+\s*(working\s*)?days\b/i,
-  /\b\d+\s*दिवस/,
-  /\b\d+\s*दिन/,
+  /\b(?!3\b)\d+\s*(working\s*)?days\b/i,
+  /\b(?!3\b)\d+\s*दिवस/,
+  /\b(?!3\b)\d+\s*दिन/,
 ];
 
 function assertNoInvention(label, text) {
@@ -45,19 +42,19 @@ const cases = [
     q: "Pi पेमेंट फेल झाले तर काय करू?",
     lang: "mr",
     topic: "pi_payment_failed",
-    must: ["पुन्हा पैसे भरू नका", "My Bookings", "Talk to Human"],
+    must: ["पुन्हा पैसे भरू नका", "My Bookings", "3 दिवसांत"],
   },
   {
     q: "सपोर्टची वेळ काय आहे?",
     lang: "mr",
     topic: "support_timing",
-    must: ["Talk to Human"],
+    must: ["9:00 AM", "9:00 PM"],
   },
   {
     q: "रिफंड किती दिवसात येईल?",
     lang: "mr",
     topic: "refund_days",
-    must: ["परतावा किती दिवसांत", "Talk to Human"],
+    must: ["3 दिवसांत"],
   },
   {
     q: "फ्लाइट बुकिंग कैसे करें?",
@@ -69,19 +66,19 @@ const cases = [
     q: "Pi पेमेंट फेल हो गया तो क्या करें?",
     lang: "hi",
     topic: "pi_payment_failed",
-    must: ["दोबारा भुगतान न करें", "My Bookings", "Talk to Human"],
+    must: ["दोबारा भुगतान न करें", "My Bookings", "3 दिनों"],
   },
   {
     q: "सपोर्ट का समय क्या है?",
     lang: "hi",
     topic: "support_timing",
-    must: ["Talk to Human"],
+    must: ["9:00 AM", "9:00 PM"],
   },
   {
     q: "रिफंड कितने दिनों में आएगा?",
     lang: "hi",
     topic: "refund_days",
-    must: ["रिफंड कितने दिनों में", "Talk to Human"],
+    must: ["3 दिनों"],
   },
   {
     q: "How do I book a flight?",
@@ -93,19 +90,19 @@ const cases = [
     q: "Pi payment failed but Pi was deducted. What should I do?",
     lang: "en",
     topic: "pi_payment_failed",
-    must: ["Do not pay again immediately", "My Bookings / My Orders", "Talk to Human"],
+    must: ["Do not pay again immediately", "My Bookings / My Orders", "3 days"],
   },
   {
     q: "What are the support hours?",
     lang: "en",
     topic: "support_timing",
-    must: ["exact support time cannot be stated here", "Talk to Human"],
+    must: ["9:00 AM to 9:00 PM"],
   },
   {
     q: "How many working days does a refund take?",
     lang: "en",
     topic: "refund_days",
-    must: ["When a refund will arrive cannot be stated here", "Talk to Human"],
+    must: ["3 days"],
   },
   {
     q: "How do I book a hotel?",
@@ -141,9 +138,7 @@ for (const c of cases) {
     assert.equal(got.answer.includes(bit), true, `${c.q} missing ${bit}: ${got.answer}`);
   }
   assertNoInvention(c.q, got.answer);
-  if (got.lang !== "en" || ["support_timing", "refund_days", "pi_payment_failed", "cancel_refund"].includes(got.topic)) {
-    assert.equal(/FAQ|working days|\[\s*\]|\b\d+\s*days?\b/i.test(got.answer), false, `${c.q} stated a blank, FAQ, or day count: ${got.answer}`);
-  }
+  assert.equal(/FAQ|working days|\[\s*\]|cannot be stated|सांगता येत नाही|नहीं बताया जा सकता/i.test(got.answer), false, `${c.q} still withholds hours or refund days: ${got.answer}`);
 }
 
 for (const chip of QUICK_CHIPS) {
