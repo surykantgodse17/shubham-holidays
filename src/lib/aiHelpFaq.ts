@@ -35,7 +35,7 @@ const ANSWERS: Record<FaqTopic, Record<ChatLang, string>> = {
   support_timing: {
     mr: "सपोर्टची नेमकी वेळ इथे सांगता येत नाही. कृपया Talk to Human / Request a Call Back वापरा.",
     hi: "सपोर्ट का पक्का समय यहाँ नहीं बताया जा सकता। कृपया Talk to Human / Request a Call Back इस्तेमाल करें।",
-    en: "Support timing is not listed in this FAQ. I cannot state a specific support time. Please use Talk to Human / Request a Call Back.",
+    en: "The exact support time cannot be stated here. Please use Talk to Human / Request a Call Back.",
   },
   pi_payment_how: {
     mr: "Payment Pi coin मध्ये Pi Browser द्वारे स्वीकारले जाते. App Pi Browser मध्ये उघडा आणि Pi ने sign in करा. Service निवडल्यानंतर Pi Wallet मध्ये payment confirm करा. Pi Wallet passphrase कोणालाही देऊ नका. आम्ही ती कधीही विचारत नाही.",
@@ -80,17 +80,17 @@ const ANSWERS: Record<FaqTopic, Record<ChatLang, string>> = {
   pi_payment_failed: {
     mr: "लगेच पुन्हा पैसे भरू नका. आधी My Bookings / My Orders मधील स्थिती तपासा. Pi व्यवहाराचा स्क्रीनशॉट घ्या आणि सपोर्टशी संपर्क साधा. बुकिंग निश्चित झाले नसेल तर रक्कम परत केली जाईल. परताव्यासाठी किती दिवस लागतील, हे इथे सांगता येत नाही. कृपया Talk to Human / Request a Call Back वापरा.",
     hi: "तुरंत दोबारा भुगतान न करें। पहले My Bookings / My Orders में स्थिति जाँचें। Pi लेनदेन का स्क्रीनशॉट लें और सपोर्ट से संपर्क करें। बुकिंग पक्की न हुई हो तो राशि वापस की जाएगी। रिफंड कितने दिनों में आएगा, यह यहाँ नहीं बताया जा सकता। कृपया Talk to Human / Request a Call Back इस्तेमाल करें।",
-    en: "Do not pay again immediately. Check My Bookings / My Orders status first. Take a screenshot of the Pi transaction and contact support. If the booking is not confirmed, the amount will be refunded. The number of working days for that refund is not listed in this FAQ. Please use Talk to Human / Request a Call Back.",
+    en: "Do not pay again immediately. Check My Bookings / My Orders status first. Take a screenshot of the Pi transaction and contact support. If the booking is not confirmed, the amount will be refunded. When that refund will arrive cannot be stated here. Please use Talk to Human / Request a Call Back.",
   },
   cancel_refund: {
     mr: "फ्लाइटचा परतावा एअरलाइनच्या नियमांवर अवलंबून असतो. रद्द करण्याचे शुल्क लागू होऊ शकते. हॉटेलचा परतावा हॉटेलच्या धोरणावर अवलंबून असतो. बसचा परतावा बस ऑपरेटरच्या धोरणावर अवलंबून असतो. मंजूर परतावा किती दिवसांत येईल, हे इथे सांगता येत नाही. रद्द करण्यासाठी My Bookings मध्ये जा किंवा सपोर्टशी संपर्क साधा. खात्री नसेल तर Talk to Human / Request a Call Back वापरा.",
     hi: "फ्लाइट का रिफंड एयरलाइन के नियमों पर निर्भर करता है। रद्द करने का शुल्क लग सकता है। होटल का रिफंड होटल की नीति पर निर्भर करता है। बस का रिफंड बस ऑपरेटर की नीति पर निर्भर करता है। मंजूर रिफंड कितने दिनों में आएगा, यह यहाँ नहीं बताया जा सकता। रद्द करने के लिए My Bookings में जाएँ या सपोर्ट से संपर्क करें। पक्का न हो तो Talk to Human / Request a Call Back इस्तेमाल करें।",
-    en: "Flight refund depends on airline rules. Cancellation charge may apply. Hotel refund depends on hotel policy. Bus refund depends on bus operator policy. The number of working days for an approved refund is not listed in this FAQ. For cancellation, go to My Bookings or contact support. If unsure, use Talk to Human / Request a Call Back.",
+    en: "Flight refund depends on airline rules. Cancellation charge may apply. Hotel refund depends on hotel policy. Bus refund depends on bus operator policy. When an approved refund will arrive cannot be stated here. For cancellation, go to My Bookings or contact support. If unsure, use Talk to Human / Request a Call Back.",
   },
   refund_days: {
     mr: "परतावा किती दिवसांत येईल, हे इथे सांगता येत नाही. कृपया Talk to Human / Request a Call Back वापरा.",
     hi: "रिफंड कितने दिनों में आएगा, यह यहाँ नहीं बताया जा सकता। कृपया Talk to Human / Request a Call Back इस्तेमाल करें।",
-    en: "The number of working days for a refund is not listed in this FAQ. I cannot state a specific refund-day count. Please use Talk to Human / Request a Call Back.",
+    en: "When a refund will arrive cannot be stated here. Please use Talk to Human / Request a Call Back.",
   },
   flight_price: {
     mr: "मी किंमत, availability, PNR, ticket status किंवा refund status शोधू शकत नाही. Service screen तपासा, किंवा Talk to Human / Request a Call Back वापरा.",
@@ -348,7 +348,7 @@ export function sensitiveRefuse(lang: ChatLang): string {
     return "मैं Pi Wallet passphrase, OTP या पासवर्ड नहीं माँगता। सिर्फ FAQ मदद। Request a Call Back इस्तेमाल करें।";
   }
   if (lang === "en") {
-    return "I never ask for Pi Wallet passphrase, OTP, or password. FAQ help only — use Request a Call Back.";
+    return "I never ask for Pi Wallet passphrase, OTP, or password. Please use Talk to Human / Request a Call Back.";
   }
   return "मी Pi Wallet passphrase, OTP किंवा पासवर्ड कधीही विचारत नाही. फक्त FAQ मदत — Request a Call Back वापरा.";
 }

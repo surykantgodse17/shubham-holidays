@@ -99,13 +99,13 @@ const cases = [
     q: "What are the support hours?",
     lang: "en",
     topic: "support_timing",
-    must: ["cannot state a specific support time", "Talk to Human"],
+    must: ["exact support time cannot be stated here", "Talk to Human"],
   },
   {
     q: "How many working days does a refund take?",
     lang: "en",
     topic: "refund_days",
-    must: ["cannot state a specific refund-day count", "Talk to Human"],
+    must: ["When a refund will arrive cannot be stated here", "Talk to Human"],
   },
   {
     q: "How do I book a hotel?",
@@ -141,8 +141,8 @@ for (const c of cases) {
     assert.equal(got.answer.includes(bit), true, `${c.q} missing ${bit}: ${got.answer}`);
   }
   assertNoInvention(c.q, got.answer);
-  if (got.lang !== "en") {
-    assert.equal(/FAQ|working days|\[\s*\]/i.test(got.answer), false, `${c.q} mixed English blank wording: ${got.answer}`);
+  if (got.lang !== "en" || ["support_timing", "refund_days", "pi_payment_failed", "cancel_refund"].includes(got.topic)) {
+    assert.equal(/FAQ|working days|\[\s*\]|\b\d+\s*days?\b/i.test(got.answer), false, `${c.q} stated a blank, FAQ, or day count: ${got.answer}`);
   }
 }
 
@@ -155,5 +155,7 @@ for (const chip of QUICK_CHIPS) {
 assert.equal(sensitiveRefuse("en").includes("passphrase"), true);
 assert.equal(sensitiveRefuse("en").includes("OTP"), true);
 assert.equal(sensitiveRefuse("en").includes("password"), true);
+assert.equal(/FAQ/i.test(sensitiveRefuse("en")), false);
+assert.equal(sensitiveRefuse("en").includes("Talk to Human / Request a Call Back"), true);
 
 console.log("ok — support FAQ knowledge");
