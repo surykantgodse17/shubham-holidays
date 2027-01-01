@@ -45,7 +45,7 @@ const cases = [
     q: "Pi पेमेंट फेल झाले तर काय करू?",
     lang: "mr",
     topic: "pi_payment_failed",
-    must: ["पुन्हा pay करू नका", "My Bookings", "Talk to Human"],
+    must: ["पुन्हा पैसे भरू नका", "My Bookings", "Talk to Human"],
   },
   {
     q: "सपोर्टची वेळ काय आहे?",
@@ -57,7 +57,7 @@ const cases = [
     q: "रिफंड किती दिवसात येईल?",
     lang: "mr",
     topic: "refund_days",
-    must: ["working days", "Talk to Human"],
+    must: ["परतावा किती दिवसांत", "Talk to Human"],
   },
   {
     q: "फ्लाइट बुकिंग कैसे करें?",
@@ -69,7 +69,7 @@ const cases = [
     q: "Pi पेमेंट फेल हो गया तो क्या करें?",
     lang: "hi",
     topic: "pi_payment_failed",
-    must: ["दोबारा pay न करें", "My Bookings", "Talk to Human"],
+    must: ["दोबारा भुगतान न करें", "My Bookings", "Talk to Human"],
   },
   {
     q: "सपोर्ट का समय क्या है?",
@@ -81,7 +81,7 @@ const cases = [
     q: "रिफंड कितने दिनों में आएगा?",
     lang: "hi",
     topic: "refund_days",
-    must: ["working days", "Talk to Human"],
+    must: ["रिफंड कितने दिनों में", "Talk to Human"],
   },
   {
     q: "How do I book a flight?",
@@ -141,6 +141,9 @@ for (const c of cases) {
     assert.equal(got.answer.includes(bit), true, `${c.q} missing ${bit}: ${got.answer}`);
   }
   assertNoInvention(c.q, got.answer);
+  if (got.lang !== "en") {
+    assert.equal(/FAQ|working days|\[\s*\]/i.test(got.answer), false, `${c.q} mixed English blank wording: ${got.answer}`);
+  }
 }
 
 for (const chip of QUICK_CHIPS) {

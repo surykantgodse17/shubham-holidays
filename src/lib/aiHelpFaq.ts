@@ -33,8 +33,8 @@ const ANSWERS: Record<FaqTopic, Record<ChatLang, string>> = {
     en: "Shubham Holidays is a travel and utility services app. Services: Flights, Hotels, Bus Booking, Mobile Recharge, Bill Payment, Finance. Website: https://shubham-holidays.com/",
   },
   support_timing: {
-    mr: "Support timing या FAQ मध्ये दिलेली नाही. मी विशिष्ट वेळ सांगू शकत नाही. कृपया Talk to Human / Request a Call Back वापरा.",
-    hi: "Support timing इस FAQ में नहीं दी गई है. मैं कोई निश्चित समय नहीं बता सकता. कृपया Talk to Human / Request a Call Back इस्तेमाल करें.",
+    mr: "सपोर्टची नेमकी वेळ इथे सांगता येत नाही. कृपया Talk to Human / Request a Call Back वापरा.",
+    hi: "सपोर्ट का पक्का समय यहाँ नहीं बताया जा सकता। कृपया Talk to Human / Request a Call Back इस्तेमाल करें।",
     en: "Support timing is not listed in this FAQ. I cannot state a specific support time. Please use Talk to Human / Request a Call Back.",
   },
   pi_payment_how: {
@@ -78,18 +78,18 @@ const ANSWERS: Record<FaqTopic, Record<ChatLang, string>> = {
     en: "Wrong number recharge cannot be reversed. If unsure, use Talk to Human / Request a Call Back.",
   },
   pi_payment_failed: {
-    mr: "लगेच पुन्हा pay करू नका. आधी My Bookings / My Orders status तपासा. Pi transaction चा screenshot घ्या आणि support शी संपर्क करा. Booking confirm नसेल तर amount refund होईल. Refund किती working days मध्ये येईल हे या FAQ मध्ये दिलेले नाही. कृपया Talk to Human / Request a Call Back वापरा.",
-    hi: "तुरंत दोबारा pay न करें. पहले My Bookings / My Orders status जाँचें. Pi transaction का screenshot लें और support से संपर्क करें. Booking confirm न हो तो amount refund होगा. Refund कितने working days में आएगा, यह इस FAQ में नहीं दिया गया है. कृपया Talk to Human / Request a Call Back इस्तेमाल करें.",
+    mr: "लगेच पुन्हा पैसे भरू नका. आधी My Bookings / My Orders मधील स्थिती तपासा. Pi व्यवहाराचा स्क्रीनशॉट घ्या आणि सपोर्टशी संपर्क साधा. बुकिंग निश्चित झाले नसेल तर रक्कम परत केली जाईल. परताव्यासाठी किती दिवस लागतील, हे इथे सांगता येत नाही. कृपया Talk to Human / Request a Call Back वापरा.",
+    hi: "तुरंत दोबारा भुगतान न करें। पहले My Bookings / My Orders में स्थिति जाँचें। Pi लेनदेन का स्क्रीनशॉट लें और सपोर्ट से संपर्क करें। बुकिंग पक्की न हुई हो तो राशि वापस की जाएगी। रिफंड कितने दिनों में आएगा, यह यहाँ नहीं बताया जा सकता। कृपया Talk to Human / Request a Call Back इस्तेमाल करें।",
     en: "Do not pay again immediately. Check My Bookings / My Orders status first. Take a screenshot of the Pi transaction and contact support. If the booking is not confirmed, the amount will be refunded. The number of working days for that refund is not listed in this FAQ. Please use Talk to Human / Request a Call Back.",
   },
   cancel_refund: {
-    mr: "Flight refund airline नियमांवर अवलंबून असते. Cancellation charge लागू होऊ शकते. Hotel refund hotel policy वर अवलंबून असते. Bus refund bus operator policy वर अवलंबून असते. Approved refund साठी किती working days लागतील हे या FAQ मध्ये दिलेले नाही. Cancellation साठी My Bookings मध्ये जा किंवा support शी संपर्क करा. खात्री नसेल तर Talk to Human / Request a Call Back वापरा.",
-    hi: "Flight refund airline नियमों पर निर्भर करता है. Cancellation charge लग सकता है. Hotel refund hotel policy पर निर्भर करता है. Bus refund bus operator policy पर निर्भर करता है. Approved refund कितने working days में आएगा, यह इस FAQ में नहीं दिया गया है. Cancellation के लिए My Bookings में जाएँ या support से संपर्क करें. पक्का न हो तो Talk to Human / Request a Call Back इस्तेमाल करें.",
+    mr: "फ्लाइटचा परतावा एअरलाइनच्या नियमांवर अवलंबून असतो. रद्द करण्याचे शुल्क लागू होऊ शकते. हॉटेलचा परतावा हॉटेलच्या धोरणावर अवलंबून असतो. बसचा परतावा बस ऑपरेटरच्या धोरणावर अवलंबून असतो. मंजूर परतावा किती दिवसांत येईल, हे इथे सांगता येत नाही. रद्द करण्यासाठी My Bookings मध्ये जा किंवा सपोर्टशी संपर्क साधा. खात्री नसेल तर Talk to Human / Request a Call Back वापरा.",
+    hi: "फ्लाइट का रिफंड एयरलाइन के नियमों पर निर्भर करता है। रद्द करने का शुल्क लग सकता है। होटल का रिफंड होटल की नीति पर निर्भर करता है। बस का रिफंड बस ऑपरेटर की नीति पर निर्भर करता है। मंजूर रिफंड कितने दिनों में आएगा, यह यहाँ नहीं बताया जा सकता। रद्द करने के लिए My Bookings में जाएँ या सपोर्ट से संपर्क करें। पक्का न हो तो Talk to Human / Request a Call Back इस्तेमाल करें।",
     en: "Flight refund depends on airline rules. Cancellation charge may apply. Hotel refund depends on hotel policy. Bus refund depends on bus operator policy. The number of working days for an approved refund is not listed in this FAQ. For cancellation, go to My Bookings or contact support. If unsure, use Talk to Human / Request a Call Back.",
   },
   refund_days: {
-    mr: "Refund किती working days मध्ये येईल हे या FAQ मध्ये दिलेले नाही. मी विशिष्ट दिवसांची संख्या सांगू शकत नाही. कृपया Talk to Human / Request a Call Back वापरा.",
-    hi: "Refund कितने working days में आएगा, यह इस FAQ में नहीं दिया गया है. मैं दिनों की कोई निश्चित संख्या नहीं बता सकता. कृपया Talk to Human / Request a Call Back इस्तेमाल करें.",
+    mr: "परतावा किती दिवसांत येईल, हे इथे सांगता येत नाही. कृपया Talk to Human / Request a Call Back वापरा.",
+    hi: "रिफंड कितने दिनों में आएगा, यह यहाँ नहीं बताया जा सकता। कृपया Talk to Human / Request a Call Back इस्तेमाल करें।",
     en: "The number of working days for a refund is not listed in this FAQ. I cannot state a specific refund-day count. Please use Talk to Human / Request a Call Back.",
   },
   flight_price: {
