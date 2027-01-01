@@ -1,4 +1,5 @@
 import { browserSessionHeaders, ensureCsrfToken } from "./csrf";
+import { hideProviderBrand } from "./hideProviderBrand";
 
 export type Pay2allPlan = {
   id: string;
@@ -63,13 +64,21 @@ export async function fetchRechargePlans(opts: {
         ok: false,
         plans: [],
         categories: [],
-        error: data?.error || data?.message || "Plans unavailable.",
+        error: hideProviderBrand(data?.error || data?.message || "Plans unavailable.", "Plans unavailable."),
       };
     }
     return {
       ok: true,
-      plans: data.plans,
-      categories: Array.isArray(data.categories) ? data.categories : [],
+      plans: data.plans.map((plan) => ({
+        ...plan,
+        validity: hideProviderBrand(plan.validity),
+        description: hideProviderBrand(plan.description),
+        data: hideProviderBrand(plan.data),
+        category: hideProviderBrand(plan.category, "Other") || "Other",
+      })),
+      categories: Array.isArray(data.categories)
+        ? data.categories.map((c) => hideProviderBrand(c, "Other")).filter(Boolean)
+        : [],
     };
   } catch {
     return { ok: false, plans: [], categories: [], error: "Plans unavailable." };
@@ -88,10 +97,16 @@ export async function fetchRechargeCircles(): Promise<{
       return {
         ok: false,
         circles: [],
-        error: data?.error || "Circles unavailable.",
+        error: hideProviderBrand(data?.error || "Circles unavailable.", "Circles unavailable."),
       };
     }
-    return { ok: true, circles: data.circles };
+    return {
+      ok: true,
+      circles: data.circles.map((c) => ({
+        ...c,
+        name: hideProviderBrand(c.name, "Circle"),
+      })),
+    };
   } catch {
     return { ok: false, circles: [], error: "Circles unavailable." };
   }

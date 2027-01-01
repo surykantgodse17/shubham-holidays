@@ -8,6 +8,7 @@ import {
   type AdminStatusCounts,
 } from "../lib/adminPending";
 import { TriplePrice } from "../components/TriplePrice";
+import { hideProviderBrand } from "../lib/hideProviderBrand";
 
 type StatusFilter = "all" | "pending" | "success" | "failed";
 
@@ -371,7 +372,7 @@ export function AdminBusOrders({
               {b.pay2allLastMessage ? (
                 <div className="summary-row">
                   <span>Provider</span>
-                  <span>{b.pay2allLastMessage}</span>
+                  <span>{hideProviderBrand(b.pay2allLastMessage, "Provider update")}</span>
                 </div>
               ) : null}
               {String(b.status || "").toLowerCase() === "pending" ? (

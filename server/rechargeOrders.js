@@ -579,7 +579,7 @@ export async function getAdminWalletDashboard({ fetchImpl } = {}) {
     commission: {
       available: false,
       message:
-        "Pay2All docs expose wallet_balance on recharge responses but no commission field on GET /balance or POST /recharge. Commission is not available via API here; check the Pay2All dashboard.",
+        "Commission is not available from the wallet API. Check the provider dashboard.",
       amountInr: null,
     },
     totals: {
@@ -594,7 +594,7 @@ export async function getAdminWalletDashboard({ fetchImpl } = {}) {
     },
     historySource: "local",
     historyNote:
-      "Pay2All has no public wallet statement/ledger endpoint in the developer docs. Showing our recharge / bill debit history (Pay2All client_id / status).",
+      "Showing our recharge and bill debit history. A public wallet statement is not available.",
     history,
   };
 }

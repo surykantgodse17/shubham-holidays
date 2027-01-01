@@ -10,6 +10,7 @@ import {
   readAdminStatusCounts,
 } from "../lib/adminPending";
 import { TriplePrice } from "../components/TriplePrice";
+import { hideProviderBrand } from "../lib/hideProviderBrand";
 
 type ServiceFilter = "mobile" | "dth" | "bill" | "fastag";
 type FinanceFilter = "loan-repayment" | "insurance" | "credit-card" | "education-fees";
@@ -470,13 +471,13 @@ export function AdminRechargeOrders({
             <button type="submit" className="btn btn-primary mt-115">
               Load orders
             </button>
-            {listError && <p className="error-text">{listError}</p>}
+            {listError && <p className="error-text">{hideProviderBrand(listError, "Could not load orders.")}</p>}
             {notifyEnv && (
               <p className="pay-note mt-085">
                 Notifications: email {notifyEnv.emailConfigured ? "configured" : "not configured"};
                 WhatsApp {notifyEnv.whatsappConfigured ? "configured" : "not configured"}. Orders
                 still appear here with a New badge when PENDING.
-                {pay2allConfigured ? ` Pay2All: on (${pay2allMode || "LIVE"}).` : " Pay2All: off."}
+                {pay2allConfigured ? ` Provider: on (${pay2allMode || "LIVE"}).` : " Provider: off."}
               </p>
             )}
           </form>
@@ -485,12 +486,12 @@ export function AdminRechargeOrders({
         {embedded && (
           <>
             <h2>{panel === "finance" ? "Finance" : panel === "bill" ? "Bill Payment" : "Recharge"}</h2>
-            {listError && <p className="error-text">{listError}</p>}
+            {listError && <p className="error-text">{hideProviderBrand(listError, "Could not load orders.")}</p>}
             {notifyEnv && (
               <p className="pay-note">
                 Notifications: email {notifyEnv.emailConfigured ? "configured" : "not configured"};
                 WhatsApp {notifyEnv.whatsappConfigured ? "configured" : "not configured"}.
-                {pay2allConfigured ? ` Pay2All: on (${pay2allMode || "LIVE"}).` : " Pay2All: off."}
+                {pay2allConfigured ? ` Provider: on (${pay2allMode || "LIVE"}).` : " Provider: off."}
               </p>
             )}
           </>
@@ -818,13 +819,13 @@ export function AdminRechargeOrders({
                 </div>
                 {pay2allTxn ? (
                   <div className="summary-row">
-                    <span>Pay2All / txn</span>
+                    <span>Provider txn</span>
                     <span>{pay2allTxn}</span>
                   </div>
                 ) : null}
                 {o.pay2allClientId ? (
                   <div className="summary-row">
-                    <span>Pay2All ref</span>
+                    <span>Provider ref</span>
                     <span>{o.pay2allClientId}</span>
                   </div>
                 ) : null}
@@ -834,7 +835,7 @@ export function AdminRechargeOrders({
                       rechargeStatusBucket(o) === "failed" ? " error-text" : ""
                     }`}
                   >
-                    {o.pay2allLastMessage || o.notifyError}
+                    {hideProviderBrand(o.pay2allLastMessage || o.notifyError, "Provider update")}
                   </p>
                 ) : null}
 
@@ -862,8 +863,8 @@ export function AdminRechargeOrders({
                         }
                       />
                     </div>
-                    {d.error && <p className="error-text">{d.error}</p>}
-                    {d.status && <p className="pay-note">{d.status}</p>}
+                    {d.error && <p className="error-text">{hideProviderBrand(d.error, "Update failed.")}</p>}
+                    {d.status && <p className="pay-note">{hideProviderBrand(d.status)}</p>}
                     <div className="btn-row">
                       {pay2allConfigured && o.bbpsPaymentBy !== "gateway" ? (
                         <button
@@ -910,8 +911,8 @@ export function AdminRechargeOrders({
                   </div>
                 ) : o.status === "PROVIDER_PENDING" ? (
                   <div className="mt-1">
-                    {d.error && <p className="error-text">{d.error}</p>}
-                    {d.status && <p className="pay-note">{d.status}</p>}
+                    {d.error && <p className="error-text">{hideProviderBrand(d.error, "Update failed.")}</p>}
+                    {d.status && <p className="pay-note">{hideProviderBrand(d.status)}</p>}
                     <div className="btn-row">
                       <button
                         type="button"
@@ -919,14 +920,14 @@ export function AdminRechargeOrders({
                         disabled={d.busy}
                         onClick={() => void postComplete(o.orderNo, { action: "check-status" })}
                       >
-                        Check Pay2All status
+                        Check provider status
                       </button>
                     </div>
                   </div>
                 ) : showRefundActions && o.status !== "REFUNDED" && o.status !== "SUCCESSFUL" ? (
                   <div className="mt-1">
-                    {d.error && <p className="error-text">{d.error}</p>}
-                    {d.status && <p className="pay-note">{d.status}</p>}
+                    {d.error && <p className="error-text">{hideProviderBrand(d.error, "Update failed.")}</p>}
+                    {d.status && <p className="pay-note">{hideProviderBrand(d.status)}</p>}
                     <div className="btn-row">
                       {pay2allConfigured && o.pay2allClientId && o.status !== "REFUNDED" ? (
                         <button
@@ -935,7 +936,7 @@ export function AdminRechargeOrders({
                           disabled={d.busy}
                           onClick={() => void postComplete(o.orderNo, { action: "check-status" })}
                         >
-                          Re-check Pay2All status
+                          Re-check provider status
                         </button>
                       ) : null}
                       <button

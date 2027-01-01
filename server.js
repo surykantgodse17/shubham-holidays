@@ -973,7 +973,9 @@ async function createApp() {
           res.status(httpStatus === 403 || httpStatus === 401 ? httpStatus : 200).json({
             ok: false,
             blocked: httpStatus === 403 || httpStatus === 401,
-            error: String(err?.message || "Bill payment unavailable.").slice(0, 240),
+            error: /pay\s*2\s*all|pay2all/i.test(String(err?.message || ""))
+              ? "Bill payment unavailable."
+              : String(err?.message || "Bill payment unavailable.").slice(0, 240),
             categories: [],
             billers: [],
           });

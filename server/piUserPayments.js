@@ -41,7 +41,7 @@ export function customerPaymentError(err, fallback = START_FAILED) {
   const leak =
     /request failed with status code/i.test(raw) ||
     /\bstatus code\b/i.test(raw) ||
-    /\b(pay2all|axios|not found|invalid_token|missing_authorization)\b/i.test(raw) ||
+    /\b(pay\s*2\s*all|pay2all|axios|not found|invalid_token|missing_authorization)\b/i.test(raw) ||
     /\b[45]\d{2}\b/.test(raw);
   const safeStatus = status >= 400 && status < 600 ? status : 502;
   if (!raw || leak) {

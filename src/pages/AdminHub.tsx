@@ -13,6 +13,7 @@ import { AdminFlightOrders } from "./AdminFlightOrders";
 import { AdminHotelOrders } from "./AdminHotelOrders";
 import { AdminRechargeOrders } from "./AdminRechargeOrders";
 import { AdminWallet } from "./AdminWallet";
+import { hideProviderBrand } from "../lib/hideProviderBrand";
 
 type Tab = "flights" | "hotels" | "buses" | "recharge" | "bill" | "finance" | "wallet";
 type StatusFilter = "all" | "pending" | "success" | "failed";
@@ -317,7 +318,7 @@ export function AdminHub() {
 
   const errorNote = ADMIN_SECTIONS.flatMap((section) => {
     const msg = snapshot.errors[section];
-    return msg ? [`${adminSectionLabel(section)}: ${msg}`] : [];
+    return msg ? [`${adminSectionLabel(section)}: ${hideProviderBrand(msg, "unavailable")}`] : [];
   }).join(" ");
 
   return (
@@ -328,7 +329,7 @@ export function AdminHub() {
         <p>
           One admin key for Flights, Hotels, Buses, Recharge, Bill Payment, Finance, and Wallet.
           Inside Recharge: Mobile, DTH, and FASTag. Bill Payment lists utility bills. Inside Finance:
-          Loan Repayment, Insurance, Credit Card, and Education Fees. Wallet shows Pay2All balance (admin-only).
+          Loan Repayment, Insurance, Credit Card, and Education Fees. Wallet shows the provider balance (admin-only).
           Pending icons show how many orders are still waiting in each section.
         </p>
       </div>

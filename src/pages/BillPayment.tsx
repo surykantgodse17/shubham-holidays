@@ -30,6 +30,7 @@ import { isBillPaymentTestMode } from "../lib/billPaymentTestMode";
 import { EducationFeesBillerPicker } from "../components/EducationFeesBillerPicker";
 import { TriplePrice } from "../components/TriplePrice";
 import { Steps } from "../components/Steps";
+import { hideProviderBrand } from "../lib/hideProviderBrand";
 
 const MOBILE_RE = /^[6-9]\d{9}$/;
 const AMOUNT_MIN = 1;
@@ -662,7 +663,11 @@ export function BillPayment({
               ≈ {formatPi(amountPi)} π · {formatPiUsdRate()}
               {isPiSandbox() ? " · sandbox" : ""}
             </p>
-            {payNotice ? <PaymentProcessingNote /> : error ? <p className="error-text">{error}</p> : null}
+            {payNotice ? (
+              <PaymentProcessingNote />
+            ) : error ? (
+              <p className="error-text">{hideProviderBrand(error, "Could not complete this payment.")}</p>
+            ) : null}
             <div className="btn-row mt-1">
               <button type="submit" className="btn btn-sea" disabled={processing || !inPiBrowser()}>
                 {processing || payNotice
@@ -753,7 +758,7 @@ export function BillPayment({
               </select>
             )}
           </div>
-          {billersError ? <p className="error-text">{billersError}</p> : null}
+          {billersError ? <p className="error-text">{hideProviderBrand(billersError, "Could not load billers.")}</p> : null}
 
           {categorySlug === "education-fees" && selectedBiller ? (
             <div className="edu-biller-selected">
@@ -763,7 +768,9 @@ export function BillPayment({
           ) : null}
 
           {detailsLoading ? <p className="pay-note">Loading biller fields…</p> : null}
-          {details && !details.ok ? <p className="error-text">{details.error}</p> : null}
+          {details && !details.ok ? (
+            <p className="error-text">{hideProviderBrand(details.error, "Biller details unavailable.")}</p>
+          ) : null}
 
           {details?.ok
             ? details.params.map((p) => (
@@ -899,7 +906,7 @@ export function BillPayment({
             </div>
           ) : null}
 
-          {error ? <p className="error-text">{error}</p> : null}
+          {error ? <p className="error-text">{hideProviderBrand(error, "Could not complete this step.")}</p> : null}
 
           <div className="btn-row mt-1">
             {fetched?.ok ? (

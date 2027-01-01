@@ -9,6 +9,7 @@
  */
 
 import { keepEducationFeesCatalogFields } from "./educationFeesBillers.js";
+import { hideProviderBrand } from "./hideProviderBrand.js";
 
 /** Endpoint constants — from Pay2All developer reference. */
 export const PAY2ALL_ENDPOINTS = {
@@ -280,7 +281,7 @@ export async function pay2allFetchBalance({ mode } = {}, { fetchImpl } = {}) {
 /** Public-safe admin balance payload (still admin-gated by the route). */
 export function sanitizePay2allBalanceEnvelope(envelope) {
   const statusId = Number(envelope?.status_id);
-  const message = String(envelope?.message || "").slice(0, 240);
+  const message = hideProviderBrand(String(envelope?.message || "").slice(0, 240));
   const raw = envelope?.data && typeof envelope.data === "object" ? envelope.data : {};
   const balance = Number(raw.balance);
   const ok = statusId === 1 && Number.isFinite(balance);
@@ -290,7 +291,7 @@ export function sanitizePay2allBalanceEnvelope(envelope) {
     message: ok
       ? message || "Wallet balance fetched successfully."
       : message || "Wallet balance unavailable.",
-    organization: String(raw.organization || "").slice(0, 120),
+    organization: hideProviderBrand(String(raw.organization || "").slice(0, 120), "Provider"),
     balance: ok ? balance : null,
     currency: String(raw.currency || "INR").slice(0, 8) || "INR",
   };
@@ -385,7 +386,7 @@ export async function pay2allFetchCircles({ mode } = {}, { fetchImpl } = {}) {
 /** Public-safe plans payload — strip anything that could leak wallet/secrets. */
 export function sanitizePay2allPlansEnvelope(envelope) {
   const statusId = Number(envelope?.status_id);
-  const message = String(envelope?.message || "").slice(0, 240);
+  const message = hideProviderBrand(String(envelope?.message || "").slice(0, 240));
   const raw = envelope?.data && typeof envelope.data === "object" ? envelope.data : {};
   const plansIn = Array.isArray(raw.plans) ? raw.plans : [];
   const plans = plansIn
@@ -396,13 +397,13 @@ export function sanitizePay2allPlansEnvelope(envelope) {
       const normalized = Number.isInteger(amount)
         ? amount
         : Math.round(amount * 100) / 100;
-      const category = String(p?.category || "Other").slice(0, 80) || "Other";
+      const category = hideProviderBrand(String(p?.category || "Other").slice(0, 80), "Other") || "Other";
       return {
         id: String(p?.plan_id || `plan-${category}-${normalized}-${i}`).slice(0, 80),
         amount: normalized,
-        validity: String(p?.validity || "").slice(0, 80),
-        description: String(p?.description || p?.desc || "").slice(0, 280),
-        data: p?.data != null ? String(p.data).slice(0, 120) : "",
+        validity: hideProviderBrand(String(p?.validity || "").slice(0, 80)),
+        description: hideProviderBrand(String(p?.description || p?.desc || "").slice(0, 280)),
+        data: p?.data != null ? hideProviderBrand(String(p.data).slice(0, 120)) : "",
         category,
       };
     })
@@ -410,9 +411,9 @@ export function sanitizePay2allPlansEnvelope(envelope) {
     .slice(0, 200);
 
   let categories = Array.isArray(raw.categories)
-    ? raw.categories.map((c) => String(c).slice(0, 80)).filter(Boolean)
+    ? raw.categories.map((c) => hideProviderBrand(String(c).slice(0, 80))).filter(Boolean)
     : Array.isArray(raw.groups)
-      ? raw.groups.map((c) => String(c).slice(0, 80)).filter(Boolean)
+      ? raw.groups.map((c) => hideProviderBrand(String(c).slice(0, 80))).filter(Boolean)
       : [];
   if (!categories.length) {
     const seen = new Set();
@@ -428,12 +429,12 @@ export function sanitizePay2allPlansEnvelope(envelope) {
   return {
     ok,
     statusId: Number.isFinite(statusId) ? statusId : 0,
-    message: ok ? message || `${plans.length} plan(s) found.` : message || "Plans unavailable.",
+    message: hideProviderBrand(ok ? message || `${plans.length} plan(s) found.` : message || "Plans unavailable.", "Plans unavailable."),
     providerId: Number(raw.provider_id) || null,
-    providerName: String(raw.provider_name || "").slice(0, 80),
+    providerName: hideProviderBrand(String(raw.provider_name || "").slice(0, 80), "Operator"),
     type: String(raw.type || "").slice(0, 20).toLowerCase() || null,
     circleId: raw.circle_id != null ? Number(raw.circle_id) : null,
-    circleName: raw.circle_name != null ? String(raw.circle_name).slice(0, 80) : null,
+    circleName: raw.circle_name != null ? hideProviderBrand(String(raw.circle_name).slice(0, 80)) : null,
     categories,
     plans,
     count: plans.length,
@@ -442,13 +443,13 @@ export function sanitizePay2allPlansEnvelope(envelope) {
 
 export function sanitizePay2allCirclesEnvelope(envelope) {
   const statusId = Number(envelope?.status_id);
-  const message = String(envelope?.message || "").slice(0, 240);
+  const message = hideProviderBrand(String(envelope?.message || "").slice(0, 240));
   const raw = envelope?.data && typeof envelope.data === "object" ? envelope.data : {};
   const circlesIn = Array.isArray(raw.circles) ? raw.circles : [];
   const circles = circlesIn
     .map((c) => {
       const id = Number(c?.circle_id ?? c?.id);
-      const name = String(c?.name || c?.circle_name || "").trim().slice(0, 80);
+      const name = hideProviderBrand(String(c?.name || c?.circle_name || "").trim().slice(0, 80), "Circle");
       if (!Number.isFinite(id) || id <= 0 || !name) return null;
       return { circleId: id, name };
     })
@@ -457,7 +458,10 @@ export function sanitizePay2allCirclesEnvelope(envelope) {
   return {
     ok: statusId === 1 && circles.length > 0,
     statusId: Number.isFinite(statusId) ? statusId : 0,
-    message: message || (circles.length ? `${circles.length} circle(s).` : "Circles unavailable."),
+    message: hideProviderBrand(
+      message || (circles.length ? `${circles.length} circle(s).` : "Circles unavailable."),
+      "Circles unavailable.",
+    ),
     circles,
     count: circles.length,
   };
@@ -557,12 +561,12 @@ export async function pay2allBbpsCategories({ mode } = {}, { fetchImpl } = {}) {
 
 export function sanitizeBbpsCategoriesEnvelope(envelope) {
   const statusId = Number(envelope?.status_id);
-  const message = String(envelope?.message || "").slice(0, 240);
+  const message = hideProviderBrand(String(envelope?.message || "").slice(0, 240));
   const raw = Array.isArray(envelope?.data) ? envelope.data : [];
   const categories = raw
     .map((c) => {
       const slug = String(c?.billerSlug || c?.slug || "").trim().slice(0, 80);
-      const name = String(c?.name || slug).trim().slice(0, 120);
+      const name = hideProviderBrand(String(c?.name || slug).trim().slice(0, 120), slug);
       if (!slug) return null;
       return { name, billerSlug: slug };
     })
@@ -571,7 +575,10 @@ export function sanitizeBbpsCategoriesEnvelope(envelope) {
   return {
     ok: statusId === 1 && categories.length > 0,
     statusId: Number.isFinite(statusId) ? statusId : 0,
-    message: message || (categories.length ? `${categories.length} categor${categories.length === 1 ? "y" : "ies"}.` : "Categories unavailable."),
+    message: hideProviderBrand(
+      message || (categories.length ? `${categories.length} categor${categories.length === 1 ? "y" : "ies"}.` : "Categories unavailable."),
+      "Categories unavailable.",
+    ),
     categories,
     count: categories.length,
   };
@@ -655,7 +662,10 @@ export function sanitizeBbpsBillersEnvelope(envelope, categorySlug = "") {
   const billers = billersIn
     .map((b) => {
       const billerId = String(b?.billerId || b?.biller_id || "").trim().slice(0, 80);
-      const billerName = String(b?.billerName || b?.biller_name || "").trim().slice(0, 160);
+      const billerName = hideProviderBrand(
+        String(b?.billerName || b?.biller_name || "").trim().slice(0, 160),
+        "Biller",
+      );
       if (!billerId || !billerName) return null;
       if (!educationFees) return { billerId, billerName };
       // One-time Education Fees reads keep real Pay2All place fields. Customer visits do not use this path.
@@ -666,9 +676,12 @@ export function sanitizeBbpsBillersEnvelope(envelope, categorySlug = "") {
   return {
     ok: statusId === 1 && billers.length > 0,
     statusId: Number.isFinite(statusId) ? statusId : 0,
-    message: message || (billers.length ? `${billers.length} biller(s).` : "Billers unavailable."),
+    message: hideProviderBrand(
+      message || (billers.length ? `${billers.length} biller(s).` : "Billers unavailable."),
+      "Billers unavailable.",
+    ),
     category: String(categorySlug || raw.title || "").slice(0, 80),
-    title: String(raw.title || categorySlug || "").slice(0, 120),
+    title: hideProviderBrand(String(raw.title || categorySlug || "").slice(0, 120), "Bill Payment"),
     billers,
     count: billers.length,
   };
@@ -693,19 +706,19 @@ export async function pay2allBbpsBillerDetails({ billerId, mode } = {}, { fetchI
 
 export function sanitizeBbpsBillerDetailsEnvelope(envelope) {
   const statusId = Number(envelope?.status_id);
-  const message = String(envelope?.message || "").slice(0, 240);
+  const message = hideProviderBrand(String(envelope?.message || "").slice(0, 240));
   const raw = envelope?.data && typeof envelope.data === "object" ? envelope.data : {};
   const paramsIn = Array.isArray(raw.params) ? raw.params : [];
   const params = paramsIn
     .map((p) => ({
-      paramName: String(p?.paramName || p?.name || "").slice(0, 120),
+      paramName: hideProviderBrand(String(p?.paramName || p?.name || "").slice(0, 120), "Field"),
       dataType: String(p?.dataType || "ALPHANUMERIC").slice(0, 40),
       optional: String(p?.optional ?? "false").toLowerCase() === "true",
       minLength: String(p?.minLength ?? "").slice(0, 10),
       maxLength: String(p?.maxLength ?? "").slice(0, 10),
       regex: p?.regex != null ? String(p.regex).slice(0, 200) : "",
       values: Array.isArray(p?.values)
-        ? p.values.map((v) => String(v).slice(0, 80)).slice(0, 40)
+        ? p.values.map((v) => hideProviderBrand(String(v).slice(0, 80), String(v).slice(0, 80))).slice(0, 40)
         : [],
     }))
     .filter((p) => p.paramName)
@@ -726,9 +739,9 @@ export function sanitizeBbpsBillerDetailsEnvelope(envelope) {
   return {
     ok: statusId === 1 && Boolean(raw.billerId || raw.biller_id),
     statusId: Number.isFinite(statusId) ? statusId : 0,
-    message: message || "Biller details.",
+    message: hideProviderBrand(message || "Biller details.", "Biller details."),
     billerId: String(raw.billerId || raw.biller_id || "").slice(0, 80),
-    billerName: String(raw.billerName || raw.biller_name || "").slice(0, 160),
+    billerName: hideProviderBrand(String(raw.billerName || raw.biller_name || "").slice(0, 160), "Biller"),
     fetchRequirement: String(raw.fetchRequirement || "MANDATORY").slice(0, 40),
     params,
     paymentBy: paymentBy || "wallet",
@@ -781,7 +794,7 @@ export async function pay2allBbpsFetch(
 
 export function sanitizeBbpsFetchEnvelope(envelope) {
   const statusId = Number(envelope?.status_id);
-  const message = String(envelope?.message || "").slice(0, 240);
+  const message = hideProviderBrand(String(envelope?.message || "").slice(0, 240));
   const raw = envelope?.data && typeof envelope.data === "object" ? envelope.data : {};
   const amountRaw = Number(raw.amount);
   const amount = Number.isFinite(amountRaw) ? Math.round(amountRaw * 100) / 100 : null;
@@ -790,22 +803,22 @@ export function sanitizeBbpsFetchEnvelope(envelope) {
   return {
     ok,
     statusId: Number.isFinite(statusId) ? statusId : 0,
-    message: ok ? message || "Bill fetched." : message || "Bill fetch failed.",
+    message: hideProviderBrand(ok ? message || "Bill fetched." : message || "Bill fetch failed.", "Bill fetch failed."),
     amount,
     /** Integer INR for Pi order (ceil paise). */
     amountInr: amount != null ? Math.max(1, Math.ceil(amount)) : null,
     currentBalance: raw.currentBalance != null ? Number(raw.currentBalance) : null,
     dueDate: raw.dueDate != null ? String(raw.dueDate).slice(0, 40) : "",
     billDate: raw.billDate != null ? String(raw.billDate).slice(0, 40) : "",
-    customerName: raw.customerName != null ? String(raw.customerName).slice(0, 160) : "",
+    customerName: raw.customerName != null ? hideProviderBrand(String(raw.customerName).slice(0, 160)) : "",
     billNumber: raw.billNumber != null ? String(raw.billNumber).slice(0, 80) : "",
     billPeriod: raw.billPeriod != null ? String(raw.billPeriod).slice(0, 80) : "",
     referenceId,
     additionalInfo: Array.isArray(raw.additionalInfo)
       ? raw.additionalInfo
           .map((x) => ({
-            name: String(x?.name || x?.key || "").slice(0, 80),
-            value: String(x?.value ?? "").slice(0, 160),
+            name: hideProviderBrand(String(x?.name || x?.key || "").slice(0, 80), "Info"),
+            value: hideProviderBrand(String(x?.value ?? "").slice(0, 160)),
           }))
           .filter((x) => x.name)
           .slice(0, 20)
