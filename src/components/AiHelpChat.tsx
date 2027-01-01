@@ -28,7 +28,7 @@ type PanelView = "chat" | "callback" | "tours";
 
 const CALLBACK_KEY = "shubham-holidays-callback-requests";
 const WELCOME =
-  "नमस्कार! Shubham Holidays Support. विमान, हॉटेल, रिचार्ज किंवा Pi Payment बद्दल विचारा — किंवा खालील सूचना निवडा.";
+  "नमस्कार! Shubham Holidays Support. Flights, Hotels, Bus, Recharge, Bill Payment किंवा Pi Payment बद्दल विचारा — किंवा खालील सूचना निवडा.";
 
 function loadCallbacks(): CallbackRequest[] {
   try {
