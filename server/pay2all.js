@@ -223,7 +223,7 @@ export function isBbpsServiceType(serviceType) {
 export async function pay2allRequest(path, { method = "GET", body, query, mode, fetchImpl } = {}) {
   const token = String(process.env.PAY2ALL_API_TOKEN || "").trim();
   if (!token) {
-    const err = new Error("PAY2ALL_API_TOKEN is not configured.");
+    const err = new Error("Provider token is not configured.");
     err.status = 503;
     throw err;
   }
@@ -253,8 +253,8 @@ export async function pay2allRequest(path, { method = "GET", body, query, mode, 
     data = { message: text.slice(0, 300) };
   }
   if (!res.ok && data.status_id == null) {
-    const msg = String(data.message || text).slice(0, 200);
-    const err = new Error(`Pay2All HTTP ${res.status}: ${msg}`);
+    const msg = hideProviderBrand(String(data.message || text).slice(0, 200), "request failed");
+    const err = new Error(`Provider HTTP ${res.status}: ${msg}`);
     // Preserve HTTP status (e.g. 403 subscription required) for callers.
     err.status = res.status === 403 || res.status === 401 ? res.status : 502;
     err.httpStatus = res.status;

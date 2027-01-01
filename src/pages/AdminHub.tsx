@@ -108,8 +108,9 @@ function PendingIconButton({
   const hot = !error && typeof count === "number" && count > 0;
   const zero = !error && count === 0;
   const showBang = hot;
+  const shownError = error ? hideProviderBrand(error, "unavailable") : "";
   const name = error
-    ? `${label} pending count unavailable. ${error}`
+    ? `${label} pending count unavailable. ${shownError}`
     : count === null
       ? `${label} pending count is loading`
       : mini
@@ -130,7 +131,7 @@ function PendingIconButton({
         .join(" ")}
       aria-pressed={pressed}
       aria-label={name}
-      title={error || undefined}
+      title={shownError || undefined}
       data-admin-pending={pendingId}
       data-pending-count={error ? "" : count === null ? "" : String(count)}
       onClick={onClick}

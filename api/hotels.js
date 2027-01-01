@@ -295,7 +295,7 @@ async function handleAdminConfirm(request, body) {
       } catch (err) {
         const status = err?.status || 502;
         return Response.json(
-          { ok: false, error: err instanceof Error ? err.message : "Pay2All bus book failed." },
+          { ok: false, error: err instanceof Error ? err.message : "Provider bus book failed." },
           { status },
         );
       }

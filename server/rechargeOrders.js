@@ -32,6 +32,7 @@ import {
   providerIdForCompany,
 } from "./pay2all.js";
 import { isBillPaymentTestMode, shouldSkipPay2allBillNetwork } from "./billPaymentTestMode.js";
+import { hideProviderBrand } from "./hideProviderBrand.js";
 
 export const RECHARGE_SCREENSHOT_MAX_BYTES = 1_800_000;
 
@@ -133,14 +134,14 @@ function mapRow(row, { includeAdmin = false } = {}) {
     piTxid: row.pi_txid || "",
     notifyEmailSent: Boolean(row.notify_email_sent),
     notifyWhatsappSent: Boolean(row.notify_whatsapp_sent),
-    notifyError: row.notify_error || "",
+    notifyError: hideProviderBrand(row.notify_error || ""),
     pay2allClientId: row.pay2all_client_id || "",
     pay2allTxnId: row.pay2all_txn_id || "",
     pay2allOrderId: row.pay2all_order_id || "",
     pay2allUtr: row.pay2all_utr || "",
     pay2allProviderId: row.pay2all_provider_id ?? null,
     pay2allLastStatusId: row.pay2all_last_status_id ?? null,
-    pay2allLastMessage: row.pay2all_last_message || "",
+    pay2allLastMessage: hideProviderBrand(row.pay2all_last_message || ""),
     pay2allSubmittedAt: row.pay2all_submitted_at || null,
     refundMarkedAt: row.refund_marked_at || null,
     bbpsParams: parseBbpsParams(row.bbps_params_json),
@@ -469,7 +470,7 @@ export async function getAdminWalletDashboard({ fetchImpl } = {}) {
     available: false,
     message: configured
       ? "Wallet balance unavailable."
-      : "PAY2ALL_API_TOKEN is not configured.",
+      : "Provider wallet is not configured.",
     organization: "",
     balance: null,
     currency: "INR",
@@ -498,7 +499,10 @@ export async function getAdminWalletDashboard({ fetchImpl } = {}) {
       balance = {
         ok: false,
         available: false,
-        message: err instanceof Error ? err.message.slice(0, 200) : "Wallet balance unavailable.",
+        message: hideProviderBrand(
+          err instanceof Error ? err.message.slice(0, 200) : "Wallet balance unavailable.",
+          "Wallet balance unavailable.",
+        ),
         organization: "",
         balance: null,
         currency: "INR",
@@ -659,7 +663,7 @@ async function applyPay2allMapped(orderNo, mapped) {
  */
 export async function submitPay2allForOrder(orderNo, { fetchImpl } = {}) {
   if (!pay2allConfigured()) {
-    const err = new Error("Pay2All is not configured (missing PAY2ALL_API_TOKEN).");
+    const err = new Error("Provider is not configured.");
     err.status = 503;
     throw err;
   }
@@ -692,7 +696,7 @@ export async function submitPay2allForOrder(orderNo, { fetchImpl } = {}) {
   if (!bbps) {
     providerId = providerIdForCompany(row.company);
     if (!providerId) {
-      const err = new Error(`No Pay2All provider_id mapped for ${row.company}.`);
+      const err = new Error(`No provider mapping for ${row.company}.`);
       err.status = 400;
       throw err;
     }
@@ -704,7 +708,7 @@ export async function submitPay2allForOrder(orderNo, { fetchImpl } = {}) {
     }
     if (String(row.bbps_payment_by || "wallet").toLowerCase() === "gateway") {
       const err = new Error(
-        "This biller is gateway-only on Pay2All (not wallet). Mark Successful/Failed manually after paying outside the wallet API.",
+        "This biller is gateway-only (not wallet). Mark Successful/Failed manually after paying outside the wallet API.",
       );
       err.status = 409;
       throw err;
@@ -794,7 +798,7 @@ export async function submitPay2allForOrder(orderNo, { fetchImpl } = {}) {
 
 export async function checkPay2allStatusForOrder(orderNo, { fetchImpl } = {}) {
   if (!pay2allConfigured()) {
-    const err = new Error("Pay2All is not configured (missing PAY2ALL_API_TOKEN).");
+    const err = new Error("Provider is not configured.");
     err.status = 503;
     throw err;
   }
@@ -970,7 +974,7 @@ export async function completeRechargeOrderAdmin(input, { fetchImpl } = {}) {
         return mapRow(row, { includeAdmin: true });
       }
       if (row.status === "FAILED" && row.pay2all_client_id) {
-        const err = new Error("Order already FAILED after Pay2All. Mark refunded after refunding Pi.");
+        const err = new Error("Order already FAILED after provider submit. Mark refunded after refunding Pi.");
         err.status = 409;
         throw err;
       }
