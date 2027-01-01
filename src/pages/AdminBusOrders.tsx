@@ -8,6 +8,7 @@ import {
   type AdminStatusCounts,
 } from "../lib/adminPending";
 import { TriplePrice } from "../components/TriplePrice";
+import { hideProviderBrand } from "../lib/hideProviderBrand";
 
 type StatusFilter = "all" | "pending" | "success" | "failed";
 
@@ -267,12 +268,12 @@ export function AdminBusOrders({
             <button type="submit" className="btn btn-primary mt-115">
               Load bus bookings
             </button>
-            {listError && <p className="error-text">{listError}</p>}
+            {listError && <p className="error-text">{hideProviderBrand(listError, "Could not load bus bookings.")}</p>}
           </form>
         )}
 
-        {embedded && listError && <p className="error-text">{listError}</p>}
-        {actionError && <p className="error-text">{actionError}</p>}
+        {embedded && listError && <p className="error-text">{hideProviderBrand(listError, "Could not load bus bookings.")}</p>}
+        {actionError && <p className="error-text">{hideProviderBrand(actionError, "Confirm failed.")}</p>}
 
         <div
           className={`search-tabs${embedded ? " mt-085" : " mt-125"}`}
@@ -371,7 +372,7 @@ export function AdminBusOrders({
               {b.pay2allLastMessage ? (
                 <div className="summary-row">
                   <span>Provider</span>
-                  <span>{b.pay2allLastMessage}</span>
+                  <span>{hideProviderBrand(b.pay2allLastMessage, "Provider update")}</span>
                 </div>
               ) : null}
               {String(b.status || "").toLowerCase() === "pending" ? (

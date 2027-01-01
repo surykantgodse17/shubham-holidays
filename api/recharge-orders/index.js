@@ -39,7 +39,7 @@ function customerSafeError(raw, fallback = "Service temporarily unavailable, ple
   const msg = String(raw || "").trim();
   if (!msg) return fallback;
   if (
-    /pay2all|uat\b|mock|testnet|wallet debit blocked|not live utility settlement|test only/i.test(
+    /pay\s*2\s*all|pay2all|uat\b|mock|testnet|wallet debit blocked|not live utility settlement|test only/i.test(
       msg,
     )
   ) {

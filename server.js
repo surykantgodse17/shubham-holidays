@@ -32,6 +32,7 @@ import {
   RECHARGE_SCREENSHOT_MAX_BYTES,
 } from "./server/rechargeOrders.js";
 import { notifyAdminNewOrder } from "./server/rechargeNotify.js";
+import { hideProviderBrand } from "./server/hideProviderBrand.js";
 import { adminTestMailError, handleAdminTestMail } from "./server/adminTestMail.js";
 import {
   rateLimit,
@@ -452,7 +453,7 @@ async function createApp() {
               const status = err?.status || 502;
               res.status(status).json({
                 ok: false,
-                error: err instanceof Error ? err.message : "Pay2All bus book failed.",
+                error: err instanceof Error ? err.message : "Provider bus book failed.",
               });
               return;
             }
@@ -866,7 +867,7 @@ async function createApp() {
               ok: false,
               plans: [],
               categories: [],
-              error: err.message || "Invalid plan request.",
+              error: hideProviderBrand(err.message || "Invalid plan request.", "Invalid plan request."),
             });
             return;
           }
@@ -973,7 +974,9 @@ async function createApp() {
           res.status(httpStatus === 403 || httpStatus === 401 ? httpStatus : 200).json({
             ok: false,
             blocked: httpStatus === 403 || httpStatus === 401,
-            error: String(err?.message || "Bill payment unavailable.").slice(0, 240),
+            error: /pay\s*2\s*all|pay2all/i.test(String(err?.message || ""))
+              ? "Bill payment unavailable."
+              : String(err?.message || "Bill payment unavailable.").slice(0, 240),
             categories: [],
             billers: [],
           });
@@ -1028,7 +1031,7 @@ async function createApp() {
           res.status(status).json({
             ok: false,
             blocked: httpStatus === 403 || httpStatus === 401,
-            error: String(err?.message || "Bill fetch failed.").slice(0, 240),
+            error: hideProviderBrand(String(err?.message || "Bill fetch failed."), "Bill fetch failed.").slice(0, 240),
           });
         }
         return;

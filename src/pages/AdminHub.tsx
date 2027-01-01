@@ -13,6 +13,7 @@ import { AdminFlightOrders } from "./AdminFlightOrders";
 import { AdminHotelOrders } from "./AdminHotelOrders";
 import { AdminRechargeOrders } from "./AdminRechargeOrders";
 import { AdminWallet } from "./AdminWallet";
+import { hideProviderBrand } from "../lib/hideProviderBrand";
 
 type Tab = "flights" | "hotels" | "buses" | "recharge" | "bill" | "finance" | "wallet";
 type StatusFilter = "all" | "pending" | "success" | "failed";
@@ -107,8 +108,9 @@ function PendingIconButton({
   const hot = !error && typeof count === "number" && count > 0;
   const zero = !error && count === 0;
   const showBang = hot;
+  const shownError = error ? hideProviderBrand(error, "unavailable") : "";
   const name = error
-    ? `${label} pending count unavailable. ${error}`
+    ? `${label} pending count unavailable. ${shownError}`
     : count === null
       ? `${label} pending count is loading`
       : mini
@@ -129,7 +131,7 @@ function PendingIconButton({
         .join(" ")}
       aria-pressed={pressed}
       aria-label={name}
-      title={error || undefined}
+      title={shownError || undefined}
       data-admin-pending={pendingId}
       data-pending-count={error ? "" : count === null ? "" : String(count)}
       onClick={onClick}
@@ -317,7 +319,7 @@ export function AdminHub() {
 
   const errorNote = ADMIN_SECTIONS.flatMap((section) => {
     const msg = snapshot.errors[section];
-    return msg ? [`${adminSectionLabel(section)}: ${msg}`] : [];
+    return msg ? [`${adminSectionLabel(section)}: ${hideProviderBrand(msg, "unavailable")}`] : [];
   }).join(" ");
 
   return (
@@ -328,7 +330,7 @@ export function AdminHub() {
         <p>
           One admin key for Flights, Hotels, Buses, Recharge, Bill Payment, Finance, and Wallet.
           Inside Recharge: Mobile, DTH, and FASTag. Bill Payment lists utility bills. Inside Finance:
-          Loan Repayment, Insurance, Credit Card, and Education Fees. Wallet shows Pay2All balance (admin-only).
+          Loan Repayment, Insurance, Credit Card, and Education Fees. Wallet shows the provider balance (admin-only).
           Pending icons show how many orders are still waiting in each section.
         </p>
       </div>

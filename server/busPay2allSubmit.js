@@ -10,6 +10,7 @@ import {
   pay2allConfigured,
 } from "./pay2all.js";
 import { pay2allBookBus } from "./pay2allBuses.js";
+import { hideProviderBrand } from "./hideProviderBrand.js";
 
 async function loadBookingRow(bookingId) {
   const bid = String(bookingId || "")
@@ -53,7 +54,7 @@ function parseSeatList(meta) {
 
 export async function submitPay2allForBusBooking(bookingId, { fetchImpl } = {}) {
   if (!pay2allConfigured()) {
-    const err = new Error("Pay2All is not configured (missing PAY2ALL_API_TOKEN).");
+    const err = new Error("Provider is not configured.");
     err.status = 503;
     throw err;
   }
@@ -65,14 +66,14 @@ export async function submitPay2allForBusBooking(bookingId, { fetchImpl } = {}) 
   }
   if (st === "failed" && row.meta?.pay2allClientId) {
     const err = new Error(
-      "Booking already FAILED after Pay2All. Mark refunded after refunding Pi.",
+      "Booking already FAILED after provider submit. Mark refunded after refunding Pi.",
     );
     err.status = 409;
     throw err;
   }
   const liveTripId = String(row.meta?.liveTripId || row.meta?.pay2allTripId || "").trim();
   if (!liveTripId) {
-    const err = new Error("This bus booking is not a live Pay2All trip (catalog only).");
+    const err = new Error("This bus booking is not a live provider trip (catalog only).");
     err.status = 400;
     throw err;
   }
@@ -128,10 +129,10 @@ export async function submitPay2allForBusBooking(bookingId, { fetchImpl } = {}) 
     const data = envelope?.data && typeof envelope.data === "object" ? envelope.data : {};
     const pnr = String(data.pnr || data.PNR || "").slice(0, 40);
     const pay2allBookingId = String(data.bookingId || data.booking_id || "").slice(0, 64);
-    const providerMsg = String(envelope?.message || "").slice(0, 400);
+    const providerMsg = hideProviderBrand(String(envelope?.message || "").slice(0, 400));
 
     if (statusId !== 1 || !pnr) {
-      const failMsg = providerMsg || "Pay2All bus book failed.";
+      const failMsg = providerMsg || "Provider bus book failed.";
       await sql(
         `update bookings set status = 'failed',
          meta = meta || $2::jsonb,
@@ -151,7 +152,7 @@ export async function submitPay2allForBusBooking(bookingId, { fetchImpl } = {}) 
           `pending-${row.booking_id}`,
         ],
       );
-      const err = new Error(`Pay2All bus book failed: ${failMsg}`);
+      const err = new Error(`Provider bus book failed: ${failMsg}`);
       err.status = 502;
       throw err;
     }
@@ -200,7 +201,10 @@ export async function submitPay2allForBusBooking(bookingId, { fetchImpl } = {}) 
     return updated;
   } catch (err) {
     if (Number(err?.status) === 502 || Number(err?.status) === 409) throw err;
-    const failMsg = (err instanceof Error ? err.message : String(err)).slice(0, 400);
+    const failMsg = hideProviderBrand(
+      (err instanceof Error ? err.message : String(err)).slice(0, 400),
+      "Provider bus book failed.",
+    );
     await sql(
       `update bookings set status = 'failed',
        meta = meta || $2::jsonb,
@@ -218,7 +222,7 @@ export async function submitPay2allForBusBooking(bookingId, { fetchImpl } = {}) 
         `${String(row.subtitle || "").slice(0, 200)} · FAILED`,
       ],
     );
-    const wrap = new Error(`Pay2All bus book failed: ${failMsg}`);
+    const wrap = new Error(`Provider bus book failed: ${failMsg}`);
     wrap.status = 502;
     throw wrap;
   }

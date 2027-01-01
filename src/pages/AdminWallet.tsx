@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { browserSessionHeaders, ensureCsrfToken } from "../lib/csrf";
+import { hideProviderBrand } from "../lib/hideProviderBrand";
 
 type StatusTotals = Record<string, { count: number; amountInr: number }>;
 
@@ -139,7 +140,7 @@ export function AdminWallet({ adminKey, embedded = false, refreshToken = 0 }: Pr
         <div className="shell page-hero">
           <span className="eyebrow">Admin</span>
           <h1>Wallet</h1>
-          <p>Pay2All balance and recharge totals. Admin key required — never shown to customers.</p>
+          <p>Provider balance and recharge totals. Admin key required — never shown to customers.</p>
         </div>
       )}
 
@@ -148,7 +149,7 @@ export function AdminWallet({ adminKey, embedded = false, refreshToken = 0 }: Pr
           <>
             <h2>Wallet</h2>
             <p className="pay-note">
-              Pay2All e-wallet balance (live API) and totals from our recharge orders. Balance is
+              Provider e-wallet balance (live API) and totals from our recharge orders. Balance is
               never exposed on customer pages.
             </p>
           </>
@@ -159,20 +160,20 @@ export function AdminWallet({ adminKey, embedded = false, refreshToken = 0 }: Pr
             {busy ? "Loading…" : "Refresh wallet"}
           </button>
         </div>
-        {error ? <p className="error-text">{error}</p> : null}
+        {error ? <p className="error-text">{hideProviderBrand(error, "Wallet unavailable.")}</p> : null}
 
         {data ? (
           <div className="mt-125" style={{ display: "grid", gap: "1rem" }}>
             <div className="panel">
-              <h3>Pay2All balance</h3>
+              <h3>Provider balance</h3>
               <p className="pay-note">
                 Mode: {data.pay2allConfigured ? data.pay2allMode || "LIVE" : "off"}.{" "}
-                {data.balance?.message}
+                {hideProviderBrand(data.balance?.message)}
               </p>
               {data.balance?.organization ? (
                 <div className="summary-row">
                   <span>Organization</span>
-                  <span>{data.balance.organization}</span>
+                  <span>{hideProviderBrand(data.balance.organization, "Provider")}</span>
                 </div>
               ) : null}
               <div className="summary-row">
@@ -187,7 +188,7 @@ export function AdminWallet({ adminKey, embedded = false, refreshToken = 0 }: Pr
 
             <div className="panel">
               <h3>Commission</h3>
-              <p className="pay-note">{data.commission?.message || "Not available."}</p>
+              <p className="pay-note">{hideProviderBrand(data.commission?.message, "Not available.")}</p>
               <div className="summary-row">
                 <span>Amount</span>
                 <span>{formatInr(data.commission?.amountInr ?? null)}</span>
@@ -210,7 +211,7 @@ export function AdminWallet({ adminKey, embedded = false, refreshToken = 0 }: Pr
 
             <div className="panel">
               <h3>Wallet history / ledger</h3>
-              <p className="pay-note">{data.historyNote}</p>
+              <p className="pay-note">{hideProviderBrand(data.historyNote)}</p>
               <p className="pay-note">Source: {data.historySource || "local"}.</p>
               {(data.history || []).length === 0 ? (
                 <p className="pay-note mt-1">No recharge ledger rows yet.</p>
@@ -233,7 +234,7 @@ export function AdminWallet({ adminKey, embedded = false, refreshToken = 0 }: Pr
                         <span>{row.account}</span>
                       </div>
                       <div className="summary-row">
-                        <span>Pay2All</span>
+                        <span>Provider</span>
                         <span>
                           {row.debitRecorded
                             ? row.pay2allTxnId || row.pay2allClientId || "submitted"

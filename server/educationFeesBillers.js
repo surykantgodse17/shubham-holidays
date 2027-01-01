@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import { hideProviderBrand } from "./hideProviderBrand.js";
 
 const catalogPath = fileURLToPath(new URL("./data/educationFeesBillers.json", import.meta.url));
 
@@ -82,9 +83,9 @@ export function storedEducationFeesBillers() {
   const billers = raw
     .map((row) => {
       const billerId = String(row?.billerId || "").trim().slice(0, 80);
-      const billerName = String(row?.billerName || "").trim().slice(0, 160);
+      const billerName = hideProviderBrand(String(row?.billerName || "").trim().slice(0, 160), "Biller");
       if (!billerId || !billerName) return null;
-      const place = educationFeesPlaceFromFields(row);
+      const place = hideProviderBrand(educationFeesPlaceFromFields(row));
       return place ? { billerId, billerName, place } : { billerId, billerName };
     })
     .filter(Boolean);
@@ -93,7 +94,7 @@ export function storedEducationFeesBillers() {
     statusId: billers.length > 0 ? 1 : 0,
     message: billers.length ? `${billers.length} biller(s).` : "Billers unavailable.",
     category: "education-fees",
-    title: String(catalog?.title || "Education Fees").slice(0, 120),
+    title: hideProviderBrand(String(catalog?.title || "Education Fees").slice(0, 120), "Education Fees"),
     billers,
     count: billers.length,
     stored: true,

@@ -5,6 +5,7 @@
 import crypto from "node:crypto";
 import { sql } from "./db.js";
 import { notifyAdminNewOrder } from "./rechargeNotify.js";
+import { hideProviderBrand } from "./hideProviderBrand.js";
 
 /** Cap client-supplied booking meta to avoid unbounded JSON storage. */
 export const BOOKING_META_MAX_BYTES = 2048;
@@ -436,7 +437,7 @@ export async function listBookingsAdmin({ kind = "hotel", limit = 200 } = {}) {
         tboConfirmation: meta.tboConfirmation || "",
         tboError: meta.tboError || "",
         pay2allPnr: meta.pay2allPnr || "",
-        pay2allLastMessage: meta.pay2allLastMessage || "",
+        pay2allLastMessage: hideProviderBrand(meta.pay2allLastMessage || ""),
         createdAt: row.created_at,
       };
     }),

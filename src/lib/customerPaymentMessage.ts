@@ -9,7 +9,7 @@ export function friendlyPaymentMessage(error: unknown): string {
   if (
     /request failed with status code/i.test(text) ||
     /\bstatus code\b/i.test(text) ||
-    /\b(pay2all|axios|not found|invalid_token|missing_authorization)\b/i.test(text) ||
+    /\b(pay\s*2\s*all|pay2all|axios|not found|invalid_token|missing_authorization)\b/i.test(text) ||
     /\b[45]\d{2}\b/.test(text)
   ) {
     return START_FAILED;
